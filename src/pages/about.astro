@@ -1,0 +1,197 @@
+---
+import { Picture } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import aboutPortrait from '../assets/about.jpg';
+import gallery06 from '../assets/gallery-06.jpg';
+
+const milestones = [
+  {
+    year: '1998',
+    label: 'East London',
+    detail: 'Born 8 May 1998 at Whipps Cross University Hospital in Leytonstone, East London, England.',
+  },
+  {
+    year: '2016',
+    label: 'Walthamstow & NYT',
+    detail:
+      'Completed secondary education at Forest School in Walthamstow and trained as a member of the National Youth Theatre of Great Britain.',
+  },
+  {
+    year: '2020',
+    label: 'RADA Graduation',
+    detail:
+      'Graduated from the Royal Academy of Dramatic Art (RADA) with a Bachelor of Arts in Acting, completing classical and contemporary stage conservatory training.',
+  },
+  {
+    year: '2020–22',
+    label: 'Open-Air Shakespeare & Shorts',
+    detail:
+      "Portrayed Tybalt in Romeo & Juliet and Demetrius in A Midsummer Night's Dream on open-air stages while leading independent short films The Unraveling (2020), Mars (2021, as Leon), and Elevator Pitch (2022).",
+  },
+  {
+    year: '2022',
+    label: 'Television Debut',
+    detail:
+      "Made his major television debut as Adonis in 'Sleep of the Just', the premiere episode of Netflix's adaptation of Neil Gaiman's The Sandman.",
+  },
+  {
+    year: '2023',
+    label: 'Global Breakthrough & West End',
+    detail:
+      "Starred opposite India Amarteifio as Young King George III in Shonda Rhimes' Queen Charlotte: A Bridgerton Story, then returned to the stage for his West End debut as Edmund in Kenneth Branagh's King Lear at Wyndham's Theatre.",
+  },
+  {
+    year: '2025–26',
+    label: 'Feature Film & Limited Series',
+    detail:
+      "Headlined Netflix feature film My Oxford Year as Jamie Davenport, portrayed Matheo Lewis in Isabelle Sieb's political thriller Hostage, and joined Chris Chibnall's ensemble adaptation Agatha Christie's Seven Dials.",
+  },
+];
+---
+
+<BaseLayout
+  title="About — Corey Mylchreest Archive"
+  description="Comprehensive biography, RADA conservatory training, stage craft, and career chronology of British actor Corey Mylchreest."
+>
+  <section class="page-header">
+    <div class="container page-header-grid">
+      <div>
+        <p class="eyebrow">01 / Biography</p>
+        <h1 class="page-title" style="margin-top: 0.9rem;">About</h1>
+      </div>
+      <p class="page-intro">
+        British stage and screen actor trained at the Royal Academy of Dramatic Art, moving from
+        open-air Shakespeare and London repertory stages into international film and limited
+        series.
+      </p>
+    </div>
+  </section>
+
+  <section class="section-rule section-rule--no-border">
+    <div class="container split-grid">
+      <div class="sticky-label">
+        <div class="plate-frame plate-frame-portrait gallery-tile-frame" style="margin-bottom: 1.75rem;">
+          <Picture
+            src={aboutPortrait}
+            formats={['avif', 'webp']}
+            widths={[400, 640, 800]}
+            sizes="(max-width: 960px) 100vw, 38vw"
+            alt="Black and white editorial portrait of Corey Mylchreest resting his face against his hand in a striped knit sweater"
+            loading="eager"
+          />
+        </div>
+
+        <p class="eyebrow">Official Dossier</p>
+        <dl class="meta-table" style="margin-top: 1.1rem;">
+          <div class="meta-row">
+            <dt>Full Name</dt>
+            <dd>Corey Robert Mylchreest</dd>
+          </div>
+          <div class="meta-row">
+            <dt>Born</dt>
+            <dd>8 May 1998, Leytonstone, London</dd>
+          </div>
+          <div class="meta-row">
+            <dt>Alma Mater</dt>
+            <dd>Royal Academy of Dramatic Art (BA Acting, 2020)</dd>
+          </div>
+          <div class="meta-row">
+            <dt>Disciplines</dt>
+            <dd>West End Theatre, Television, Feature Film</dd>
+          </div>
+          <div class="meta-row">
+            <dt>Representation</dt>
+            <dd>Independent Talent Group (UK) · WME (US)</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="prose">
+        <h3>Early Years &amp; Youth Theatre</h3>
+        <p>
+          Born in Leytonstone, East London, on 8 May 1998, Corey Robert Mylchreest grew up in east
+          London and attended Forest School in Walthamstow. Drawn early toward ensemble drama and
+          text-led performance, he joined the National Youth Theatre before auditioning for drama
+          conservatories in the capital.
+        </p>
+
+        <h3>Conservatory Training at RADA</h3>
+        <p>
+          Mylchreest entered the Royal Academy of Dramatic Art (RADA) in Bloomsbury, graduating in
+          2020 with a Bachelor of Arts in Acting. Leaving academy training at the height of the
+          pandemic lockdowns, he immediately sought live performance opportunities outdoors and on
+          independent film sets—portraying Tybalt in <em>Romeo &amp; Juliet</em> and Demetrius in
+          <em>A Midsummer Night’s Dream</em>, alongside leading roles in short films including
+          <em>The Unraveling</em> (2020), Hannah Beach’s <em>Mars</em> (2021) as Leon, and
+          <em>Elevator Pitch</em> (2022).
+        </p>
+
+        <h3>Breakthrough &amp; West End Debut</h3>
+        <p>
+          After making his television debut as Adonis in the premiere episode of Netflix’s
+          <em>The Sandman</em> (2022), Mylchreest stepped into his international breakthrough as a
+          young King George III in Shonda Rhimes’ Regency drama <em>Queen Charlotte: A Bridgerton
+          Story</em> (2023). Balancing courtly composure against the isolating weight of undisclosed
+          illness, the six-episode performance brought global recognition for its vocal restraint and
+          emotional precision.
+        </p>
+        <p>
+          Determined to anchor screen momentum in classical theatre, Mylchreest recorded a self-tape
+          audition during his Los Angeles press tour and returned directly to London’s West End in
+          late 2023, portraying Shakespeare’s calculating Edmund in Kenneth Branagh’s production of
+          <em>King Lear</em> at Wyndham’s Theatre.
+        </p>
+
+        <h3>Contemporary Screen Expansion</h3>
+        <p>
+          Moving beyond historical portraiture, Mylchreest headlined Netflix romantic drama
+          <em>My Oxford Year</em> (2025) as witty Oxford poetry tutor Jamie Davenport opposite Sofia
+          Carson, before joining director Isabelle Sieb’s political thriller limited series
+          <em>Hostage</em> (2025) as Matheo Lewis alongside Julie Delpy, and appearing in Chris
+          Chibnall’s ensemble mystery <em>Agatha Christie’s Seven Dials</em> (2026).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-rule section-tinted">
+    <div class="container">
+      <div class="split-grid" style="margin-bottom: 2.5rem;">
+        <div class="sticky-label">
+          <p class="eyebrow">02 / Chronology</p>
+          <h2 class="section-heading" style="margin-top: 0.75rem;">Career Register</h2>
+          <p class="page-intro" style="margin-top: 1rem;">
+            Documented biographical, conservatory, stage, and screen milestones from 1998 to 2026.
+          </p>
+        </div>
+
+        <div class="plate-frame plate-frame-portrait gallery-tile-frame" style="max-width: 24rem;">
+          <Picture
+            src={gallery06}
+            formats={['avif', 'webp']}
+            widths={[480, 760, 1080]}
+            sizes="(max-width: 960px) 100vw, 24rem"
+            alt="Corey Mylchreest laughing in front of a red velvet curtain"
+            loading="lazy"
+          />
+        </div>
+      </div>
+
+      <ol class="index-list">
+        {
+          milestones.map((item) => (
+            <li class="index-row">
+              <div class="chronology-row">
+                <span class="index-num">{item.year}</span>
+                <span class="index-medium" style="color: var(--ink);">{item.label}</span>
+                <span class="prose" style="max-width: none; font-size: 0.9375rem;">
+                  {item.detail}
+                </span>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+</BaseLayout>

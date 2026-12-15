@@ -1,0 +1,329 @@
+---
+import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ZoomSlideshow from '../components/ZoomSlideshow.astro';
+import heroPortrait from '../assets/hero-portrait.jpg';
+import gallery01 from '../assets/gallery-01.jpg';
+import gallery02 from '../assets/gallery-02.jpg';
+import gallery04 from '../assets/gallery-04.jpg';
+import gallery05 from '../assets/gallery-05.jpg';
+import gallery09 from '../assets/gallery-09.jpg';
+import gallery10 from '../assets/gallery-10.jpg';
+
+const works = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const selectedWorks = works.slice(0, 5);
+
+const siteUrl = (Astro.site ?? new URL('https://coreymylchreest.org')).toString().replace(/\/$/, '');
+
+const personJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Corey Mylchreest',
+  alternateName: 'Corey Robert Mylchreest',
+  description:
+    'British stage and screen actor trained at the Royal Academy of Dramatic Art (RADA), known for Queen Charlotte: A Bridgerton Story, King Lear, and My Oxford Year.',
+  birthDate: '1998-05-08',
+  birthPlace: {
+    '@type': 'Place',
+    name: 'Leytonstone, London, England',
+  },
+  alumniOf: {
+    '@type': 'CollegeOrUniversity',
+    name: 'Royal Academy of Dramatic Art',
+  },
+  jobTitle: 'Actor',
+  url: `${siteUrl}/`,
+  sameAs: [
+    'https://en.wikipedia.org/wiki/Corey_Mylchreest',
+    'https://www.imdb.com/name/nm12107527/',
+    'https://www.instagram.com/coreymylchreest/',
+  ],
+};
+
+const firstName = 'Corey'.split('');
+const lastName = 'Mylchreest'.split('');
+
+const heroFrames = [
+  {
+    src: heroPortrait,
+    widths: [640, 1080, 1440],
+    alt: 'Corey Mylchreest outdoors in a dark wool coat — winter portrait study',
+    loading: 'eager' as const,
+    fetchpriority: 'high' as const,
+  },
+  {
+    src: gallery02,
+    widths: [480, 800, 1080],
+    alt: 'Monochrome portrait of Corey Mylchreest in a striped turtleneck',
+    loading: 'eager' as const,
+    fetchpriority: 'auto' as const,
+  },
+  {
+    src: gallery10,
+    widths: [640, 1080, 1200],
+    alt: 'Corey Mylchreest in black tailoring at an evening photocall',
+    loading: 'lazy' as const,
+    fetchpriority: 'auto' as const,
+  },
+];
+
+const featureSlides = [
+  {
+    src: gallery09,
+    widths: [640, 960, 1200],
+    alt: 'Corey Mylchreest seated in a London lounge wearing a rust suede overshirt',
+    eyebrow: 'Editorial Sitting · London',
+    caption: 'Between stillness and presence',
+    objectPosition: '50% 22%',
+  },
+  {
+    src: gallery04,
+    widths: [640, 960, 1170],
+    alt: 'Corey Mylchreest seated in angled afternoon daylight',
+    eyebrow: 'Daylight Study',
+    caption: 'Quiet interiors and natural light',
+    objectPosition: '50% 28%',
+  },
+  {
+    src: gallery01,
+    widths: [480, 760, 957],
+    alt: 'Corey Mylchreest resting his head on his arm in textured knitwear',
+    eyebrow: 'Portrait Series',
+    caption: 'Character studies off screen',
+    objectPosition: '50% 25%',
+  },
+];
+---
+
+<BaseLayout
+  title="Corey Mylchreest — Editorial Archive"
+  description="Editorial monograph and career archive documenting the screen and stage work of British actor Corey Mylchreest."
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
+  </Fragment>
+
+  <section class="hero-section" aria-label="Featured Portrait">
+    <div class="hero-stage">
+      <div class="hero-media" id="hero-carousel">
+        {
+          heroFrames.map((frame, index) => (
+            <div
+              class={`hero-slide hero-slide--${index + 1} ${index === 0 ? 'is-active' : ''}`}
+              aria-hidden={index === 0 ? 'false' : 'true'}
+            >
+              <Picture
+                src={frame.src}
+                formats={['avif', 'webp']}
+                widths={frame.widths}
+                sizes="100vw"
+                alt={frame.alt}
+                loading={frame.loading}
+                fetchpriority={frame.fetchpriority}
+              />
+            </div>
+          ))
+        }
+
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="hero-top-meta">
+          <p class="eyebrow">01 / Monograph</p>
+          <p class="eyebrow">London · RADA ’20</p>
+        </div>
+
+        <div class="hero-overlay-title">
+          <h1 class="display-name" aria-label="Corey Mylchreest">
+            <span class="display-name-line" aria-hidden="true">
+              {
+                firstName.map((ch, idx) => (
+                  <span class="hero-char" style={`--char-index: ${idx};`}>
+                    {ch}
+                  </span>
+                ))
+              }
+            </span>
+            <span class="display-name-line" aria-hidden="true">
+              {
+                lastName.map((ch, idx) => (
+                  <span class="hero-char" style={`--char-index: ${firstName.length + idx};`}>
+                    {ch}
+                  </span>
+                ))
+              }
+            </span>
+          </h1>
+          <div class="hero-name-rule" aria-hidden="true"></div>
+        </div>
+
+        <div class="hero-dots" aria-hidden="true">
+          <span class="hero-dot is-active"></span>
+          <span class="hero-dot"></span>
+          <span class="hero-dot"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hero-intro-band">
+    <div class="container">
+      <div class="hero-intro-cutin">
+        <div class="hero-intro-grid">
+          <p class="hero-summary">
+            British actor across classical West End theatre, television drama, and feature film.
+            Trained at the Royal Academy of Dramatic Art in London.
+          </p>
+
+          <div class="hero-credits-callout">
+            <p class="eyebrow">Selected Credits · 2020–2026</p>
+            <a class="text-link" href="/work">Explore Work Index &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-rule">
+    <div class="container">
+      <div class="split-grid" style="margin-bottom: 2.5rem; align-items: end;">
+        <div>
+          <p class="eyebrow">02 / Selected Works</p>
+          <h2 class="section-heading" style="margin-top: 0.75rem;">Screen &amp; Stage Index</h2>
+        </div>
+        <div style="display: flex; justify-content: flex-end;">
+          <a class="text-link" href="/work">Full Filmography &amp; Stage &rarr;</a>
+        </div>
+      </div>
+
+      <ol class="index-list">
+        {
+          selectedWorks.map((entry, idx) => (
+            <li class="index-row">
+              <a class="index-row-link" href={`/work/${entry.id}`}>
+                <span class="index-num">{String(idx + 1).padStart(2, '0')}</span>
+                <span class="index-title">{entry.data.title}</span>
+                <span class="index-role">{entry.data.role}</span>
+                <span class="index-medium">{entry.data.medium}</span>
+                <span class="index-year">{entry.data.year}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="wallpaper-band" aria-label="Portrait Exhibition Backdrop">
+    <div class="wallpaper-backdrop">
+      <ZoomSlideshow
+        slides={featureSlides}
+        intervalMs={5500}
+        variant="wide"
+        sizes="100vw"
+        showControls={false}
+        ariaLabel="Editorial portrait backdrop slideshow"
+      />
+    </div>
+
+    <div class="wallpaper-content">
+      <div class="container">
+        <div class="wallpaper-panel">
+          <p class="eyebrow">03 / Portraits in Motion</p>
+          <h2 class="section-heading" style="margin-top: 0.75rem;">
+            Stillness, stagecraft, and quiet screen presence.
+          </h2>
+          <p style="margin: 1.1rem 0 1.5rem; font-size: 0.96875rem; line-height: 1.68;">
+            From classical verse at Wyndham’s Theatre to intimate period and contemporary screen
+            studies, view the full-format portrait exhibition across London sittings and film sets.
+          </p>
+          <a class="text-link" href="/gallery">Enter Exhibition &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-rule section-tinted">
+    <div class="container split-grid">
+      <div class="sticky-label">
+        <p class="eyebrow">04 / Biography</p>
+        <h2 class="section-heading" style="margin-top: 0.75rem;">
+          From Bloomsbury rehearsal rooms to international screen drama.
+        </h2>
+
+        <div
+          class="plate-frame plate-frame-portrait gallery-tile-frame"
+          style="margin-top: 2rem; max-width: 22rem;"
+        >
+          <Picture
+            src={gallery05}
+            formats={['avif', 'webp']}
+            widths={[480, 760, 1080]}
+            sizes="(max-width: 960px) 100vw, 22rem"
+            alt="Corey Mylchreest smiling in a black henley against a red velvet backdrop"
+            loading="lazy"
+          />
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          Born in Leytonstone, East London, and trained at the Royal Academy of Dramatic Art
+          (RADA), Corey Mylchreest built his earliest foundation in open-air Shakespeare—playing
+          Tybalt in <em>Romeo &amp; Juliet</em> and Demetrius in <em>A Midsummer Night’s Dream</em>—alongside
+          independent British short films.
+        </p>
+        <p>
+          Following a television debut in <em>The Sandman</em> (2022), he earned international
+          acclaim as Young King George III in Shonda Rhimes’ <em>Queen Charlotte: A Bridgerton
+          Story</em> (2023), before returning directly to London’s West End as Edmund in Kenneth
+          Branagh’s staging of <em>King Lear</em>.
+        </p>
+        <p>
+          Recent and upcoming screen engagements span Netflix feature film <em>My Oxford Year</em> as
+          Jamie Davenport, Isabelle Sieb’s political thriller <em>Hostage</em> as Matheo Lewis, and
+          Chris Chibnall’s adaptation of <em>Agatha Christie’s Seven Dials</em>.
+        </p>
+        <p style="padding-top: 0.75rem;">
+          <a class="text-link" href="/about">Read Full Biography &rarr;</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.getElementById('hero-carousel');
+  if (root && !reduced) {
+    const slides = Array.from(root.querySelectorAll<HTMLElement>('.hero-slide'));
+    const dots = Array.from(root.querySelectorAll<HTMLElement>('.hero-dot'));
+    let current = 0;
+    let paused = false;
+
+    const advance = () => {
+      slides[current].classList.remove('is-active');
+      slides[current].setAttribute('aria-hidden', 'true');
+      dots[current]?.classList.remove('is-active');
+
+      current = (current + 1) % slides.length;
+      const next = slides[current];
+      next.classList.remove('is-active');
+      void next.offsetWidth;
+      next.classList.add('is-active');
+      next.setAttribute('aria-hidden', 'false');
+      dots[current]?.classList.add('is-active');
+    };
+
+    root.addEventListener('mouseenter', () => {
+      paused = true;
+    });
+    root.addEventListener('mouseleave', () => {
+      paused = false;
+    });
+
+    window.setInterval(() => {
+      if (!paused) advance();
+    }, 6000);
+  }
+</script>

@@ -1,0 +1,200 @@
+---
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://coreymylchreest.org');
+const currentPath = Astro.url.pathname;
+
+const navLinks = [
+  { href: '/about', label: 'About' },
+  { href: '/work', label: 'Work' },
+  { href: '/gallery', label: 'Gallery' },
+  { href: '/press', label: 'Press' },
+  { href: '/contact', label: 'Contact' },
+];
+
+const isCurrent = (href: string) => {
+  if (href === '/') return currentPath === '/';
+  return currentPath === href || currentPath.startsWith(`${href}/`);
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL.toString()} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL.toString()} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <script is:inline>
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reveal-ready');
+      }
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand-mark" href="/" aria-label="Corey Mylchreest Archive Home">
+          <span class="brand-monogram">CM</span>
+          <span class="brand-label">Corey Mylchreest — Archive</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary navigation">
+          {
+            navLinks.map((item) => (
+              <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="site-main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a class="brand-monogram" href="/">Corey Mylchreest</a>
+            <p class="footer-colophon">
+              An editorial monograph and career archive documenting screen and stage performances
+              from London drama training through contemporary film and television.
+            </p>
+          </div>
+
+          <div>
+            <h2 class="footer-heading">Index</h2>
+            <ul class="footer-links">
+              <li><a href="/">Home</a></li>
+              <li><a href="/about">About</a></li>
+              <li><a href="/work">Work</a></li>
+              <li><a href="/gallery">Gallery</a></li>
+              <li><a href="/press">Press</a></li>
+              <li><a href="/contact">Contact</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 class="footer-heading">Legal &amp; Links</h2>
+            <ul class="footer-links">
+              <li><a href="/privacy">Privacy</a></li>
+              <li><a href="/terms">Terms</a></li>
+              <li>
+                <a
+                  href="https://en.wikipedia.org/wiki/Corey_Mylchreest"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Wikipedia
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.imdb.com/name/nm12107527/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  IMDb
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.instagram.com/coreymylchreest/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Instagram
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <p class="footer-year">© 2026 Corey Mylchreest Archive · Updated December 2026</p>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const sections = Array.from(
+        document.querySelectorAll('main > section:not(.hero-section):not(.page-header)')
+      );
+
+      if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-revealed');
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+        );
+
+        for (const section of sections) {
+          section.setAttribute('data-reveal', '');
+          const rect = section.getBoundingClientRect();
+          if (rect.top < window.innerHeight * 0.96) {
+            section.classList.add('is-revealed');
+          } else {
+            observer.observe(section);
+          }
+        }
+      }
+
+      const progressEl = document.getElementById('scroll-progress');
+      if (progressEl && !prefersReducedMotion) {
+        let ticking = false;
+        const updateProgress = () => {
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+          const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+          progressEl.style.transform = `scaleX(${ratio})`;
+          ticking = false;
+        };
+
+        updateProgress();
+        window.addEventListener(
+          'scroll',
+          () => {
+            if (!ticking) {
+              ticking = true;
+              window.requestAnimationFrame(updateProgress);
+            }
+          },
+          { passive: true }
+        );
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,143 @@
+---
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Slide {
+  src: ImageMetadata;
+  alt: string;
+  caption?: string;
+  eyebrow?: string;
+  widths: number[];
+  objectPosition?: string;
+}
+
+interface Props {
+  slides: Slide[];
+  intervalMs?: number;
+  variant?: 'wide' | 'tall' | 'work';
+  sizes?: string;
+  showControls?: boolean;
+  ariaLabel: string;
+}
+
+const {
+  slides,
+  intervalMs = 5000,
+  variant = 'wide',
+  sizes = '(max-width: 960px) 100vw, 85vw',
+  showControls = true,
+  ariaLabel,
+} = Astro.props;
+---
+
+<div
+  class={`zoom-slideshow zoom-slideshow--${variant}`}
+  data-interval={intervalMs}
+  role="region"
+  aria-roledescription="carousel"
+  aria-label={ariaLabel}
+>
+  <div class="zoom-slideshow-track">
+    {
+      slides.map((slide, idx) => (
+        <figure
+          class={`zoom-slide ${idx === 0 ? 'is-active' : ''}`}
+          aria-hidden={idx === 0 ? 'false' : 'true'}
+        >
+          <Picture
+            src={slide.src}
+            formats={['avif', 'webp']}
+            widths={slide.widths}
+            sizes={sizes}
+            alt={slide.alt}
+            loading={idx === 0 ? 'eager' : 'lazy'}
+            style={slide.objectPosition ? `object-position: ${slide.objectPosition};` : undefined}
+          />
+          <div class="zoom-scrim" aria-hidden="true" />
+          {(slide.caption || slide.eyebrow) && (
+            <figcaption class="zoom-caption">
+              {slide.eyebrow && <span class="zoom-eyebrow">{slide.eyebrow}</span>}
+              {slide.caption && <span class="zoom-title">{slide.caption}</span>}
+            </figcaption>
+          )}
+        </figure>
+      ))
+    }
+  </div>
+
+  {
+    showControls && slides.length > 1 && (
+      <div class="zoom-controls">
+        <div class="zoom-nav">
+          <button class="zoom-btn" type="button" data-prev aria-label="Previous image">
+            &larr;
+          </button>
+          <button class="zoom-btn" type="button" data-next aria-label="Next image">
+            &rarr;
+          </button>
+        </div>
+
+        <div class="zoom-dots" aria-hidden="true">
+          {slides.map((_, idx) => (
+            <span class={`zoom-dot ${idx === 0 ? 'is-active' : ''}`} />
+          ))}
+        </div>
+      </div>
+    )
+  }
+</div>
+
+<script>
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const instances = document.querySelectorAll<HTMLElement>('.zoom-slideshow');
+
+  instances.forEach((root) => {
+    const slides = Array.from(root.querySelectorAll<HTMLElement>('.zoom-slide'));
+    const dots = Array.from(root.querySelectorAll<HTMLElement>('.zoom-dot'));
+    if (slides.length <= 1) return;
+
+    let current = 0;
+    let paused = false;
+    const intervalMs = Number(root.dataset.interval || 5000);
+
+    const goTo = (nextIndex: number) => {
+      const target = (nextIndex + slides.length) % slides.length;
+      if (target === current) return;
+
+      slides[current].classList.remove('is-active');
+      slides[current].setAttribute('aria-hidden', 'true');
+      dots[current]?.classList.remove('is-active');
+
+      current = target;
+      // Force fresh CSS zoom keyframe restart on the newly active slide
+      const activeEl = slides[current];
+      activeEl.classList.remove('is-active');
+      void activeEl.offsetWidth;
+      activeEl.classList.add('is-active');
+      activeEl.setAttribute('aria-hidden', 'false');
+      dots[current]?.classList.add('is-active');
+    };
+
+    root.querySelector('[data-prev]')?.addEventListener('click', () => goTo(current - 1));
+    root.querySelector('[data-next]')?.addEventListener('click', () => goTo(current + 1));
+
+    root.addEventListener('mouseenter', () => {
+      paused = true;
+    });
+    root.addEventListener('mouseleave', () => {
+      paused = false;
+    });
+    root.addEventListener('focusin', () => {
+      paused = true;
+    });
+    root.addEventListener('focusout', () => {
+      paused = false;
+    });
+
+    if (!reduced) {
+      window.setInterval(() => {
+        if (!paused) goTo(current + 1);
+      }, intervalMs);
+    }
+  });
+</script>
