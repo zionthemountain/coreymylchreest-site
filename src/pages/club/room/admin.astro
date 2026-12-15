@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Admin — Corey Mylchreest Club"
+  description="Administration shell for the Corey Mylchreest club."
+  noindex
+>
+  <section class="club-hero page-header">
+    <div class="container">
+      <p class="eyebrow"><a href="/club/room">&larr; Members’ Room</a></p>
+      <h1 class="page-title">Admin</h1>
+    </div>
+  </section>
+
+  <section class="container club-grid">
+    <div class="shell-panel">
+      <h2 class="section-heading">Members</h2>
+      <p class="club-note">Member list and card numbers (CM 000000 onward) will appear here.</p>
+    </div>
+    <div class="shell-panel">
+      <h2 class="section-heading">Moderation</h2>
+      <p class="club-note">Chat moderation tools will appear here. Static shell; no access control yet.</p>
+    </div>
+  </section>
+</BaseLayout>

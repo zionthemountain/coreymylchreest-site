@@ -1,26 +1,56 @@
 ---
-import '@fontsource/instrument-serif/400.css';
-import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/anton/400.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '../styles/global.css';
+import { getImage } from 'astro:assets';
+import roomPhoto from '../assets/gallery-10.jpg';
 
 interface Props {
   title: string;
   description: string;
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, noindex = false } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://coreymylchreest.org');
 const currentPath = Astro.url.pathname;
 
 const navLinks = [
   { href: '/about', label: 'About' },
-  { href: '/work', label: 'Work' },
+  { href: '/work', label: 'The Work' },
+  { href: '/gallery', label: 'Gallery' },
+  { href: '/press', label: 'Press' },
+  { href: '/club', label: 'Club' },
+  { href: '/contact', label: 'Contact' },
+];
+
+const menuBlocks = [
+  { href: '/about', label: 'About', tone: 'ivory', badge: false, photo: false },
+  { href: '/work', label: 'The Work', tone: 'charcoal', badge: false, photo: false },
+  { href: '/club', label: 'The Club', tone: 'brass', badge: false, photo: false },
+  { href: '/club/room', label: 'Members’ Room', tone: 'black', badge: true, photo: true },
+  { href: '/club/room/chat', label: 'The Chat', tone: 'black', badge: true, photo: false },
+  { href: '/contact', label: 'Contact', tone: 'charcoal', badge: false, photo: false },
+];
+
+const footerLinks = [
+  { href: '/', label: 'Home' },
+  { href: '/about', label: 'About' },
+  { href: '/work', label: 'The Work' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/press', label: 'Press' },
   { href: '/contact', label: 'Contact' },
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' },
 ];
+
+const externalLinks = [
+  { href: 'https://en.wikipedia.org/wiki/Corey_Mylchreest', label: 'Wikipedia' },
+  { href: 'https://www.imdb.com/name/nm12107527/', label: 'IMDb' },
+];
+
+const roomBg = await getImage({ src: roomPhoto, width: 1400, format: 'webp' });
 
 const isCurrent = (href: string) => {
   if (href === '/') return currentPath === '/';
@@ -35,6 +65,8 @@ const isCurrent = (href: string) => {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#121110" />
     <link rel="canonical" href={canonicalURL.toString()} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
@@ -62,17 +94,63 @@ const isCurrent = (href: string) => {
           <span class="brand-label">Corey Mylchreest — Archive</span>
         </a>
 
-        <nav class="site-nav" aria-label="Primary navigation">
-          {
-            navLinks.map((item) => (
-              <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
-                {item.label}
-              </a>
-            ))
-          }
-        </nav>
+        <div class="header-actions">
+          <nav class="site-nav" aria-label="Primary navigation">
+            {
+              navLinks.map((item) => (
+                <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                  {item.label}
+                </a>
+              ))
+            }
+          </nav>
+
+          <button
+            type="button"
+            class="menu-toggle"
+            id="menu-toggle"
+            aria-expanded="false"
+            aria-controls="menu-overlay"
+          >
+            <span class="menu-toggle-bars" aria-hidden="true"></span>
+            <span class="menu-toggle-label">Menu</span>
+          </button>
+        </div>
       </div>
     </header>
+
+    <div
+      class="menu-overlay"
+      id="menu-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Site menu"
+    >
+      <div class="menu-top">
+        <span class="brand-monogram">CM</span>
+        <button type="button" class="menu-close" id="menu-close">Close</button>
+      </div>
+      <ul class="menu-list">
+        {
+          menuBlocks.map((item, i) => (
+            <li>
+              <a
+                class={`menu-block menu-block--${item.tone}${item.photo ? ' menu-block--photo' : ''}`}
+                href={item.href}
+                style={`--i: ${i};${item.photo ? ` --menu-photo: url(${roomBg.src});` : ''}`}
+                tabindex="-1"
+              >
+                <span>{item.label}</span>
+                {item.badge && <span class="menu-badge">MEMBERS ONLY</span>}
+                <span class="menu-arrow" aria-hidden="true">
+                  &#8599;
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
 
     <main id="main-content" class="site-main">
       <slot />
@@ -80,67 +158,51 @@ const isCurrent = (href: string) => {
 
     <footer class="site-footer">
       <div class="container">
-        <div class="footer-grid">
-          <div>
-            <a class="brand-monogram" href="/">Corey Mylchreest</a>
-            <p class="footer-colophon">
-              An editorial monograph and career archive documenting screen and stage performances
-              from London drama training through contemporary film and television.
-            </p>
-          </div>
-
-          <div>
-            <h2 class="footer-heading">Index</h2>
-            <ul class="footer-links">
-              <li><a href="/">Home</a></li>
-              <li><a href="/about">About</a></li>
-              <li><a href="/work">Work</a></li>
-              <li><a href="/gallery">Gallery</a></li>
-              <li><a href="/press">Press</a></li>
-              <li><a href="/contact">Contact</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h2 class="footer-heading">Legal &amp; Links</h2>
-            <ul class="footer-links">
-              <li><a href="/privacy">Privacy</a></li>
-              <li><a href="/terms">Terms</a></li>
-              <li>
-                <a
-                  href="https://en.wikipedia.org/wiki/Corey_Mylchreest"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Wikipedia
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.imdb.com/name/nm12107527/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  IMDb
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.instagram.com/coreymylchreest/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Instagram
-                </a>
-              </li>
-            </ul>
-          </div>
+        <div class="footer-cta-list">
+          <a class="footer-cta" href="/club">
+            <span>Join the club</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="footer-cta" href="/club/room">
+            <span>Members’ Room and chat</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
         </div>
 
-        <div class="footer-bottom">
-          <p class="footer-year">© 2026 Corey Mylchreest Archive · Updated December 2026</p>
-        </div>
+        <a class="footer-email" href="mailto:management@coreymylchreest.com">
+          management@coreymylchreest.com
+        </a>
+
+        <form class="newsletter" id="newsletter" novalidate>
+          <label for="newsletter-email">Newsletter</label>
+          <input
+            id="newsletter-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            placeholder="Your email address"
+            required
+          />
+          <button class="btn" type="submit">Subscribe</button>
+          <p class="newsletter-status" id="newsletter-status" role="status"></p>
+        </form>
+
+        <ul class="footer-link-row">
+          {footerLinks.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          {
+            externalLinks.map((l) => (
+              <li>
+                <a href={l.href} target="_blank" rel="noopener noreferrer">
+                  {l.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="footer-year">© 2025–2026 Corey Mylchreest Archive · Independent editorial project · Compiled and updated 15 December 2026</p>
       </div>
+      <p class="footer-wordmark" aria-hidden="true">Corey Mylchreest</p>
     </footer>
 
     <script>
@@ -194,6 +256,41 @@ const isCurrent = (href: string) => {
           },
           { passive: true }
         );
+      }
+
+      // Menu overlay
+      const overlay = document.getElementById('menu-overlay');
+      const toggle = document.getElementById('menu-toggle');
+      const closeBtn = document.getElementById('menu-close');
+      if (overlay && toggle && closeBtn) {
+        const links = Array.from(overlay.querySelectorAll<HTMLAnchorElement>('.menu-block'));
+        const setOpen = (open: boolean) => {
+          overlay.classList.toggle('is-open', open);
+          document.body.classList.toggle('menu-open', open);
+          toggle.setAttribute('aria-expanded', String(open));
+          links.forEach((a) => (a.tabIndex = open ? 0 : -1));
+          overlay.inert = !open;
+          if (open) closeBtn.focus();
+          else toggle.focus();
+        };
+        overlay.inert = true;
+        toggle.addEventListener('click', () => setOpen(true));
+        closeBtn.addEventListener('click', () => setOpen(false));
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && overlay.classList.contains('is-open')) setOpen(false);
+        });
+      }
+
+      // Newsletter shell (no backend yet)
+      const newsletter = document.getElementById('newsletter') as HTMLFormElement | null;
+      const status = document.getElementById('newsletter-status');
+      if (newsletter && status) {
+        newsletter.addEventListener('submit', (e) => {
+          e.preventDefault();
+          status.textContent = newsletter.checkValidity()
+            ? 'Newsletter sign-up is not live yet — please check back soon.'
+            : 'Please enter a valid email address.';
+        });
       }
     </script>
   </body>

@@ -4,5 +4,10 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://coreymylchreest.org',
   output: 'static',
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      // Members-only shells stay out of the sitemap.
+      filter: (page) => !page.includes('/club/room'),
+    }),
+  ],
 });

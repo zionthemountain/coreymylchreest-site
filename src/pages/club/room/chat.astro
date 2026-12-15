@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="The Chat — Corey Mylchreest Club"
+  description="Members-only chat for the Corey Mylchreest club."
+  noindex
+>
+  <section class="club-hero page-header">
+    <div class="container">
+      <p class="eyebrow"><a href="/club/room">&larr; Members’ Room</a></p>
+      <h1 class="page-title">The Chat</h1>
+      <p class="club-lede"><span class="badge-members">MEMBERS ONLY</span></p>
+    </div>
+  </section>
+
+  <section class="container" style="padding-block: clamp(3rem, 6vw, 5rem);">
+    <div class="shell-panel">
+      <div class="chat-log">No messages yet. The Chat is not live.</div>
+      <form class="chat-form" onsubmit="return false;">
+        <label class="sr-only" for="chat-message" style="position:absolute;left:-9999px;">
+          Message
+        </label>
+        <input id="chat-message" type="text" placeholder="Members only" disabled />
+        <button class="btn" type="button" disabled>Send</button>
+      </form>
+    </div>
+  </section>
+</BaseLayout>

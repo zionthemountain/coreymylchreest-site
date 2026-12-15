@@ -104,65 +104,54 @@ const featureSlides = [
     <script type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
   </Fragment>
 
-  <section class="hero-section" aria-label="Featured Portrait">
-    <div class="hero-stage">
-      <div class="hero-media" id="hero-carousel">
-        {
-          heroFrames.map((frame, index) => (
-            <div
-              class={`hero-slide hero-slide--${index + 1} ${index === 0 ? 'is-active' : ''}`}
-              aria-hidden={index === 0 ? 'false' : 'true'}
-            >
-              <Picture
-                src={frame.src}
-                formats={['avif', 'webp']}
-                widths={frame.widths}
-                sizes="100vw"
-                alt={frame.alt}
-                loading={frame.loading}
-                fetchpriority={frame.fetchpriority}
-              />
-            </div>
-          ))
-        }
+  <section class="hero-section hero2" aria-label="Featured Portrait">
+    <div class="hero2-media" id="hero-carousel">
+      {
+        heroFrames.map((frame, index) => (
+          <div
+            class={`hero-slide hero-slide--${index + 1} ${index === 0 ? 'is-active' : ''}`}
+            aria-hidden={index === 0 ? 'false' : 'true'}
+          >
+            <Picture
+              src={frame.src}
+              formats={['avif', 'webp']}
+              widths={frame.widths}
+              sizes="100vw"
+              alt={frame.alt}
+              loading={frame.loading}
+              fetchpriority={frame.fetchpriority}
+            />
+          </div>
+        ))
+      }
+      <div class="hero-scrim" aria-hidden="true"></div>
+    </div>
 
-        <div class="hero-scrim" aria-hidden="true"></div>
-
-        <div class="hero-top-meta">
-          <p class="eyebrow">01 / Monograph</p>
-          <p class="eyebrow">London · RADA ’20</p>
-        </div>
-
-        <div class="hero-overlay-title">
-          <h1 class="display-name" aria-label="Corey Mylchreest">
-            <span class="display-name-line" aria-hidden="true">
-              {
-                firstName.map((ch, idx) => (
-                  <span class="hero-char" style={`--char-index: ${idx};`}>
-                    {ch}
-                  </span>
-                ))
-              }
-            </span>
-            <span class="display-name-line" aria-hidden="true">
-              {
-                lastName.map((ch, idx) => (
-                  <span class="hero-char" style={`--char-index: ${firstName.length + idx};`}>
-                    {ch}
-                  </span>
-                ))
-              }
-            </span>
-          </h1>
-          <div class="hero-name-rule" aria-hidden="true"></div>
-        </div>
-
-        <div class="hero-dots" aria-hidden="true">
-          <span class="hero-dot is-active"></span>
-          <span class="hero-dot"></span>
-          <span class="hero-dot"></span>
+    <div class="hero2-text">
+      <div class="hero2-intro-row">
+        <button
+          type="button"
+          class="hero-toggle"
+          id="hero-toggle"
+          aria-pressed="false"
+          aria-label="Pause photo rotation"
+        >
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="4" width="5" height="16"></rect>
+            <rect x="14" y="4" width="5" height="16"></rect>
+          </svg>
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 4l13 8-13 8z"></path>
+          </svg>
+        </button>
+        <div>
+          <p class="hero2-intro">
+            British actor across classical West End theatre, television drama and feature film.
+          </p>
+          <span class="hero2-pill">London · RADA ’20</span>
         </div>
       </div>
+      <h1 class="hero2-name"><span>Corey</span> <span>Mylchreest</span></h1>
     </div>
   </section>
 
@@ -171,8 +160,8 @@ const featureSlides = [
       <div class="hero-intro-cutin">
         <div class="hero-intro-grid">
           <p class="hero-summary">
-            British actor across classical West End theatre, television drama, and feature film.
-            Trained at the Royal Academy of Dramatic Art in London.
+            Trained at the Royal Academy of Dramatic Art in London, Corey Mylchreest moves between
+            classical West End theatre, television drama, and feature film.
           </p>
 
           <div class="hero-credits-callout">
@@ -295,32 +284,33 @@ const featureSlides = [
 <script>
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.getElementById('hero-carousel');
-  if (root && !reduced) {
+  const toggle = document.getElementById('hero-toggle');
+  if (root && toggle) {
     const slides = Array.from(root.querySelectorAll<HTMLElement>('.hero-slide'));
-    const dots = Array.from(root.querySelectorAll<HTMLElement>('.hero-dot'));
     let current = 0;
-    let paused = false;
+    let paused = reduced;
+
+    const render = () => {
+      toggle.setAttribute('aria-pressed', String(paused));
+      toggle.setAttribute('aria-label', paused ? 'Play photo rotation' : 'Pause photo rotation');
+      root.classList.toggle('is-paused', paused);
+    };
 
     const advance = () => {
       slides[current].classList.remove('is-active');
       slides[current].setAttribute('aria-hidden', 'true');
-      dots[current]?.classList.remove('is-active');
-
       current = (current + 1) % slides.length;
       const next = slides[current];
-      next.classList.remove('is-active');
       void next.offsetWidth;
       next.classList.add('is-active');
       next.setAttribute('aria-hidden', 'false');
-      dots[current]?.classList.add('is-active');
     };
 
-    root.addEventListener('mouseenter', () => {
-      paused = true;
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      render();
     });
-    root.addEventListener('mouseleave', () => {
-      paused = false;
-    });
+    render();
 
     window.setInterval(() => {
       if (!paused) advance();
