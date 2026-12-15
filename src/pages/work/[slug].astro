@@ -32,11 +32,12 @@ const stillSlides = data.stills?.map((still) => ({
 <BaseLayout
   title={`${data.title} (${data.year}) — Corey Mylchreest Archive`}
   description={data.synopsis}
+  theme="ivory"
 >
   <section class="page-header">
     <div class="container">
       <p class="eyebrow" style="margin-bottom: 1.25rem;">
-        <a href="/work">&larr; Work Index</a> · {data.medium} · {data.year}
+        <a href="/work">&larr; The Work</a> · {data.medium} · {data.year}
       </p>
       <div class="page-header-grid">
         <h1 class="page-title">{data.title}</h1>

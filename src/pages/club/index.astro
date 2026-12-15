@@ -6,36 +6,38 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   title="The Club — Corey Mylchreest Archive"
   description="Join the Corey Mylchreest club for members-only access to the Members’ Room and chat."
 >
-  <section class="club-hero page-header">
-    <div class="container">
-      <p class="eyebrow">Membership</p>
-      <h1 class="page-title">The Club</h1>
-      <p class="club-lede">
-        A members’ corner of the archive: the Members’ Room and the chat, each with a numbered
-        membership card.
-      </p>
-    </div>
-  </section>
-
-  <section class="container club-grid">
-    <div>
-      <div class="member-card" aria-label="Sample membership card">
-        <span class="member-card-brand">Corey Mylchreest Club</span>
-        <span class="member-card-number">CM 000000</span>
-        <span class="member-card-meta">Member No. · Issued on joining</span>
+  <div class="club-page">
+    <section class="club-hero page-header">
+      <div class="container">
+        <p class="eyebrow">Membership</p>
+        <h1 class="page-title">The Club</h1>
+        <p class="club-lede">
+          A members’ corner of the archive: the Members’ Room and the chat, each with a numbered
+          membership card.
+        </p>
       </div>
-      <p class="club-note">Your number is issued when you join. This card is a preview.</p>
-    </div>
+    </section>
 
-    <div id="join">
-      <h2 class="section-heading">Join the club</h2>
-      <ul class="club-list">
-        <li>A numbered membership card, starting CM 000000</li>
-        <li>Access to the Members’ Room</li>
-        <li>Access to the members’ chat</li>
-      </ul>
-      <button class="btn" type="button" disabled>Join the club</button>
-      <p class="club-note">Membership is not open yet. Sign-up will appear here at launch.</p>
-    </div>
-  </section>
+    <section class="container club-grid">
+      <div>
+        <div class="member-card membership-card" aria-label="Sample membership card">
+          <span class="member-card-brand">Corey Mylchreest Club</span>
+          <span class="member-card-number">CM 000000</span>
+          <span class="member-card-meta">Member No. · Issued on joining</span>
+        </div>
+        <p class="club-note">Your number is issued when you join. This card is a preview.</p>
+      </div>
+
+      <div id="join">
+        <h2 class="section-heading">Join the club</h2>
+        <ul class="club-list">
+          <li>A numbered membership card, starting CM 000000</li>
+          <li>Access to the Members’ Room</li>
+          <li>Access to the members’ chat</li>
+        </ul>
+        <button class="btn" type="button" disabled>Join the club</button>
+        <p class="club-note">Membership is not open yet. Sign-up will appear here at launch.</p>
+      </div>
+    </section>
+  </div>
 </BaseLayout>

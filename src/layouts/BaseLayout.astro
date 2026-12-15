@@ -1,22 +1,25 @@
 ---
-import '@fontsource/anton/400.css';
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
+import '@fontsource/anton/latin-400.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
-import roomPhoto from '../assets/gallery-10.jpg';
+import roomPhoto from '../assets/gallery-13.jpg';
+import ogPhoto from '../assets/hero-portrait.jpg';
 
 interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  theme?: 'dark' | 'ivory';
 }
 
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, theme = 'dark' } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://coreymylchreest.org');
 const currentPath = Astro.url.pathname;
 
 const navLinks = [
+  { href: '/', label: 'Home' },
   { href: '/about', label: 'About' },
   { href: '/work', label: 'The Work' },
   { href: '/gallery', label: 'Gallery' },
@@ -26,23 +29,28 @@ const navLinks = [
 ];
 
 const menuBlocks = [
-  { href: '/about', label: 'About', tone: 'ivory', badge: false, photo: false },
-  { href: '/work', label: 'The Work', tone: 'charcoal', badge: false, photo: false },
-  { href: '/club', label: 'The Club', tone: 'brass', badge: false, photo: false },
-  { href: '/club/room', label: 'Members’ Room', tone: 'black', badge: true, photo: true },
-  { href: '/club/room/chat', label: 'The Chat', tone: 'black', badge: true, photo: false },
-  { href: '/contact', label: 'Contact', tone: 'charcoal', badge: false, photo: false },
+  { num: '01', href: '/', label: 'Home', tone: 'home', badge: false, photo: false },
+  { num: '02', href: '/about', label: 'About', tone: 'ivory', badge: false, photo: false },
+  { num: '03', href: '/work', label: 'The Work', tone: 'charcoal', badge: false, photo: false },
+  { num: '04', href: '/club', label: 'The Club', tone: 'brass', badge: false, photo: false },
+  { num: '05', href: '/club/room', label: 'Members’ Room', tone: 'black', badge: true, photo: true },
+  { num: '06', href: '/club/room/chat', label: 'The Chat', tone: 'black', badge: true, photo: false },
+  { num: '07', href: '/contact', label: 'Contact', tone: 'charcoal', badge: false, photo: false },
 ];
 
-const footerLinks = [
+const footerExplore = [
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About' },
   { href: '/work', label: 'The Work' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/press', label: 'Press' },
   { href: '/contact', label: 'Contact' },
-  { href: '/privacy', label: 'Privacy' },
-  { href: '/terms', label: 'Terms' },
+];
+
+const footerMembers = [
+  { href: '/club', label: 'The Club' },
+  { href: '/club/room', label: 'Members’ Room' },
+  { href: '/club/room/chat', label: 'The Chat' },
 ];
 
 const externalLinks = [
@@ -50,7 +58,9 @@ const externalLinks = [
   { href: 'https://www.imdb.com/name/nm12107527/', label: 'IMDb' },
 ];
 
-const roomBg = await getImage({ src: roomPhoto, width: 1400, format: 'webp' });
+const roomBg = await getImage({ src: roomPhoto, width: 1000, format: 'webp', quality: 60 });
+const ogImage = await getImage({ src: ogPhoto, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const ogImageURL = new URL(ogImage.src, Astro.site ?? 'https://coreymylchreest.org').toString();
 
 const isCurrent = (href: string) => {
   if (href === '/') return currentPath === '/';
@@ -59,21 +69,26 @@ const isCurrent = (href: string) => {
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme={theme}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#121110" />
+    <meta name="theme-color" content="#111111" />
     <link rel="canonical" href={canonicalURL.toString()} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Corey Mylchreest Archive" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content={ogImageURL} />
+    <meta property="og:image:alt" content="Portrait of Corey Mylchreest in a dark wool coat" />
+    <meta name="twitter:image" content={ogImageURL} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL.toString()} />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <script is:inline>
@@ -127,7 +142,10 @@ const isCurrent = (href: string) => {
       aria-label="Site menu"
     >
       <div class="menu-top">
-        <span class="brand-monogram">CM</span>
+        <a class="brand-mark" href="/" tabindex="-1" aria-label="Corey Mylchreest Archive Home">
+          <span class="brand-monogram">CM</span>
+          <span class="brand-label">Corey Mylchreest — Archive</span>
+        </a>
         <button type="button" class="menu-close" id="menu-close">Close</button>
       </div>
       <ul class="menu-list">
@@ -137,9 +155,11 @@ const isCurrent = (href: string) => {
               <a
                 class={`menu-block menu-block--${item.tone}${item.photo ? ' menu-block--photo' : ''}`}
                 href={item.href}
+                aria-current={isCurrent(item.href) ? 'page' : undefined}
                 style={`--i: ${i};${item.photo ? ` --menu-photo: url(${roomBg.src});` : ''}`}
                 tabindex="-1"
               >
+                <span class="menu-num">{item.num} /</span>
                 <span>{item.label}</span>
                 {item.badge && <span class="menu-badge">MEMBERS ONLY</span>}
                 <span class="menu-arrow" aria-hidden="true">
@@ -156,7 +176,7 @@ const isCurrent = (href: string) => {
       <slot />
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer" aria-labelledby="footer-title">
       <div class="container">
         <div class="footer-cta-list">
           <a class="footer-cta" href="/club">
@@ -169,38 +189,69 @@ const isCurrent = (href: string) => {
           </a>
         </div>
 
-        <a class="footer-email" href="mailto:management@coreymylchreest.com">
-          management@coreymylchreest.com
-        </a>
+        <div class="footer-main">
+          <div class="footer-brand">
+            <h2 class="footer-title" id="footer-title">Corey Mylchreest Archive</h2>
+            <p class="footer-statement">
+              Independent archive, not affiliated with Corey Mylchreest, Independent Talent Group or
+              WME.
+            </p>
+          </div>
 
-        <form class="newsletter" id="newsletter" novalidate>
-          <label for="newsletter-email">Newsletter</label>
-          <input
-            id="newsletter-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            placeholder="Your email address"
-            required
-          />
-          <button class="btn" type="submit">Subscribe</button>
-          <p class="newsletter-status" id="newsletter-status" role="status"></p>
-        </form>
+          <nav class="footer-col" aria-label="Footer: explore">
+            <h3 class="footer-heading">Explore</h3>
+            <ul class="footer-links">
+              {footerExplore.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+            </ul>
+          </nav>
 
-        <ul class="footer-link-row">
-          {footerLinks.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
-          {
-            externalLinks.map((l) => (
+          <nav class="footer-col" aria-label="Footer: members">
+            <h3 class="footer-heading">Members</h3>
+            <ul class="footer-links">
+              {footerMembers.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+            </ul>
+          </nav>
+
+          <div class="footer-col">
+            <h3 class="footer-heading">Contact</h3>
+            <ul class="footer-links">
               <li>
-                <a href={l.href} target="_blank" rel="noopener noreferrer">
-                  {l.label}
+                <a href="mailto:management@coreymylchreestofficial.com">
+                  management@coreymylchreestofficial.com
                 </a>
               </li>
-            ))
-          }
-        </ul>
+              <li>
+                <a href="mailto:community@coreymylchreestofficial.com">
+                  community@coreymylchreestofficial.com
+                </a>
+              </li>
+              <li><a href="/contact">Representation &amp; correspondence</a></li>
+            </ul>
+            <h3 class="footer-heading footer-heading--spaced">References</h3>
+            <ul class="footer-links">
+              {
+                externalLinks.map((l) => (
+                  <li>
+                    <a href={l.href} target="_blank" rel="noopener noreferrer">
+                      {l.label}
+                      <span class="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </div>
 
-        <p class="footer-year">© 2025–2026 Corey Mylchreest Archive · Independent editorial project · Compiled and updated 15 December 2026</p>
+        <div class="footer-legal">
+          <p class="footer-year">
+            © 2022–2026 Corey Mylchreest Archive · Independent editorial project
+          </p>
+          <ul class="footer-legal-links">
+            <li><a href="/privacy">Privacy policy</a></li>
+            <li><a href="/terms">Terms and conditions</a></li>
+          </ul>
+        </div>
       </div>
       <p class="footer-wordmark" aria-hidden="true">Corey Mylchreest</p>
     </footer>
@@ -263,12 +314,14 @@ const isCurrent = (href: string) => {
       const toggle = document.getElementById('menu-toggle');
       const closeBtn = document.getElementById('menu-close');
       if (overlay && toggle && closeBtn) {
-        const links = Array.from(overlay.querySelectorAll<HTMLAnchorElement>('.menu-block'));
+        const menuLinks = Array.from(
+          overlay.querySelectorAll<HTMLAnchorElement>('.menu-top .brand-mark, .menu-block')
+        );
         const setOpen = (open: boolean) => {
           overlay.classList.toggle('is-open', open);
           document.body.classList.toggle('menu-open', open);
           toggle.setAttribute('aria-expanded', String(open));
-          links.forEach((a) => (a.tabIndex = open ? 0 : -1));
+          menuLinks.forEach((a) => (a.tabIndex = open ? 0 : -1));
           overlay.inert = !open;
           if (open) closeBtn.focus();
           else toggle.focus();
@@ -277,19 +330,20 @@ const isCurrent = (href: string) => {
         toggle.addEventListener('click', () => setOpen(true));
         closeBtn.addEventListener('click', () => setOpen(false));
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && overlay.classList.contains('is-open')) setOpen(false);
-        });
-      }
-
-      // Newsletter shell (no backend yet)
-      const newsletter = document.getElementById('newsletter') as HTMLFormElement | null;
-      const status = document.getElementById('newsletter-status');
-      if (newsletter && status) {
-        newsletter.addEventListener('submit', (e) => {
-          e.preventDefault();
-          status.textContent = newsletter.checkValidity()
-            ? 'Newsletter sign-up is not live yet — please check back soon.'
-            : 'Please enter a valid email address.';
+          if (!overlay.classList.contains('is-open')) return;
+          if (e.key === 'Escape') setOpen(false);
+          if (e.key === 'Tab') {
+            const f = [menuLinks[0], closeBtn, ...menuLinks.slice(1)].filter(Boolean);
+            const first = f[0];
+            const last = f[f.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
         });
       }
     </script>
