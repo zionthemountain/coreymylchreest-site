@@ -9,8 +9,11 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      // Members-only static shells stay out of the sitemap.
-      filter: (page) => !page.includes('/club/room'),
+      // Members-only and admin routes stay out of the sitemap.
+      filter: (page) =>
+        !page.includes('/club/room') &&
+        !page.includes('/club/join') &&
+        !page.includes('/admin'),
     }),
   ],
 });

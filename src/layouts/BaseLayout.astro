@@ -1,7 +1,10 @@
 ---
-import '@fontsource/anton/latin-400.css';
-import '@fontsource/inter/latin-400.css';
-import '@fontsource/inter/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-300.css';
+import '@fontsource/cormorant-garamond/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-300-italic.css';
+import '@fontsource/cormorant-garamond/latin-400-italic.css';
+import '@fontsource/manrope/latin-400.css';
+import '@fontsource/manrope/latin-500.css';
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
 import roomPhoto from '../assets/gallery-13.jpg';
@@ -11,10 +14,10 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
-  theme?: 'dark' | 'ivory';
+  theme?: 'light' | 'dark' | 'ivory';
 }
 
-const { title, description, noindex = false, theme = 'dark' } = Astro.props;
+const { title, description, noindex = false } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://coreymylchreest.org');
 const currentPath = Astro.url.pathname;
 
@@ -29,28 +32,27 @@ const navLinks = [
 ];
 
 const menuBlocks = [
-  { num: '01', href: '/', label: 'Home', tone: 'home', badge: false, photo: false },
-  { num: '02', href: '/about', label: 'About', tone: 'ivory', badge: false, photo: false },
-  { num: '03', href: '/work', label: 'The Work', tone: 'charcoal', badge: false, photo: false },
-  { num: '04', href: '/club', label: 'The Club', tone: 'brass', badge: false, photo: false },
-  { num: '05', href: '/club/room', label: 'Members’ Room', tone: 'black', badge: true, photo: true },
-  { num: '06', href: '/club/room/chat', label: 'The Chat', tone: 'black', badge: true, photo: false },
-  { num: '07', href: '/contact', label: 'Contact', tone: 'charcoal', badge: false, photo: false },
+  { num: '01', href: '/', label: 'Home', badge: false, photo: false },
+  { num: '02', href: '/about', label: 'About', badge: false, photo: false },
+  { num: '03', href: '/work', label: 'The Work', badge: false, photo: false },
+  { num: '04', href: '/gallery', label: 'Gallery', badge: false, photo: false },
+  { num: '05', href: '/press', label: 'Press', badge: false, photo: false },
+  { num: '06', href: '/club', label: 'The Club', badge: false, photo: false },
+  { num: '07', href: '/club/room', label: 'Members’ Room', badge: true, photo: true },
+  { num: '08', href: '/club/room/chat', label: 'The Chat', badge: true, photo: false },
+  { num: '09', href: '/contact', label: 'Contact', badge: false, photo: false },
 ];
 
-const footerExplore = [
+const footerNavigation = [
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About' },
   { href: '/work', label: 'The Work' },
   { href: '/gallery', label: 'Gallery' },
   { href: '/press', label: 'Press' },
-  { href: '/contact', label: 'Contact' },
-];
-
-const footerMembers = [
   { href: '/club', label: 'The Club' },
   { href: '/club/room', label: 'Members’ Room' },
   { href: '/club/room/chat', label: 'The Chat' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 const externalLinks = [
@@ -59,7 +61,13 @@ const externalLinks = [
 ];
 
 const roomBg = await getImage({ src: roomPhoto, width: 1000, format: 'webp', quality: 60 });
-const ogImage = await getImage({ src: ogPhoto, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const ogImage = await getImage({
+  src: ogPhoto,
+  width: 1200,
+  height: 630,
+  fit: 'cover',
+  format: 'jpg',
+});
 const ogImageURL = new URL(ogImage.src, Astro.site ?? 'https://coreymylchreest.org').toString();
 
 const isCurrent = (href: string) => {
@@ -69,14 +77,14 @@ const isCurrent = (href: string) => {
 ---
 
 <!doctype html>
-<html lang="en" data-theme={theme}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#F4EFE6" />
     <link rel="canonical" href={canonicalURL.toString()} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
@@ -126,6 +134,7 @@ const isCurrent = (href: string) => {
             id="menu-toggle"
             aria-expanded="false"
             aria-controls="menu-overlay"
+            aria-label="Open menu"
           >
             <span class="menu-toggle-bars" aria-hidden="true"></span>
             <span class="menu-toggle-label">Menu</span>
@@ -153,14 +162,14 @@ const isCurrent = (href: string) => {
           menuBlocks.map((item, i) => (
             <li>
               <a
-                class={`menu-block menu-block--${item.tone}${item.photo ? ' menu-block--photo' : ''}`}
+                class={`menu-block${item.photo ? ' menu-block--photo' : ''}`}
                 href={item.href}
                 aria-current={isCurrent(item.href) ? 'page' : undefined}
                 style={`--i: ${i};${item.photo ? ` --menu-photo: url(${roomBg.src});` : ''}`}
                 tabindex="-1"
               >
                 <span class="menu-num">{item.num} /</span>
-                <span>{item.label}</span>
+                <span class="menu-label">{item.label}</span>
                 {item.badge && <span class="menu-badge">MEMBERS ONLY</span>}
                 <span class="menu-arrow" aria-hidden="true">
                   &#8599;
@@ -178,42 +187,30 @@ const isCurrent = (href: string) => {
 
     <footer class="site-footer" aria-labelledby="footer-title">
       <div class="container">
-        <div class="footer-cta-list">
-          <a class="footer-cta" href="/club">
-            <span>Join the club</span>
-            <span aria-hidden="true">&rarr;</span>
-          </a>
-          <a class="footer-cta" href="/club/room">
-            <span>Members’ Room and chat</span>
-            <span aria-hidden="true">&rarr;</span>
-          </a>
-        </div>
-
         <div class="footer-main">
           <div class="footer-brand">
             <h2 class="footer-title" id="footer-title">Corey Mylchreest Archive</h2>
             <p class="footer-statement">
-              Independent archive, not affiliated with Corey Mylchreest, Independent Talent Group or
-              WME.
+              An independent archive. Not affiliated with Corey Mylchreest or his representatives.
             </p>
+            <p class="footer-year">© 2022–2026 Corey Mylchreest Archive</p>
           </div>
 
-          <nav class="footer-col" aria-label="Footer: explore">
-            <h3 class="footer-heading">Explore</h3>
-            <ul class="footer-links">
-              {footerExplore.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
-            </ul>
-          </nav>
-
-          <nav class="footer-col" aria-label="Footer: members">
-            <h3 class="footer-heading">Members</h3>
-            <ul class="footer-links">
-              {footerMembers.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          <nav class="footer-col" aria-label="Footer navigation">
+            <h3 class="footer-heading">Navigation</h3>
+            <ul class="footer-links footer-links--two-col">
+              {
+                footerNavigation.map((l) => (
+                  <li>
+                    <a href={l.href}>{l.label}</a>
+                  </li>
+                ))
+              }
             </ul>
           </nav>
 
           <div class="footer-col">
-            <h3 class="footer-heading">Contact</h3>
+            <h3 class="footer-heading">Correspondence &amp; Legal</h3>
             <ul class="footer-links">
               <li>
                 <a href="mailto:management@coreymylchreestofficial.com">
@@ -225,10 +222,6 @@ const isCurrent = (href: string) => {
                   community@coreymylchreestofficial.com
                 </a>
               </li>
-              <li><a href="/contact">Representation &amp; correspondence</a></li>
-            </ul>
-            <h3 class="footer-heading footer-heading--spaced">References</h3>
-            <ul class="footer-links">
               {
                 externalLinks.map((l) => (
                   <li>
@@ -239,24 +232,19 @@ const isCurrent = (href: string) => {
                   </li>
                 ))
               }
+              <li><a href="/privacy">Privacy Policy</a></li>
+              <li><a href="/terms">Terms of Use</a></li>
             </ul>
           </div>
         </div>
-
-        <div class="footer-legal">
-          <p class="footer-year">
-            © 2022–2026 Corey Mylchreest Archive · Independent editorial project
-          </p>
-          <ul class="footer-legal-links">
-            <li><a href="/privacy">Privacy policy</a></li>
-            <li><a href="/terms">Terms and conditions</a></li>
-          </ul>
-        </div>
       </div>
-      <p class="footer-wordmark" aria-hidden="true">Corey Mylchreest</p>
     </footer>
 
     <script>
+      import type { RealtimeChannel, Session } from '@supabase/supabase-js';
+      import { fetchTotalUnreadCount } from '../lib/chat';
+      import { supabase } from '../lib/supabase';
+
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const sections = Array.from(
         document.querySelectorAll('main > section:not(.hero-section):not(.page-header)')
@@ -313,15 +301,19 @@ const isCurrent = (href: string) => {
       const overlay = document.getElementById('menu-overlay');
       const toggle = document.getElementById('menu-toggle');
       const closeBtn = document.getElementById('menu-close');
+      const getMenuLinks = () =>
+        overlay
+          ? Array.from(
+              overlay.querySelectorAll<HTMLAnchorElement>('.menu-top .brand-mark, .menu-block')
+            )
+          : [];
+
       if (overlay && toggle && closeBtn) {
-        const menuLinks = Array.from(
-          overlay.querySelectorAll<HTMLAnchorElement>('.menu-top .brand-mark, .menu-block')
-        );
         const setOpen = (open: boolean) => {
           overlay.classList.toggle('is-open', open);
           document.body.classList.toggle('menu-open', open);
           toggle.setAttribute('aria-expanded', String(open));
-          menuLinks.forEach((a) => (a.tabIndex = open ? 0 : -1));
+          getMenuLinks().forEach((a) => (a.tabIndex = open ? 0 : -1));
           overlay.inert = !open;
           if (open) closeBtn.focus();
           else toggle.focus();
@@ -333,7 +325,8 @@ const isCurrent = (href: string) => {
           if (!overlay.classList.contains('is-open')) return;
           if (e.key === 'Escape') setOpen(false);
           if (e.key === 'Tab') {
-            const f = [menuLinks[0], closeBtn, ...menuLinks.slice(1)].filter(Boolean);
+            const links = getMenuLinks();
+            const f = [links[0], closeBtn, ...links.slice(1)].filter(Boolean);
             const first = f[0];
             const last = f[f.length - 1];
             if (e.shiftKey && document.activeElement === first) {
@@ -344,6 +337,214 @@ const isCurrent = (href: string) => {
               first.focus();
             }
           }
+        });
+      }
+
+      // Conditional /admin + signed-in /club/room/chat nav links & live unread badge
+      const siteNav = document.querySelector<HTMLElement>('.site-nav');
+      const menuList = document.querySelector<HTMLUListElement>('.menu-list');
+      let navSyncGen = 0;
+      let activeNavUser: { id: string; isAdmin: boolean } | null = null;
+      let navRealtimeChannel: RealtimeChannel | null = null;
+
+      function setChatNavRendered(canChat: boolean) {
+        if (!siteNav) return;
+        const isCurrentChat =
+          window.location.pathname === '/club/room/chat' ||
+          window.location.pathname.startsWith('/club/room/chat/');
+        const existing = siteNav.querySelector<HTMLAnchorElement>('[data-chat-nav]');
+        if (canChat && !existing) {
+          const link = document.createElement('a');
+          link.href = '/club/room/chat';
+          link.setAttribute('data-chat-nav', '');
+          if (isCurrentChat) link.setAttribute('aria-current', 'page');
+
+          const label = document.createElement('span');
+          label.textContent = 'Chat';
+          link.append(label);
+
+          const contactLink = siteNav.querySelector<HTMLAnchorElement>('a[href="/contact"]');
+          if (contactLink) {
+            siteNav.insertBefore(link, contactLink);
+          } else {
+            siteNav.append(link);
+          }
+        } else if (!canChat && existing) {
+          existing.remove();
+        }
+      }
+
+      function renderChatUnreadBadges(count: number) {
+        const chatLinks = Array.from(
+          document.querySelectorAll<HTMLAnchorElement>(
+            '.site-nav a[href="/club/room/chat"], .menu-list a[href="/club/room/chat"], .footer-links a[href="/club/room/chat"]'
+          )
+        );
+
+        for (const link of chatLinks) {
+          const existing = link.querySelector<HTMLElement>('[data-chat-unread]');
+          if (count <= 0) {
+            existing?.remove();
+            continue;
+          }
+
+          const label = count > 99 ? '99+' : String(count);
+          if (existing) {
+            existing.textContent = label;
+            existing.setAttribute('aria-label', `${count} unread`);
+            continue;
+          }
+
+          const badge = document.createElement('span');
+          badge.className = 'unread-badge';
+          badge.setAttribute('data-chat-unread', '');
+          badge.setAttribute('aria-label', `${count} unread`);
+          badge.textContent = label;
+
+          const arrow = link.querySelector('.menu-arrow');
+          if (arrow) {
+            link.insertBefore(badge, arrow);
+          } else {
+            link.append(badge);
+          }
+        }
+      }
+
+      function setAdminNavRendered(isAdmin: boolean) {
+        const isCurrentAdmin =
+          window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
+
+        if (siteNav) {
+          const existing = siteNav.querySelector<HTMLAnchorElement>('[data-admin-nav]');
+          if (isAdmin && !existing) {
+            const link = document.createElement('a');
+            link.href = '/admin';
+            link.textContent = 'Admin';
+            link.setAttribute('data-admin-nav', '');
+            if (isCurrentAdmin) link.setAttribute('aria-current', 'page');
+            siteNav.append(link);
+          } else if (!isAdmin && existing) {
+            existing.remove();
+          }
+        }
+
+        if (menuList) {
+          const existingItem = menuList.querySelector<HTMLLIElement>('[data-admin-menu-item]');
+          if (isAdmin && !existingItem) {
+            const li = document.createElement('li');
+            li.setAttribute('data-admin-menu-item', '');
+
+            const link = document.createElement('a');
+            link.className = 'menu-block';
+            link.href = '/admin';
+            link.style.setProperty('--i', '9');
+            link.tabIndex = overlay?.classList.contains('is-open') ? 0 : -1;
+            if (isCurrentAdmin) link.setAttribute('aria-current', 'page');
+
+            const num = document.createElement('span');
+            num.className = 'menu-num';
+            num.textContent = '10 /';
+
+            const label = document.createElement('span');
+            label.className = 'menu-label';
+            label.textContent = 'Admin';
+
+            const badge = document.createElement('span');
+            badge.className = 'menu-badge';
+            badge.textContent = 'ADMIN';
+
+            const arrow = document.createElement('span');
+            arrow.className = 'menu-arrow';
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '↗';
+
+            link.append(num, label, badge, arrow);
+            li.append(link);
+            menuList.append(li);
+          } else if (!isAdmin && existingItem) {
+            existingItem.remove();
+          }
+        }
+      }
+
+      async function refreshUnreadBadges() {
+        if (!activeNavUser) {
+          renderChatUnreadBadges(0);
+          return;
+        }
+        const total = await fetchTotalUnreadCount(activeNavUser.id, activeNavUser.isAdmin);
+        renderChatUnreadBadges(total);
+      }
+
+      async function syncSessionNav(session: Session | null) {
+        const gen = ++navSyncGen;
+
+        if (navRealtimeChannel && supabase) {
+          await supabase.removeChannel(navRealtimeChannel);
+          navRealtimeChannel = null;
+        }
+
+        if (!supabase || !session) {
+          activeNavUser = null;
+          setAdminNavRendered(false);
+          setChatNavRendered(false);
+          renderChatUnreadBadges(0);
+          return;
+        }
+
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role, status')
+          .eq('id', session.user.id)
+          .maybeSingle();
+
+        if (gen !== navSyncGen) return;
+
+        const isAdmin = profile?.role === 'admin';
+        const canChat = isAdmin || profile?.status === 'approved';
+
+        setAdminNavRendered(isAdmin);
+        setChatNavRendered(canChat);
+
+        if (!canChat) {
+          activeNavUser = null;
+          renderChatUnreadBadges(0);
+          return;
+        }
+
+        activeNavUser = { id: session.user.id, isAdmin };
+        await refreshUnreadBadges();
+
+        if (gen !== navSyncGen) return;
+
+        navRealtimeChannel = supabase
+          .channel(`nav-unread:${session.user.id}`)
+          .on(
+            'postgres_changes',
+            {
+              event: 'INSERT',
+              schema: 'public',
+              table: 'messages',
+            },
+            () => {
+              void refreshUnreadBadges();
+            }
+          )
+          .subscribe();
+      }
+
+      window.addEventListener('cm:chat-read-updated', () => {
+        void refreshUnreadBadges();
+      });
+
+      if (supabase) {
+        supabase.auth.getSession().then(({ data }) => {
+          void syncSessionNav(data.session);
+        });
+        supabase.auth.onAuthStateChange((_event, session) => {
+          window.setTimeout(() => {
+            void syncSessionNav(session);
+          }, 0);
         });
       }
     </script>

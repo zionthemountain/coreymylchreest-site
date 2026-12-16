@@ -4,16 +4,16 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="The Club — Corey Mylchreest Archive"
-  description="Join the Corey Mylchreest club for members-only access to the Members’ Room and chat."
+  description="Independent fan community membership card, Members’ Room, and member inbox for the Corey Mylchreest Archive."
 >
   <div class="club-page">
     <section class="club-hero page-header">
       <div class="container">
-        <p class="eyebrow">Membership</p>
-        <h1 class="page-title">The Club</h1>
+        <p class="eyebrow">06 / Independent Fan Community</p>
+        <h1 class="page-title">The Members’ Club</h1>
         <p class="club-lede">
-          A members’ corner of the archive: the Members’ Room and the chat, each with a numbered
-          membership card.
+          A quiet community corner of the archive with a numbered membership card, the Members’
+          Room, and the member inbox.
         </p>
       </div>
     </section>
@@ -21,22 +21,47 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     <section class="container club-grid">
       <div>
         <div class="member-card membership-card" aria-label="Sample membership card">
-          <span class="member-card-brand">Corey Mylchreest Club</span>
-          <span class="member-card-number">CM 000000</span>
-          <span class="member-card-meta">Member No. · Issued on joining</span>
+          <div class="member-card-top">
+            <span class="member-card-eyebrow">INDEPENDENT FAN COMMUNITY</span>
+            <span class="member-card-title">The Members’ Club</span>
+            <span class="member-card-rule" aria-hidden="true"></span>
+          </div>
+
+          <div class="member-card-mid">
+            <span class="member-card-sublabel">MEMBERSHIP NUMBER</span>
+            <span class="member-card-number">CM 000000</span>
+          </div>
+
+          <div class="member-card-bottom">
+            <span class="member-card-foot">COMMUNITY MEMBERSHIP</span>
+            <span class="member-card-foot member-card-foot--sample">SAMPLE</span>
+          </div>
+
+          <span class="member-card-monogram" aria-hidden="true">CM</span>
         </div>
-        <p class="club-note">Your number is issued when you join. This card is a preview.</p>
+
+        <p class="club-note">
+          Membership is for the independent fan community and does not imply personal access to
+          Corey Mylchreest or his management.
+        </p>
       </div>
 
       <div id="join">
-        <h2 class="section-heading">Join the club</h2>
+        <p class="eyebrow">Community Access</p>
+        <h2 class="section-heading" style="margin-top: 0.65rem;">Join the Club</h2>
         <ul class="club-list">
-          <li>A numbered membership card, starting CM 000000</li>
-          <li>Access to the Members’ Room</li>
-          <li>Access to the members’ chat</li>
+          <li>A numbered community membership card, starting CM 000000</li>
+          <li>Access to the independent fan community Members’ Room</li>
+          <li>Access to the community member inbox and room discussions</li>
         </ul>
-        <button class="btn" type="button" disabled>Join the club</button>
-        <p class="club-note">Membership is not open yet. Sign-up will appear here at launch.</p>
+        <div class="action-row">
+          <a class="btn btn--primary" href="/club/join">Join the club &rarr;</a>
+          <a class="btn" href="/club/room">Members’ Room &rarr;</a>
+        </div>
+        <p class="club-note">
+          Passwordless email sign-in. New community memberships are reviewed by an archive
+          administrator.
+        </p>
       </div>
     </section>
   </div>

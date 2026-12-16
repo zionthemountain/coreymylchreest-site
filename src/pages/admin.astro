@@ -1,0 +1,363 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Admin — Corey Mylchreest Club"
+  description="Membership administration for the Corey Mylchreest club."
+  noindex
+>
+  <div class="club-page">
+    <section class="club-hero page-header">
+      <div class="container">
+        <p class="eyebrow"><a href="/club/room">&larr; Members’ Room</a></p>
+        <h1 class="page-title">Admin</h1>
+        <p class="club-lede">
+          Review pending club applications and manage approved memberships.
+        </p>
+      </div>
+    </section>
+
+    <!-- Initial access check loading state -->
+    <section class="container auth-wrap" id="admin-checking">
+      <div class="state-empty" role="status" aria-live="polite">
+        Verifying administrator access…
+      </div>
+    </section>
+
+    <!-- Main admin dashboard (revealed only after role === 'admin' check passes) -->
+    <div class="container" id="admin-dashboard" hidden>
+      <div style="padding-top: clamp(2rem, 4vw, 3rem);">
+        <div class="room-toolbar" style="margin-bottom: 0;">
+          <p class="room-identity" id="admin-identity"></p>
+          <button class="btn btn--ghost btn--sm" id="admin-refresh" type="button">
+            Refresh list
+          </button>
+        </div>
+
+        <div
+          class="auth-alert"
+          id="admin-alert"
+          role="alert"
+          aria-live="polite"
+          style="margin-top: 1.5rem;"
+          hidden
+        >
+        </div>
+      </div>
+
+      <!-- Pending profiles -->
+      <section class="admin-section" aria-labelledby="pending-heading">
+        <div class="admin-section-head">
+          <div>
+            <p class="eyebrow">01 / Queue</p>
+            <h2 class="section-heading" id="pending-heading" style="margin-top: 0.5rem;">
+              Pending Applications
+            </h2>
+          </div>
+          <p class="admin-count" id="pending-count">0 pending</p>
+        </div>
+
+        <div class="state-empty" id="pending-loading" hidden>Loading pending applications…</div>
+        <div class="state-empty" id="pending-empty" hidden>No pending membership applications.</div>
+        <div class="admin-card-grid" id="pending-list" hidden></div>
+      </section>
+
+      <!-- Approved members -->
+      <section class="admin-section" aria-labelledby="approved-heading">
+        <div class="admin-section-head">
+          <div>
+            <p class="eyebrow">02 / Roster</p>
+            <h2 class="section-heading" id="approved-heading" style="margin-top: 0.5rem;">
+              Approved Members
+            </h2>
+          </div>
+          <p class="admin-count" id="approved-count">0 approved</p>
+        </div>
+
+        <div class="state-empty" id="approved-loading" hidden>Loading approved members…</div>
+        <div class="state-empty" id="approved-empty" hidden>No approved members yet.</div>
+        <div class="admin-card-grid" id="approved-list" hidden></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    import type { Session } from '@supabase/supabase-js';
+    import {
+      formatJoinDate,
+      formatMemberNo,
+      supabase,
+      type ProfileRow,
+    } from '../lib/supabase';
+
+    const checkingEl = document.getElementById('admin-checking');
+    const dashboardEl = document.getElementById('admin-dashboard');
+    const identityEl = document.getElementById('admin-identity');
+    const refreshBtn = document.getElementById('admin-refresh') as HTMLButtonElement | null;
+    const alertBox = document.getElementById('admin-alert');
+
+    const pendingCountEl = document.getElementById('pending-count');
+    const pendingLoadingEl = document.getElementById('pending-loading');
+    const pendingEmptyEl = document.getElementById('pending-empty');
+    const pendingListEl = document.getElementById('pending-list');
+
+    const approvedCountEl = document.getElementById('approved-count');
+    const approvedLoadingEl = document.getElementById('approved-loading');
+    const approvedEmptyEl = document.getElementById('approved-empty');
+    const approvedListEl = document.getElementById('approved-list');
+
+    let currentAdminId: string | null = null;
+    let authGeneration = 0;
+
+    const redirectToRoom = () => {
+      window.location.replace('/club/room');
+    };
+
+    const setAlert = (msg: string | null) => {
+      if (!alertBox) return;
+      if (!msg) {
+        alertBox.textContent = '';
+        alertBox.hidden = true;
+      } else {
+        alertBox.textContent = msg;
+        alertBox.hidden = false;
+      }
+    };
+
+    async function updateMemberStatus(
+      profileId: string,
+      nextStatus: 'approved' | 'rejected',
+      buttons: HTMLButtonElement[],
+      activeButton: HTMLButtonElement,
+      busyLabel: string
+    ) {
+      if (!supabase) return;
+      setAlert(null);
+      const originals = buttons.map((b) => b.textContent || '');
+      buttons.forEach((b) => (b.disabled = true));
+      activeButton.textContent = busyLabel;
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ status: nextStatus })
+        .eq('id', profileId);
+
+      if (error) {
+        setAlert(error.message || 'Unable to update member status.');
+        buttons.forEach((b, idx) => {
+          b.disabled = false;
+          b.textContent = originals[idx];
+        });
+        return;
+      }
+
+      await loadProfiles();
+    }
+
+    function buildProfileCard(profile: ProfileRow, mode: 'pending' | 'approved'): HTMLElement {
+      const card = document.createElement('article');
+      card.className =
+        mode === 'approved' ? 'card admin-card admin-card--approved' : 'card admin-card';
+
+      const bodyWrap = document.createElement('div');
+
+      const top = document.createElement('div');
+      top.className = 'admin-card-top';
+
+      const nameEl = document.createElement('h3');
+      nameEl.className = 'admin-card-name';
+      nameEl.textContent = profile.display_name?.trim() || 'Unnamed member';
+
+      const noEl = document.createElement('span');
+      noEl.className = 'admin-card-no';
+      noEl.textContent = formatMemberNo(profile.member_no);
+
+      top.append(nameEl, noEl);
+
+      const meta = document.createElement('div');
+      meta.className = 'admin-card-meta';
+
+      const emailLine = document.createElement('span');
+      emailLine.textContent = profile.email || 'No email on record';
+
+      const dateLine = document.createElement('span');
+      dateLine.className = 'admin-card-date';
+      dateLine.textContent = `Signed up ${formatJoinDate(profile.created_at)}`;
+
+      meta.append(emailLine, dateLine);
+
+      if (profile.role === 'admin') {
+        const badgeWrap = document.createElement('div');
+        badgeWrap.style.marginTop = '0.5rem';
+        const badge = document.createElement('span');
+        badge.className = 'badge-members';
+        badge.textContent = 'ADMIN';
+        badgeWrap.append(badge);
+        meta.append(badgeWrap);
+      }
+
+      bodyWrap.append(top, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'admin-card-actions';
+
+      if (mode === 'pending') {
+        const approveBtn = document.createElement('button');
+        approveBtn.type = 'button';
+        approveBtn.className = 'btn btn--sm';
+        approveBtn.textContent = 'Approve';
+
+        const rejectBtn = document.createElement('button');
+        rejectBtn.type = 'button';
+        rejectBtn.className = 'btn btn--ghost btn--sm';
+        rejectBtn.textContent = 'Reject';
+
+        const btns = [approveBtn, rejectBtn];
+        approveBtn.addEventListener('click', () => {
+          void updateMemberStatus(profile.id, 'approved', btns, approveBtn, 'Approving…');
+        });
+        rejectBtn.addEventListener('click', () => {
+          void updateMemberStatus(profile.id, 'rejected', btns, rejectBtn, 'Rejecting…');
+        });
+
+        actions.append(approveBtn, rejectBtn);
+      } else {
+        const revokeBtn = document.createElement('button');
+        revokeBtn.type = 'button';
+        revokeBtn.className = 'btn btn--ghost btn--sm';
+
+        if (profile.id === currentAdminId) {
+          revokeBtn.textContent = 'Current admin';
+          revokeBtn.disabled = true;
+        } else {
+          revokeBtn.textContent = 'Revoke';
+          revokeBtn.addEventListener('click', () => {
+            void updateMemberStatus(profile.id, 'rejected', [revokeBtn], revokeBtn, 'Revoking…');
+          });
+        }
+
+        actions.append(revokeBtn);
+      }
+
+      card.append(bodyWrap, actions);
+      return card;
+    }
+
+    async function loadProfiles() {
+      if (!supabase) return;
+      setAlert(null);
+
+      if (pendingLoadingEl) pendingLoadingEl.hidden = false;
+      if (pendingEmptyEl) pendingEmptyEl.hidden = true;
+      if (pendingListEl) pendingListEl.hidden = true;
+
+      if (approvedLoadingEl) approvedLoadingEl.hidden = false;
+      if (approvedEmptyEl) approvedEmptyEl.hidden = true;
+      if (approvedListEl) approvedListEl.hidden = true;
+
+      if (refreshBtn) refreshBtn.disabled = true;
+
+      const [pendingRes, approvedRes] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, email, display_name, colour, member_no, role, status, created_at')
+          .eq('status', 'pending')
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('profiles')
+          .select('id, email, display_name, colour, member_no, role, status, created_at')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false }),
+      ]);
+
+      if (refreshBtn) refreshBtn.disabled = false;
+      if (pendingLoadingEl) pendingLoadingEl.hidden = true;
+      if (approvedLoadingEl) approvedLoadingEl.hidden = true;
+
+      if (pendingRes.error || approvedRes.error) {
+        setAlert(
+          pendingRes.error?.message ||
+            approvedRes.error?.message ||
+            'Failed to load membership profiles.'
+        );
+      }
+
+      const pendingRows = pendingRes.data ?? [];
+      const approvedRows = approvedRes.data ?? [];
+
+      if (pendingCountEl) {
+        pendingCountEl.textContent = `${pendingRows.length} pending`;
+      }
+      if (pendingListEl && pendingEmptyEl) {
+        pendingListEl.replaceChildren(
+          ...pendingRows.map((row) => buildProfileCard(row, 'pending'))
+        );
+        pendingEmptyEl.hidden = pendingRows.length > 0;
+        pendingListEl.hidden = pendingRows.length === 0;
+      }
+
+      if (approvedCountEl) {
+        approvedCountEl.textContent = `${approvedRows.length} approved`;
+      }
+      if (approvedListEl && approvedEmptyEl) {
+        approvedListEl.replaceChildren(
+          ...approvedRows.map((row) => buildProfileCard(row, 'approved'))
+        );
+        approvedEmptyEl.hidden = approvedRows.length > 0;
+        approvedListEl.hidden = approvedRows.length === 0;
+      }
+    }
+
+    async function verifyAndLoad(session: Session | null) {
+      const gen = ++authGeneration;
+
+      if (!supabase || !session) {
+        redirectToRoom();
+        return;
+      }
+
+      const { data: me, error } = await supabase
+        .from('profiles')
+        .select('id, email, display_name, role')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      if (gen !== authGeneration) return;
+
+      if (error || !me || me.role !== 'admin') {
+        redirectToRoom();
+        return;
+      }
+
+      currentAdminId = me.id;
+      if (identityEl) {
+        const label = me.display_name?.trim() || me.email || session.user.email || 'Admin';
+        identityEl.textContent = `Administrator · ${label}`;
+      }
+
+      if (checkingEl) checkingEl.hidden = true;
+      if (dashboardEl) dashboardEl.hidden = false;
+
+      await loadProfiles();
+    }
+
+    refreshBtn?.addEventListener('click', () => {
+      void loadProfiles();
+    });
+
+    if (!supabase) {
+      redirectToRoom();
+    } else {
+      supabase.auth.getSession().then(({ data }) => {
+        void verifyAndLoad(data.session);
+      });
+
+      supabase.auth.onAuthStateChange((_event, session) => {
+        window.setTimeout(() => {
+          void verifyAndLoad(session);
+        }, 0);
+      });
+    }
+  </script>
+</BaseLayout>

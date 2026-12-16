@@ -4,27 +4,1281 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="The Chat — Corey Mylchreest Club"
-  description="Members-only chat for the Corey Mylchreest club."
+  description="Members-only inbox and club room conversation."
   noindex
 >
-  <section class="club-hero club-hero--chat page-header">
-    <div class="container">
-      <p class="eyebrow"><a href="/club/room">&larr; Members’ Room</a></p>
-      <h1 class="page-title">The Chat</h1>
-      <p class="club-lede"><span class="badge-members">MEMBERS ONLY</span></p>
-    </div>
-  </section>
+  <div class="club-page">
+    <section class="club-hero club-hero--chat page-header">
+      <div class="container">
+        <p class="eyebrow"><a href="/club/room">&larr; Members’ Room</a></p>
+        <h1 class="page-title">The Chat</h1>
+        <p class="club-lede"><span class="badge-members">MEMBERS ONLY</span></p>
+      </div>
+    </section>
 
-  <section class="container" style="padding-block: clamp(3rem, 6vw, 5rem);">
-    <div class="shell-panel">
-      <div class="chat-log">No messages yet. The Chat is not live.</div>
-      <form class="chat-form" onsubmit="return false;">
-        <label class="sr-only" for="chat-message" style="position:absolute;left:-9999px;">
-          Message
-        </label>
-        <input id="chat-message" type="text" placeholder="Members only" disabled />
-        <button class="btn" type="button" disabled>Send</button>
-      </form>
-    </div>
-  </section>
+    <section class="container auth-wrap">
+      <div class="auth-alert" id="chat-alert" role="alert" aria-live="polite" hidden></div>
+
+      <!-- Loading state -->
+      <div class="state-empty" id="chat-loading" role="status" aria-live="polite">
+        Loading inbox…
+      </div>
+
+      <!-- Signed-out prompt -->
+      <div class="auth-panel auth-narrow" id="chat-guest" hidden>
+        <p class="eyebrow">Authentication</p>
+        <h2 class="section-heading" style="margin-top: 0.65rem;">Sign In to Open Your Inbox</h2>
+        <p class="club-note" style="margin-top: 0.9rem;">
+          Sign in with your approved membership email to read and send messages.
+        </p>
+        <div class="action-row">
+          <a class="btn btn--primary" href="/club/join">Join or sign in &rarr;</a>
+        </div>
+      </div>
+
+      <!-- Signed-in unapproved (pending / rejected) gate -->
+      <div class="auth-panel auth-narrow" id="chat-unapproved" hidden>
+        <p class="eyebrow">Membership status</p>
+        <h2 class="section-heading" id="chat-unapproved-title" style="margin-top: 0.65rem;">
+          Your membership is under review
+        </h2>
+        <p class="club-note" id="chat-unapproved-note" style="margin-top: 0.9rem;">
+          Your inbox unlocks automatically as soon as your membership card is approved.
+        </p>
+        <div class="action-row">
+          <a class="btn" href="/club/room">Back to Members’ Room &rarr;</a>
+        </div>
+      </div>
+
+      <!-- Active Inbox Shell (Member single-thread or Admin multi-thread) -->
+      <div id="chat-shell" class="inbox-shell--member is-mobile-list" hidden>
+        <!-- Admin left sidebar (hidden in member view) -->
+        <aside class="inbox-sidebar" id="admin-sidebar" aria-label="Conversations" hidden>
+          <!-- Group Room tab above DM list -->
+          <button type="button" class="inbox-room-tab" id="room-tab-btn">
+            <span
+              class="initials-avatar"
+              style="background-color: #1E2A22; color: #F4EFE6;"
+              aria-hidden="true"
+            >
+              RM
+            </span>
+            <span>
+              <span class="inbox-room-tab-title">Members’ Room</span>
+              <span class="inbox-room-tab-sub" id="room-tab-sub">Group conversation</span>
+            </span>
+            <span class="unread-badge" id="room-tab-unread" hidden>0</span>
+          </button>
+
+          <div class="inbox-list-head">
+            <p class="eyebrow">Direct Messages</p>
+            <span class="admin-count" id="dm-count-label">0</span>
+          </div>
+
+          <div class="state-empty" id="dm-list-loading" hidden>Loading threads…</div>
+          <div class="state-empty" id="dm-list-empty" hidden>No direct threads yet.</div>
+          <ul class="thread-list" id="dm-thread-list" hidden></ul>
+        </aside>
+
+        <!-- Right / Main Thread Pane -->
+        <div class="inbox-thread" id="thread-pane">
+          <!-- Admin empty prompt before selecting a thread -->
+          <div class="state-empty" id="thread-placeholder" style="min-height: 28rem;" hidden>
+            Select a member thread on the left or open the group Members’ Room conversation.
+          </div>
+
+          <!-- Active thread view -->
+          <div id="thread-active" style="display: flex; flex-direction: column; flex: 1 1 auto;" hidden>
+            <header class="thread-header">
+              <div class="thread-header-ident">
+                <button
+                  type="button"
+                  class="btn btn--sm thread-back-btn"
+                  id="thread-back-btn"
+                >
+                  &larr; Threads
+                </button>
+                <span class="initials-avatar" id="thread-header-avatar" hidden></span>
+                <div>
+                  <h2 class="thread-header-title" id="thread-header-title">Direct Message</h2>
+                  <p class="thread-header-sub" id="thread-header-sub">
+                    Direct line with Corey &amp; team
+                  </p>
+                </div>
+              </div>
+            </header>
+
+            <!-- Floating Pinned Messages Bar -->
+            <div class="pinned-stack" id="pinned-bar" aria-label="Pinned messages" hidden></div>
+
+            <!-- Message History Stream -->
+            <div class="msg-stream" id="message-stream" role="log" aria-live="polite"></div>
+
+            <!-- Message Composer -->
+            <form class="inbox-composer" id="chat-composer">
+              <label class="sr-only" for="composer-input">Message</label>
+              <textarea
+                id="composer-input"
+                name="body"
+                rows="1"
+                placeholder="Write a message…"
+                required
+              ></textarea>
+              <button class="btn btn--primary" id="composer-send" type="submit">Send</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import type { RealtimeChannel, Session } from '@supabase/supabase-js';
+    import {
+      countUnreadForConversation,
+      formatMessageTime,
+      formatRelativeTime,
+      formatSnippet,
+      getInitials,
+      markConversationRead,
+      resolveAvatarColour,
+    } from '../../../lib/chat';
+    import {
+      formatMemberNo,
+      supabase,
+      type ConversationRow,
+      type MessageRow,
+      type ProfileRow,
+    } from '../../../lib/supabase';
+
+    interface UiMessage extends MessageRow {
+      _optimistic?: 'sending';
+    }
+
+    interface DmThreadSummary {
+      conv: ConversationRow;
+      member: ProfileRow | null;
+      lastMessage: MessageRow | null;
+      unreadCount: number;
+      sortMs: number;
+    }
+
+    const alertBox = document.getElementById('chat-alert');
+    const loadingEl = document.getElementById('chat-loading');
+    const guestEl = document.getElementById('chat-guest');
+    const unapprovedEl = document.getElementById('chat-unapproved');
+    const unapprovedTitleEl = document.getElementById('chat-unapproved-title');
+    const unapprovedNoteEl = document.getElementById('chat-unapproved-note');
+
+    const shellEl = document.getElementById('chat-shell');
+    const sidebarEl = document.getElementById('admin-sidebar');
+    const roomTabBtn = document.getElementById('room-tab-btn') as HTMLButtonElement | null;
+    const roomTabSub = document.getElementById('room-tab-sub');
+    const roomTabUnread = document.getElementById('room-tab-unread');
+    const dmCountLabel = document.getElementById('dm-count-label');
+    const dmListLoading = document.getElementById('dm-list-loading');
+    const dmListEmpty = document.getElementById('dm-list-empty');
+    const dmListEl = document.getElementById('dm-thread-list');
+
+    const threadPlaceholder = document.getElementById('thread-placeholder');
+    const threadActive = document.getElementById('thread-active');
+    const threadBackBtn = document.getElementById('thread-back-btn');
+    const headerAvatar = document.getElementById('thread-header-avatar');
+    const headerTitle = document.getElementById('thread-header-title');
+    const headerSub = document.getElementById('thread-header-sub');
+
+    const pinnedBar = document.getElementById('pinned-bar');
+    const streamEl = document.getElementById('message-stream');
+    const composerForm = document.getElementById('chat-composer') as HTMLFormElement | null;
+    const composerInput = document.getElementById('composer-input') as HTMLTextAreaElement | null;
+    const composerSend = document.getElementById('composer-send') as HTMLButtonElement | null;
+
+    let me: ProfileRow | null = null;
+    let isAdmin = false;
+    let profilesById = new Map<string, ProfileRow>();
+
+    // Active open thread state
+    let activeMode: 'none' | 'dm' | 'room' = 'none';
+    let activeConv: ConversationRow | null = null;
+    let activeMember: ProfileRow | null = null;
+    let activeMessages: UiMessage[] = [];
+    let openMenuMsgId: string | null = null;
+
+    // Admin sidebar state
+    let dmSummaries: DmThreadSummary[] = [];
+    let roomConv: ConversationRow | null = null;
+    let roomMessagesCache: MessageRow[] = [];
+    let dmMessagesByConv = new Map<string, MessageRow[]>();
+
+    // Realtime channels
+    let threadChannel: RealtimeChannel | null = null;
+    let adminInboxChannel: RealtimeChannel | null = null;
+    let sessionGen = 0;
+
+    const topPanels = [loadingEl, guestEl, unapprovedEl, shellEl];
+    function showTopPanel(target: HTMLElement | null) {
+      for (const p of topPanels) {
+        if (p) p.hidden = p !== target;
+      }
+    }
+
+    function setAlert(msg: string | null) {
+      if (!alertBox) return;
+      if (!msg) {
+        alertBox.textContent = '';
+        alertBox.hidden = true;
+      } else {
+        alertBox.textContent = msg;
+        alertBox.hidden = false;
+      }
+    }
+
+    async function cleanupChannels() {
+      if (!supabase) return;
+      if (threadChannel) {
+        await supabase.removeChannel(threadChannel);
+        threadChannel = null;
+      }
+      if (adminInboxChannel) {
+        await supabase.removeChannel(adminInboxChannel);
+        adminInboxChannel = null;
+      }
+    }
+
+    function isAuthorAdmin(authorId: string): boolean {
+      const p = profilesById.get(authorId);
+      if (p) return p.role === 'admin';
+      // In a member's DM thread, any message not authored by the member is from an admin
+      if (!isAdmin && me && authorId !== me.id && (!activeConv || activeConv.kind === 'dm')) {
+        return true;
+      }
+      return false;
+    }
+
+    function getAuthorPresentation(authorId: string): {
+      name: string;
+      official: boolean;
+      initials: string;
+      bg: string;
+      fg: string;
+    } {
+      const adminAuthor = isAuthorAdmin(authorId);
+      const p = profilesById.get(authorId);
+
+      if (adminAuthor) {
+        const { bg, fg } = resolveAvatarColour(p?.colour || '#B08A4F', 'Corey');
+        return {
+          name: 'Corey',
+          official: true,
+          initials: 'CM',
+          bg,
+          fg,
+        };
+      }
+
+      const displayName = p?.display_name?.trim() || p?.email || 'Member';
+      const { bg, fg } = resolveAvatarColour(p?.colour, p?.id || authorId);
+      return {
+        name: displayName,
+        official: false,
+        initials: getInitials(displayName),
+        bg,
+        fg,
+      };
+    }
+
+    async function ensureProfilesLoaded(ids: string[]) {
+      if (!supabase) return;
+      const missing = Array.from(new Set(ids.filter((id) => id && !profilesById.has(id))));
+      if (missing.length === 0) return;
+
+      const { data } = await supabase.from('profiles').select('*').in('id', missing);
+      if (data) {
+        for (const row of data) {
+          profilesById.set(row.id, row);
+        }
+      }
+    }
+
+    async function togglePinMessage(msg: UiMessage) {
+      if (!supabase || !isAdmin || msg._optimistic) return;
+      openMenuMsgId = null;
+      const prevPinned = msg.pinned;
+      const nextPinned = !prevPinned;
+      msg.pinned = nextPinned;
+      renderThreadMessages(false);
+
+      const { error } = await supabase
+        .from('messages')
+        .update({ pinned: nextPinned })
+        .eq('id', msg.id);
+
+      if (error) {
+        msg.pinned = prevPinned;
+        renderThreadMessages(false);
+        setAlert(error.message || 'Unable to update pin state.');
+      }
+    }
+
+    function renderPinnedBar() {
+      if (!pinnedBar) return;
+      const pinned = activeMessages.filter((m) => m.pinned && !m._optimistic);
+      if (pinned.length === 0) {
+        pinnedBar.hidden = true;
+        pinnedBar.replaceChildren();
+        return;
+      }
+
+      const nodes = pinned.map((m) => {
+        const author = getAuthorPresentation(m.author_id);
+        const item = document.createElement('div');
+        item.className = 'pinned-item';
+
+        const main = document.createElement('div');
+        main.className = 'pinned-item-main';
+
+        const head = document.createElement('div');
+        head.className = 'pinned-item-head';
+
+        const pinLabel = document.createElement('span');
+        pinLabel.className = 'pinned-label';
+        pinLabel.textContent = 'Pinned';
+        head.append(pinLabel);
+
+        const authorSpan = document.createElement('span');
+        authorSpan.className = author.official ? 'msg-author msg-author--admin' : 'msg-author';
+        authorSpan.textContent = author.name;
+        head.append(authorSpan);
+
+        if (author.official) {
+          const tag = document.createElement('span');
+          tag.className = 'msg-official-tag';
+          tag.textContent = 'Official';
+          head.append(tag);
+        }
+
+        const timeEl = document.createElement('time');
+        timeEl.className = 'msg-time';
+        timeEl.dateTime = m.created_at;
+        timeEl.textContent = formatMessageTime(m.created_at);
+        head.append(timeEl);
+
+        const body = document.createElement('p');
+        body.className = 'pinned-item-body';
+        body.textContent =
+          m.body?.trim() || (m.image_url ? '[Image]' : m.voice_url ? '[Voice note]' : '');
+
+        main.append(head, body);
+        item.append(main);
+
+        if (isAdmin) {
+          const unpinBtn = document.createElement('button');
+          unpinBtn.type = 'button';
+          unpinBtn.className = 'pinned-unpin-btn';
+          unpinBtn.textContent = 'Unpin';
+          unpinBtn.addEventListener('click', () => {
+            void togglePinMessage(m);
+          });
+          item.append(unpinBtn);
+        }
+
+        return item;
+      });
+
+      pinnedBar.replaceChildren(...nodes);
+      pinnedBar.hidden = false;
+    }
+
+    function renderThreadMessages(scrollToBottom = true) {
+      renderPinnedBar();
+      if (!streamEl) return;
+
+      if (activeMessages.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'state-empty';
+        empty.textContent =
+          activeMode === 'room'
+            ? 'No messages in the Members’ Room yet. Send the first update below.'
+            : 'No messages yet — write a message below to begin.';
+        streamEl.replaceChildren(empty);
+        return;
+      }
+
+      const nodes = activeMessages.map((m) => {
+        const author = getAuthorPresentation(m.author_id);
+
+        const row = document.createElement('article');
+        row.className = m._optimistic ? 'msg-item is-optimistic' : 'msg-item';
+        row.dataset.msgId = m.id;
+
+        const avatar = document.createElement('span');
+        avatar.className = 'initials-avatar';
+        avatar.style.backgroundColor = author.bg;
+        avatar.style.color = author.fg;
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = author.initials;
+
+        const content = document.createElement('div');
+        content.className = 'msg-content';
+
+        const head = document.createElement('div');
+        head.className = 'msg-head';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = author.official ? 'msg-author msg-author--admin' : 'msg-author';
+        nameEl.textContent = author.name;
+        head.append(nameEl);
+
+        if (author.official) {
+          const tag = document.createElement('span');
+          tag.className = 'msg-official-tag';
+          tag.textContent = 'Official';
+          head.append(tag);
+        }
+
+        const timeEl = document.createElement('time');
+        timeEl.className = 'msg-time';
+        timeEl.dateTime = m.created_at;
+        timeEl.textContent = m._optimistic ? 'Sending…' : formatMessageTime(m.created_at);
+        head.append(timeEl);
+
+        if (m.pinned) {
+          const pinFlag = document.createElement('span');
+          pinFlag.className = 'msg-pin-flag';
+          pinFlag.textContent = 'Pinned';
+          head.append(pinFlag);
+        }
+
+        content.append(head);
+
+        if (m.body) {
+          const bodyP = document.createElement('p');
+          bodyP.className = 'msg-body';
+          bodyP.textContent = m.body;
+          content.append(bodyP);
+        }
+
+        if (m.image_url) {
+          const img = document.createElement('img');
+          img.className = 'msg-media-img';
+          img.src = m.image_url;
+          img.alt = 'Shared attachment';
+          img.loading = 'lazy';
+          content.append(img);
+        }
+
+        if (m.voice_url) {
+          const audio = document.createElement('audio');
+          audio.className = 'msg-media-audio';
+          audio.controls = true;
+          audio.src = m.voice_url;
+          content.append(audio);
+        }
+
+        row.append(avatar, content);
+
+        // Admin message menu (Pin / Unpin)
+        if (isAdmin && !m._optimistic) {
+          const menuWrap = document.createElement('div');
+          menuWrap.className = 'msg-menu-wrap';
+
+          const menuBtn = document.createElement('button');
+          menuBtn.type = 'button';
+          menuBtn.className = 'msg-menu-btn';
+          menuBtn.setAttribute('aria-label', 'Message options');
+          menuBtn.setAttribute('aria-haspopup', 'menu');
+          const isOpen = openMenuMsgId === m.id;
+          menuBtn.setAttribute('aria-expanded', String(isOpen));
+          menuBtn.textContent = '⋯';
+
+          const pop = document.createElement('div');
+          pop.className = 'msg-menu-pop';
+          pop.setAttribute('role', 'menu');
+          pop.hidden = !isOpen;
+
+          const pinAction = document.createElement('button');
+          pinAction.type = 'button';
+          pinAction.className = 'msg-menu-action';
+          pinAction.setAttribute('role', 'menuitem');
+          pinAction.textContent = m.pinned ? 'Unpin message' : 'Pin message';
+          pinAction.addEventListener('click', (e) => {
+            e.stopPropagation();
+            void togglePinMessage(m);
+          });
+
+          pop.append(pinAction);
+
+          menuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openMenuMsgId = openMenuMsgId === m.id ? null : m.id;
+            renderThreadMessages(false);
+          });
+
+          menuWrap.append(menuBtn, pop);
+          row.append(menuWrap);
+        }
+
+        return row;
+      });
+
+      streamEl.replaceChildren(...nodes);
+      if (scrollToBottom) {
+        streamEl.scrollTop = streamEl.scrollHeight;
+      }
+    }
+
+    function renderAdminSidebar() {
+      if (!isAdmin || !me) return;
+
+      // Room tab state & unread badge
+      if (roomTabBtn) {
+        roomTabBtn.classList.toggle('is-active', activeMode === 'room');
+      }
+      if (roomTabSub) {
+        const latestRoom = roomMessagesCache[0] ?? null;
+        roomTabSub.textContent = latestRoom
+          ? formatSnippet(latestRoom, isAuthorAdmin(latestRoom.author_id))
+          : 'Group conversation';
+      }
+      if (roomTabUnread) {
+        const unread = roomConv
+          ? countUnreadForConversation(roomConv, roomMessagesCache, me.id, true)
+          : 0;
+        roomTabUnread.textContent = String(unread);
+        roomTabUnread.hidden = unread <= 0;
+      }
+
+      // Sort DM summaries by latest message descending
+      dmSummaries.sort((a, b) => b.sortMs - a.sortMs);
+
+      if (dmCountLabel) {
+        dmCountLabel.textContent = String(dmSummaries.length);
+      }
+
+      if (!dmListEl || !dmListEmpty) return;
+
+      if (dmSummaries.length === 0) {
+        dmListEl.hidden = true;
+        dmListEmpty.hidden = false;
+        dmListEl.replaceChildren();
+        return;
+      }
+
+      dmListEmpty.hidden = true;
+      dmListEl.hidden = false;
+
+      const items = dmSummaries.map((item) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          activeMode === 'dm' && activeConv?.id === item.conv.id
+            ? 'thread-row is-active'
+            : 'thread-row';
+
+        const displayName =
+          item.member?.display_name?.trim() ||
+          item.member?.email ||
+          item.conv.title ||
+          (item.member ? formatMemberNo(item.member.member_no) : 'Member');
+
+        const { bg, fg } = resolveAvatarColour(
+          item.member?.colour,
+          item.member?.id || item.conv.member_id || item.conv.id
+        );
+
+        const avatar = document.createElement('span');
+        avatar.className = 'initials-avatar';
+        avatar.style.backgroundColor = bg;
+        avatar.style.color = fg;
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = getInitials(displayName);
+
+        const body = document.createElement('div');
+        body.className = 'thread-row-body';
+
+        const top = document.createElement('div');
+        top.className = 'thread-row-top';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'thread-row-name';
+        nameSpan.textContent = displayName;
+
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'thread-row-time';
+        timeSpan.textContent = formatRelativeTime(
+          item.lastMessage?.created_at || item.conv.created_at
+        );
+
+        top.append(nameSpan, timeSpan);
+
+        const bottom = document.createElement('div');
+        bottom.className = 'thread-row-bottom';
+
+        const snippetSpan = document.createElement('span');
+        snippetSpan.className = 'thread-row-snippet';
+        const fromAdmin = item.lastMessage ? isAuthorAdmin(item.lastMessage.author_id) : false;
+        snippetSpan.textContent = formatSnippet(item.lastMessage, fromAdmin);
+
+        bottom.append(snippetSpan);
+
+        if (item.unreadCount > 0) {
+          const badge = document.createElement('span');
+          badge.className = 'unread-badge';
+          badge.textContent = String(item.unreadCount);
+          bottom.append(badge);
+        }
+
+        body.append(top, bottom);
+        btn.append(avatar, body);
+
+        btn.addEventListener('click', () => {
+          void openAdminThread('dm', item.conv, item.member);
+        });
+
+        li.append(btn);
+        return li;
+      });
+
+      dmListEl.replaceChildren(...items);
+    }
+
+    function subscribeToOpenConversation(convId: string) {
+      if (!supabase) return;
+      if (threadChannel) {
+        void supabase.removeChannel(threadChannel);
+        threadChannel = null;
+      }
+
+      threadChannel = supabase
+        .channel(`thread:${convId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'messages',
+            filter: `conversation_id=eq.${convId}`,
+          },
+          (payload) => {
+            const incoming = payload.new as MessageRow;
+            if (!activeConv || activeConv.id !== incoming.conversation_id) return;
+
+            void (async () => {
+              await ensureProfilesLoaded([incoming.author_id]);
+
+              // Reconcile if already added by .insert() return or matching optimistic row
+              const existingIdx = activeMessages.findIndex((m) => m.id === incoming.id);
+              if (existingIdx !== -1) {
+                activeMessages[existingIdx] = incoming;
+              } else {
+                const optIdx = activeMessages.findIndex(
+                  (m) =>
+                    m._optimistic === 'sending' &&
+                    m.author_id === incoming.author_id &&
+                    (m.body ?? '') === (incoming.body ?? '')
+                );
+                if (optIdx !== -1) {
+                  activeMessages[optIdx] = incoming;
+                } else {
+                  activeMessages.push(incoming);
+                }
+              }
+
+              renderThreadMessages(true);
+
+              if (me && incoming.author_id !== me.id && document.visibilityState === 'visible') {
+                await markConversationRead(activeConv, me.id, isAdmin);
+                if (isAdmin) {
+                  syncAdminSummaryAfterRead(activeConv.id);
+                }
+              }
+            })();
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'messages',
+            filter: `conversation_id=eq.${convId}`,
+          },
+          (payload) => {
+            const updated = payload.new as MessageRow;
+            const idx = activeMessages.findIndex((m) => m.id === updated.id);
+            if (idx !== -1) {
+              activeMessages[idx] = updated;
+              renderThreadMessages(false);
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    function syncAdminSummaryAfterRead(convId: string) {
+      if (!isAdmin || !me) return;
+      const summary = dmSummaries.find((s) => s.conv.id === convId);
+      if (summary) {
+        const msgs = dmMessagesByConv.get(convId) ?? [];
+        summary.unreadCount = countUnreadForConversation(summary.conv, msgs, me.id, true);
+      }
+      renderAdminSidebar();
+    }
+
+    function updateThreadHeaderUI() {
+      if (!headerTitle || !headerSub || !headerAvatar) return;
+
+      if (activeMode === 'room') {
+        headerAvatar.hidden = false;
+        headerAvatar.style.backgroundColor = '#1E2A22';
+        headerAvatar.style.color = '#F4EFE6';
+        headerAvatar.textContent = 'RM';
+        headerTitle.textContent = roomConv?.title?.trim() || 'Members’ Room';
+        headerSub.textContent = 'Group conversation · All approved members';
+        return;
+      }
+
+      if (isAdmin) {
+        const name =
+          activeMember?.display_name?.trim() ||
+          activeMember?.email ||
+          activeConv?.title ||
+          'Member';
+        const { bg, fg } = resolveAvatarColour(
+          activeMember?.colour,
+          activeMember?.id || activeConv?.member_id || 'member'
+        );
+        headerAvatar.hidden = false;
+        headerAvatar.style.backgroundColor = bg;
+        headerAvatar.style.color = fg;
+        headerAvatar.textContent = getInitials(name);
+        headerTitle.textContent = name;
+        const details = [
+          activeMember ? formatMemberNo(activeMember.member_no) : null,
+          activeMember?.email || null,
+        ].filter(Boolean);
+        headerSub.textContent = details.join(' · ') || 'Direct message thread';
+        return;
+      }
+
+      // Member view
+      headerAvatar.hidden = false;
+      headerAvatar.style.backgroundColor = '#B08A4F';
+      headerAvatar.style.color = '#14110E';
+      headerAvatar.textContent = 'CM';
+      headerTitle.textContent = 'Corey';
+      headerSub.textContent = 'Direct inbox · Official replies appear here';
+    }
+
+    async function loadMessagesForActiveConversation(conv: ConversationRow) {
+      if (!supabase || !me) return;
+
+      const { data: msgs, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('conversation_id', conv.id)
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        setAlert(error.message || 'Unable to load message history.');
+        activeMessages = [];
+        renderThreadMessages(false);
+        return;
+      }
+
+      const rows = msgs ?? [];
+      await ensureProfilesLoaded(rows.map((r) => r.author_id));
+      activeMessages = rows.map((r) => ({ ...r }));
+      renderThreadMessages(true);
+
+      await markConversationRead(conv, me.id, isAdmin);
+      if (isAdmin) {
+        if (conv.kind === 'room') {
+          roomMessagesCache = [...rows].reverse();
+        } else {
+          dmMessagesByConv.set(conv.id, [...rows].reverse());
+          const summary = dmSummaries.find((s) => s.conv.id === conv.id);
+          if (summary) {
+            summary.lastMessage = rows.length > 0 ? rows[rows.length - 1] : null;
+            summary.unreadCount = 0;
+          }
+        }
+        renderAdminSidebar();
+      }
+    }
+
+    async function openAdminThread(
+      mode: 'dm' | 'room',
+      conv: ConversationRow | null,
+      member: ProfileRow | null
+    ) {
+      if (!me) return;
+      setAlert(null);
+      openMenuMsgId = null;
+      activeMode = mode;
+      activeConv = conv;
+      activeMember = member;
+      activeMessages = [];
+
+      shellEl?.classList.remove('is-mobile-list');
+      if (threadPlaceholder) threadPlaceholder.hidden = true;
+      if (threadActive) threadActive.hidden = false;
+
+      updateThreadHeaderUI();
+      renderAdminSidebar();
+
+      if (!conv) {
+        // Group Room tab clicked before any 'room' conversation row exists in DB
+        if (threadChannel && supabase) {
+          await supabase.removeChannel(threadChannel);
+          threadChannel = null;
+        }
+        renderThreadMessages(false);
+        composerInput?.focus();
+        return;
+      }
+
+      subscribeToOpenConversation(conv.id);
+      await loadMessagesForActiveConversation(conv);
+      composerInput?.focus();
+    }
+
+    async function initMemberInbox(profile: ProfileRow) {
+      if (!supabase) return;
+
+      shellEl?.classList.remove('inbox-shell--admin');
+      shellEl?.classList.add('inbox-shell--member');
+      if (sidebarEl) sidebarEl.hidden = true;
+      if (threadPlaceholder) threadPlaceholder.hidden = true;
+      if (threadActive) threadActive.hidden = false;
+
+      activeMode = 'dm';
+      activeMember = profile;
+      updateThreadHeaderUI();
+
+      const { data: convs, error } = await supabase
+        .from('conversations')
+        .select('*')
+        .eq('kind', 'dm')
+        .eq('member_id', profile.id)
+        .order('created_at', { ascending: true })
+        .limit(1);
+
+      if (error) {
+        setAlert(error.message || 'Unable to load your conversation.');
+      }
+
+      activeConv = convs && convs.length > 0 ? convs[0] : null;
+
+      if (!activeConv) {
+        // No thread yet: show empty prompt + active composer immediately
+        activeMessages = [];
+        renderThreadMessages(false);
+        return;
+      }
+
+      subscribeToOpenConversation(activeConv.id);
+      await loadMessagesForActiveConversation(activeConv);
+    }
+
+    async function loadAdminSidebarData() {
+      if (!supabase || !me) return;
+      if (dmListLoading) dmListLoading.hidden = false;
+      if (dmListEmpty) dmListEmpty.hidden = true;
+      if (dmListEl) dmListEl.hidden = true;
+
+      const { data: convs, error: convErr } = await supabase
+        .from('conversations')
+        .select('*')
+        .in('kind', ['dm', 'room']);
+
+      if (dmListLoading) dmListLoading.hidden = true;
+
+      if (convErr) {
+        setAlert(convErr.message || 'Unable to load conversations.');
+        return;
+      }
+
+      const allConvs = convs ?? [];
+      roomConv = allConvs.find((c) => c.kind === 'room') ?? null;
+      const dmConvs = allConvs.filter((c) => c.kind === 'dm');
+
+      const memberIds = dmConvs
+        .map((c) => c.member_id)
+        .filter((id): id is string => Boolean(id));
+      await ensureProfilesLoaded(memberIds);
+
+      const convIds = allConvs.map((c) => c.id);
+      dmMessagesByConv = new Map();
+      roomMessagesCache = [];
+
+      if (convIds.length > 0) {
+        const { data: allMsgs } = await supabase
+          .from('messages')
+          .select('*')
+          .in('conversation_id', convIds)
+          .order('created_at', { ascending: false });
+
+        if (allMsgs) {
+          await ensureProfilesLoaded(allMsgs.map((m) => m.author_id));
+          for (const m of allMsgs) {
+            if (roomConv && m.conversation_id === roomConv.id) {
+              roomMessagesCache.push(m);
+            } else {
+              const list = dmMessagesByConv.get(m.conversation_id) ?? [];
+              list.push(m);
+              dmMessagesByConv.set(m.conversation_id, list);
+            }
+          }
+        }
+      }
+
+      dmSummaries = dmConvs.map((conv) => {
+        const msgsDesc = dmMessagesByConv.get(conv.id) ?? [];
+        const lastMessage = msgsDesc[0] ?? null;
+        const member = conv.member_id ? (profilesById.get(conv.member_id) ?? null) : null;
+        const unreadCount = countUnreadForConversation(conv, msgsDesc, me!.id, true);
+        const sortIso = lastMessage?.created_at || conv.created_at;
+        const parsedMs = Date.parse(sortIso);
+        return {
+          conv,
+          member,
+          lastMessage,
+          unreadCount,
+          sortMs: Number.isNaN(parsedMs) ? 0 : parsedMs,
+        };
+      });
+
+      renderAdminSidebar();
+    }
+
+    async function initAdminInbox() {
+      if (!supabase || !me) return;
+
+      shellEl?.classList.remove('inbox-shell--member');
+      shellEl?.classList.add('inbox-shell--admin', 'is-mobile-list');
+      if (sidebarEl) sidebarEl.hidden = false;
+
+      activeMode = 'none';
+      activeConv = null;
+      activeMember = null;
+      activeMessages = [];
+
+      if (threadPlaceholder) threadPlaceholder.hidden = false;
+      if (threadActive) threadActive.hidden = true;
+
+      await loadAdminSidebarData();
+
+      // Realtime listener across messages so background DM rows update live
+      if (adminInboxChannel) {
+        await supabase.removeChannel(adminInboxChannel);
+      }
+      adminInboxChannel = supabase
+        .channel('admin-inbox-stream')
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'messages',
+          },
+          (payload) => {
+            const incoming = payload.new as MessageRow;
+            void (async () => {
+              if (!supabase || !me) return;
+              await ensureProfilesLoaded([incoming.author_id]);
+
+              if (roomConv && incoming.conversation_id === roomConv.id) {
+                if (!roomMessagesCache.some((m) => m.id === incoming.id)) {
+                  roomMessagesCache.unshift(incoming);
+                }
+                renderAdminSidebar();
+                return;
+              }
+
+              let summary = dmSummaries.find((s) => s.conv.id === incoming.conversation_id);
+              if (!summary) {
+                // Newly created DM conversation from a member's first send!
+                const { data: newConv } = await supabase
+                  .from('conversations')
+                  .select('*')
+                  .eq('id', incoming.conversation_id)
+                  .maybeSingle();
+
+                if (!newConv) return;
+                if (newConv.kind === 'room') {
+                  roomConv = newConv;
+                  roomMessagesCache = [incoming];
+                  renderAdminSidebar();
+                  return;
+                }
+                if (newConv.member_id) {
+                  await ensureProfilesLoaded([newConv.member_id]);
+                }
+                const member = newConv.member_id
+                  ? (profilesById.get(newConv.member_id) ?? null)
+                  : null;
+                dmMessagesByConv.set(newConv.id, [incoming]);
+                summary = {
+                  conv: newConv,
+                  member,
+                  lastMessage: incoming,
+                  unreadCount:
+                    activeConv?.id === newConv.id
+                      ? 0
+                      : countUnreadForConversation(newConv, [incoming], me.id, true),
+                  sortMs: Date.parse(incoming.created_at) || Date.now(),
+                };
+                dmSummaries.push(summary);
+                renderAdminSidebar();
+                return;
+              }
+
+              const list = dmMessagesByConv.get(incoming.conversation_id) ?? [];
+              if (!list.some((m) => m.id === incoming.id)) {
+                list.unshift(incoming);
+                dmMessagesByConv.set(incoming.conversation_id, list);
+              }
+              summary.lastMessage = list[0] ?? incoming;
+              summary.sortMs = Date.parse(summary.lastMessage.created_at) || Date.now();
+              summary.unreadCount =
+                activeConv?.id === summary.conv.id
+                  ? 0
+                  : countUnreadForConversation(summary.conv, list, me.id, true);
+              renderAdminSidebar();
+            })();
+          }
+        )
+        .subscribe();
+    }
+
+    // Group Room tab click (Admin)
+    roomTabBtn?.addEventListener('click', () => {
+      void openAdminThread('room', roomConv, null);
+    });
+
+    // Mobile back button to thread list (Admin)
+    threadBackBtn?.addEventListener('click', () => {
+      shellEl?.classList.add('is-mobile-list');
+    });
+
+    // Close open message menu on outside click or Escape
+    document.addEventListener('click', () => {
+      if (openMenuMsgId !== null) {
+        openMenuMsgId = null;
+        renderThreadMessages(false);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && openMenuMsgId !== null) {
+        openMenuMsgId = null;
+        renderThreadMessages(false);
+      }
+    });
+
+    // Enter to send, Shift+Enter for newline
+    composerInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        composerForm?.requestSubmit();
+      }
+    });
+
+    // Optimistic send + first-send conversation creation + reconciliation
+    composerForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!supabase || !me || !composerInput) return;
+
+      const body = composerInput.value.trim();
+      if (!body) return;
+
+      setAlert(null);
+      composerInput.value = '';
+      composerInput.focus();
+
+      // 1. Create conversation on first send if needed (member's first DM or initial group Room)
+      if (!activeConv) {
+        if (composerSend) composerSend.disabled = true;
+        const insertPayload =
+          activeMode === 'room'
+            ? {
+                kind: 'room',
+                title: 'Members’ Room',
+              }
+            : {
+                kind: 'dm',
+                member_id: me.id,
+                title: me.display_name?.trim() || me.email || 'Direct Message',
+              };
+
+        const { data: createdConv, error: convErr } = await supabase
+          .from('conversations')
+          .insert(insertPayload)
+          .select('*')
+          .single();
+
+        if (composerSend) composerSend.disabled = false;
+
+        if (convErr || !createdConv) {
+          composerInput.value = body;
+          setAlert(convErr?.message || 'Unable to start conversation.');
+          return;
+        }
+
+        activeConv = createdConv;
+        if (activeMode === 'room') {
+          roomConv = createdConv;
+        }
+        subscribeToOpenConversation(createdConv.id);
+      }
+
+      const targetConv = activeConv;
+      const tempId = `optimistic-${crypto.randomUUID()}`;
+      const optimisticMsg: UiMessage = {
+        id: tempId,
+        conversation_id: targetConv.id,
+        author_id: me.id,
+        body,
+        image_url: null,
+        voice_url: null,
+        pinned: false,
+        created_at: new Date().toISOString(),
+        _optimistic: 'sending',
+      };
+
+      activeMessages.push(optimisticMsg);
+      renderThreadMessages(true);
+
+      const { data: inserted, error: sendErr } = await supabase
+        .from('messages')
+        .insert({
+          conversation_id: targetConv.id,
+          author_id: me.id,
+          body,
+        })
+        .select('*')
+        .single();
+
+      if (sendErr || !inserted) {
+        activeMessages = activeMessages.filter((m) => m.id !== tempId);
+        renderThreadMessages(false);
+        if (!composerInput.value) composerInput.value = body;
+        setAlert(sendErr?.message || 'Message failed to send.');
+        return;
+      }
+
+      // Reconcile optimistic message (handling case where Realtime INSERT already reconciled it)
+      const alreadyReconciledIdx = activeMessages.findIndex((m) => m.id === inserted.id);
+      const tempIdx = activeMessages.findIndex((m) => m.id === tempId);
+
+      if (alreadyReconciledIdx !== -1 && tempIdx !== -1) {
+        activeMessages.splice(tempIdx, 1);
+      } else if (tempIdx !== -1) {
+        activeMessages[tempIdx] = inserted;
+      } else if (alreadyReconciledIdx === -1) {
+        activeMessages.push(inserted);
+      }
+
+      renderThreadMessages(true);
+      await markConversationRead(targetConv, me.id, isAdmin);
+
+      if (isAdmin) {
+        if (targetConv.kind === 'room') {
+          if (!roomMessagesCache.some((m) => m.id === inserted.id)) {
+            roomMessagesCache.unshift(inserted);
+          }
+        } else {
+          const list = dmMessagesByConv.get(targetConv.id) ?? [];
+          if (!list.some((m) => m.id === inserted.id)) {
+            list.unshift(inserted);
+            dmMessagesByConv.set(targetConv.id, list);
+          }
+          const summary = dmSummaries.find((s) => s.conv.id === targetConv.id);
+          if (summary) {
+            summary.lastMessage = inserted;
+            summary.sortMs = Date.parse(inserted.created_at) || Date.now();
+            summary.unreadCount = 0;
+          }
+        }
+        renderAdminSidebar();
+      }
+    });
+
+    async function bootForSession(session: Session | null) {
+      const gen = ++sessionGen;
+      await cleanupChannels();
+      setAlert(null);
+
+      if (!supabase || !session) {
+        me = null;
+        isAdmin = false;
+        showTopPanel(guestEl);
+        return;
+      }
+
+      showTopPanel(loadingEl);
+
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      if (gen !== sessionGen) return;
+
+      if (error || !profile) {
+        setAlert(error?.message || 'Unable to load your profile.');
+        showTopPanel(unapprovedEl);
+        return;
+      }
+
+      me = profile;
+      isAdmin = profile.role === 'admin';
+      profilesById.set(profile.id, profile);
+
+      if (!isAdmin && profile.status !== 'approved') {
+        if (unapprovedTitleEl) {
+          unapprovedTitleEl.textContent =
+            profile.status === 'rejected'
+              ? 'Membership not active'
+              : 'Your membership is under review';
+        }
+        if (unapprovedNoteEl) {
+          unapprovedNoteEl.textContent =
+            profile.status === 'rejected'
+              ? 'Your membership request was not approved or access is no longer active.'
+              : 'Your inbox unlocks automatically as soon as your membership card is approved.';
+        }
+        showTopPanel(unapprovedEl);
+        return;
+      }
+
+      showTopPanel(shellEl);
+
+      if (isAdmin) {
+        await initAdminInbox();
+      } else {
+        await initMemberInbox(profile);
+      }
+    }
+
+    if (!supabase) {
+      showTopPanel(guestEl);
+    } else {
+      supabase.auth.getSession().then(({ data }) => {
+        void bootForSession(data.session);
+      });
+
+      supabase.auth.onAuthStateChange((_event, session) => {
+        window.setTimeout(() => {
+          void bootForSession(session);
+        }, 0);
+      });
+
+      window.addEventListener('beforeunload', () => {
+        void cleanupChannels();
+      });
+    }
+  </script>
 </BaseLayout>

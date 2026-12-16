@@ -1,6 +1,6 @@
 ---
+import { Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ZoomSlideshow from '../components/ZoomSlideshow.astro';
 import heroPortrait from '../assets/hero-portrait.jpg';
 import aboutPortrait from '../assets/about.jpg';
 import gallery01 from '../assets/gallery-01.jpg';
@@ -16,185 +16,114 @@ import gallery11 from '../assets/gallery-11.jpg';
 import gallery12 from '../assets/gallery-12.jpg';
 import gallery13 from '../assets/gallery-13.jpg';
 
-const mainExhibition = [
+const plates = [
   {
     src: gallery09,
-    widths: [640, 960, 1200],
+    widths: [480, 800, 1200],
     alt: 'Corey Mylchreest seated in a London lounge wearing a rust suede overshirt',
-    eyebrow: 'London Sitting',
-    caption: 'Evening light in Westminster',
-    objectPosition: '50% 22%',
   },
   {
-    src: gallery04,
-    widths: [640, 960, 1170],
-    alt: 'Corey Mylchreest seated on timber floorboards in angled sunlight',
-    eyebrow: 'Editorial Feature',
-    caption: 'Afternoon shadow study',
-    objectPosition: '50% 28%',
+    src: gallery01,
+    widths: [480, 760, 957],
+    alt: 'Corey Mylchreest resting his head on his arm in a textured knit cardigan',
   },
-  {
-    src: gallery10,
-    widths: [640, 960, 1200],
-    alt: 'Corey Mylchreest in black tailoring before a dense floral wall',
-    eyebrow: 'Press Arrival',
-    caption: 'London evening photocall',
-    objectPosition: '50% 20%',
-  },
-  {
-    src: heroPortrait,
-    widths: [640, 960, 1080],
-    alt: 'Corey Mylchreest outdoors in a dark wool coat',
-    eyebrow: 'Countryside Portrait',
-    caption: 'Winter coat study',
-    objectPosition: '55% 25%',
-  },
-];
-
-const screenSlides = [
   {
     src: gallery11,
     widths: [480, 800, 1170],
-    alt: 'Corey Mylchreest as Young King George III in embroidered Regency coat',
-    eyebrow: 'Queen Charlotte',
-    caption: 'King George III — state portrait',
-    objectPosition: '50% 20%',
+    alt: 'Corey Mylchreest as Young King George III in an embroidered Regency coat',
   },
   {
-    src: gallery13,
-    widths: [480, 800, 1080],
-    alt: 'Corey Mylchreest seated in a gilded throne chair surrounded by crew on set',
-    eyebrow: 'Queen Charlotte',
-    caption: 'Behind the scenes in the throne room',
-    objectPosition: '50% 28%',
-  },
-  {
-    src: gallery12,
-    widths: [360, 538],
-    alt: 'Corey Mylchreest behind the scenes in embroidered Regency waistcoat',
-    eyebrow: 'Queen Charlotte',
-    caption: 'Between takes in state waistcoat',
-    objectPosition: '50% 20%',
-  },
-  {
-    src: gallery07,
-    widths: [480, 800, 1080],
-    alt: 'Sofia Carson and Corey Mylchreest seated side by side for My Oxford Year press',
-    eyebrow: 'My Oxford Year',
-    caption: 'Press portrait with Sofia Carson',
-    objectPosition: '50% 22%',
-  },
-  {
-    src: gallery08,
-    widths: [480, 800, 1080],
-    alt: 'Sofia Carson and Corey Mylchreest looking toward each other during press',
-    eyebrow: 'My Oxford Year',
-    caption: 'In conversation on the press tour',
-    objectPosition: '50% 22%',
-  },
-];
-
-const portraitStudies = [
-  {
-    src: gallery05,
-    widths: [480, 800, 1080],
-    alt: 'Corey Mylchreest in a black henley smiling against a red velvet curtain',
-    eyebrow: 'Portrait Booth',
-    caption: 'Unscripted frame I',
-    objectPosition: '50% 24%',
-  },
-  {
-    src: gallery06,
-    widths: [480, 800, 1080],
-    alt: 'Corey Mylchreest laughing in front of a red velvet curtain',
-    eyebrow: 'Portrait Booth',
-    caption: 'Unscripted frame II',
-    objectPosition: '50% 24%',
+    src: gallery04,
+    widths: [480, 800, 1170],
+    alt: 'Corey Mylchreest seated on timber floorboards in angled afternoon sunlight',
   },
   {
     src: aboutPortrait,
     widths: [480, 640, 800],
     alt: 'Monochrome portrait of Corey Mylchreest resting his face against his hand',
-    eyebrow: 'Monochrome',
-    caption: 'Silver-gelatin close-up',
-    objectPosition: '50% 20%',
   },
   {
-    src: gallery01,
-    widths: [480, 760, 957],
-    alt: 'Corey Mylchreest resting his head on his arm in a knit cardigan',
-    eyebrow: 'Editorial Sitting',
-    caption: 'Quiet room portrait',
-    objectPosition: '50% 25%',
+    src: gallery07,
+    widths: [480, 800, 1080],
+    alt: 'Sofia Carson and Corey Mylchreest seated side by side for My Oxford Year press',
+  },
+  {
+    src: heroPortrait,
+    widths: [480, 800, 1080],
+    alt: 'Corey Mylchreest outdoors in a dark wool coat',
+  },
+  {
+    src: gallery05,
+    widths: [480, 800, 1080],
+    alt: 'Corey Mylchreest smiling in a black henley against a red velvet curtain',
+  },
+  {
+    src: gallery13,
+    widths: [480, 800, 1080],
+    alt: 'Corey Mylchreest seated in a gilded throne chair surrounded by crew on set',
   },
   {
     src: gallery02,
     widths: [480, 640, 800],
-    alt: 'Black and white portrait of Corey Mylchreest in a striped turtleneck',
-    eyebrow: 'Monochrome',
-    caption: 'Studio sitting in striped knit',
-    objectPosition: '50% 20%',
+    alt: 'Black and white studio portrait of Corey Mylchreest in a striped turtleneck',
+  },
+  {
+    src: gallery10,
+    widths: [480, 800, 1200],
+    alt: 'Corey Mylchreest in black evening tailoring at a London press photocall',
+  },
+  {
+    src: gallery08,
+    widths: [480, 800, 1080],
+    alt: 'Sofia Carson and Corey Mylchreest in conversation during the My Oxford Year press tour',
+  },
+  {
+    src: gallery06,
+    widths: [480, 800, 1080],
+    alt: 'Corey Mylchreest laughing in front of a red velvet curtain',
+  },
+  {
+    src: gallery12,
+    widths: [360, 538],
+    alt: 'Corey Mylchreest behind the scenes in an embroidered Regency waistcoat',
   },
 ];
 ---
 
 <BaseLayout
   title="Gallery — Corey Mylchreest Archive"
-  description="Full-screen zooming portrait slideshows across editorial sittings, press circuits, and screen sets."
+  description="Photographic archive of editorial sittings, studio portraits, press circuits, and production stills featuring Corey Mylchreest."
 >
-  <section class="wallpaper-band" aria-label="Primary Portrait Exhibition">
-    <div class="wallpaper-backdrop">
-      <ZoomSlideshow
-        slides={mainExhibition}
-        intervalMs={5000}
-        variant="full"
-        sizes="100vw"
-        ariaLabel="Primary portrait exhibition slideshow"
-      />
-    </div>
-
-    <div class="wallpaper-content">
-      <div class="container">
-        <div class="wallpaper-panel">
-          <p class="eyebrow">03 / Exhibition</p>
-          <h1 class="page-title" style="margin-top: 0.75rem;">Gallery</h1>
-          <p style="margin: 1rem 0 0; font-size: 0.96875rem; line-height: 1.65;">
-            Full-screen moving portrait sequences across editorial sittings, press circuits, and
-            production sets. Hover any frame to pause motion or step between slides.
-          </p>
-        </div>
+  <section class="page-header">
+    <div class="container page-header-grid">
+      <div>
+        <p class="eyebrow">03 / Exhibition</p>
+        <h1 class="page-title" style="margin-top: 0.85rem;">Gallery</h1>
       </div>
+      <p class="page-intro">
+        Editorial sittings, monochrome studio studies, press arrivals, and behind-the-scenes
+        production stills.
+      </p>
     </div>
   </section>
 
-  <section class="section-rule section-rule--no-border">
+  <section class="masonry-section" aria-label="Portrait masonry gallery">
     <div class="container">
-      <div class="split-grid" style="margin-bottom: 2.25rem; align-items: end;">
-        <div class="sticky-label">
-          <p class="eyebrow">Chapters</p>
-          <h2 class="section-heading" style="margin-top: 0.65rem;">On Set &amp; In Studio</h2>
-        </div>
-        <p class="page-intro">
-          Paired slow-zooming reels separating character and press portraiture from candid studio
-          sittings.
-        </p>
-      </div>
-
-      <div class="diptych-grid">
-        <ZoomSlideshow
-          slides={screenSlides}
-          intervalMs={4200}
-          variant="tall"
-          sizes="(max-width: 960px) 100vw, 48vw"
-          ariaLabel="Screen and press portraits slideshow"
-        />
-        <ZoomSlideshow
-          slides={portraitStudies}
-          intervalMs={4800}
-          variant="tall"
-          sizes="(max-width: 960px) 100vw, 48vw"
-          ariaLabel="Editorial studio sittings slideshow"
-        />
+      <div class="masonry-gallery">
+        {
+          plates.map((plate, index) => (
+            <div class="masonry-item">
+              <Picture
+                src={plate.src}
+                formats={['avif', 'webp']}
+                widths={plate.widths}
+                sizes="(max-width: 959px) 50vw, 33vw"
+                alt={plate.alt}
+                loading={index < 3 ? 'eager' : 'lazy'}
+              />
+            </div>
+          ))
+        }
       </div>
     </div>
   </section>

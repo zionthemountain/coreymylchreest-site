@@ -7,27 +7,293 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   description="Members-only room for the Corey Mylchreest club."
   noindex
 >
-  <section class="club-hero page-header">
-    <div class="container">
-      <p class="eyebrow">Members only</p>
-      <h1 class="page-title">Members’ Room</h1>
-      <p class="club-lede">
-        <span class="badge-members">MEMBERS ONLY</span>
-      </p>
-    </div>
-  </section>
+  <div class="club-page">
+    <section class="club-hero page-header">
+      <div class="container">
+        <p class="eyebrow"><a href="/club">&larr; The Club</a></p>
+        <h1 class="page-title">Members’ Room</h1>
+        <p class="club-lede">
+          <span class="badge-members">MEMBERS ONLY</span>
+        </p>
+      </div>
+    </section>
 
-  <section class="container club-grid">
-    <div class="shell-panel">
-      <h2 class="section-heading">Sign in</h2>
-      <p class="club-note">Member sign-in is not live yet. This page is a static shell.</p>
-    </div>
-    <div class="shell-panel">
-      <h2 class="section-heading">Inside</h2>
-      <ul class="club-list">
-        <li>Members’ updates — coming soon</li>
-        <li><a class="text-link" href="/club/room/chat">The Chat &rarr;</a></li>
-      </ul>
-    </div>
-  </section>
+    <section class="container auth-wrap">
+      <div class="auth-alert" id="room-alert" role="alert" aria-live="polite" hidden></div>
+
+      <!-- Signed-in toolbar with Sign out -->
+      <div class="room-toolbar" id="room-toolbar" hidden>
+        <p class="room-identity" id="room-identity"></p>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+          <a class="text-link" id="room-admin-shortcut" href="/admin" hidden>Admin &rarr;</a>
+          <button class="btn btn--sm" id="room-signout" type="button">Sign out</button>
+        </div>
+      </div>
+
+      <!-- Loading state -->
+      <div class="state-empty" id="room-loading" role="status" aria-live="polite">
+        Checking membership session…
+      </div>
+
+      <!-- No session: sign-in prompt -->
+      <div class="auth-panel auth-narrow" id="room-guest" hidden>
+        <p class="eyebrow">Authentication</p>
+        <h2 class="section-heading" style="margin-top: 0.65rem;">Sign In to Enter</h2>
+        <p class="club-note" style="margin-top: 0.9rem;">
+          Sign in with your membership email or apply for a numbered card to access the Members’
+          Room and chat.
+        </p>
+        <div class="action-row">
+          <a class="btn btn--primary" href="/club/join">Join or sign in &rarr;</a>
+        </div>
+      </div>
+
+      <!-- Pending status holding panel -->
+      <div class="auth-panel auth-narrow" id="room-pending" hidden>
+        <p class="eyebrow">Application received</p>
+        <h2 class="section-heading" style="margin-top: 0.65rem;">
+          Your membership is under review
+        </h2>
+        <p class="holding-number" id="room-pending-number">CM-000000</p>
+        <p class="club-note" style="margin-top: 1rem;">
+          Your numbered card has been reserved. Once an administrator approves your profile, this
+          room and The Chat will unlock automatically.
+        </p>
+      </div>
+
+      <!-- Rejected status panel -->
+      <div class="auth-panel auth-panel--muted auth-narrow" id="room-rejected" hidden>
+        <p class="eyebrow">Status</p>
+        <h2 class="section-heading" style="margin-top: 0.65rem;">Membership Not Active</h2>
+        <p class="club-note" style="margin-top: 0.9rem;">
+          Your membership request was not approved or access is no longer active. For enquiries,
+          contact{' '}
+          <a class="text-link" href="mailto:community@coreymylchreestofficial.com">
+            community@coreymylchreestofficial.com
+          </a>
+          .
+        </p>
+      </div>
+
+      <!-- Approved status: member card + link into /club/room/chat -->
+      <div class="club-grid" id="room-approved" style="padding-block: 0;" hidden>
+        <div>
+          <div
+            class="member-card membership-card"
+            id="room-member-card"
+            aria-label="Your membership card"
+          >
+            <div class="member-card-top">
+              <span class="member-card-eyebrow">INDEPENDENT FAN COMMUNITY</span>
+              <span class="member-card-title">The Members’ Club</span>
+              <span class="member-card-rule" aria-hidden="true"></span>
+            </div>
+
+            <div class="member-card-mid">
+              <span class="member-card-sublabel">MEMBERSHIP NUMBER</span>
+              <span class="member-card-number" id="room-card-number">CM-000000</span>
+            </div>
+
+            <div class="member-card-bottom">
+              <span class="member-card-foot" id="room-card-meta">COMMUNITY MEMBERSHIP</span>
+              <span class="member-card-foot member-card-foot--sample">ACTIVE</span>
+            </div>
+
+            <span class="member-card-monogram" aria-hidden="true">CM</span>
+          </div>
+        </div>
+
+        <div class="shell-panel">
+          <p class="eyebrow">Inside the Room</p>
+          <h2 class="section-heading" style="margin-top: 0.65rem;" id="room-welcome-heading">
+            Welcome Back
+          </h2>
+          <ul class="club-list">
+            <li>Active numbered community membership card</li>
+            <li>Direct access to The Chat</li>
+          </ul>
+          <div class="action-row">
+            <a class="btn btn--primary" href="/club/room/chat">Enter the chat &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import type { Session } from '@supabase/supabase-js';
+    import { formatJoinDate, formatMemberNo, supabase } from '../../../lib/supabase';
+
+    const alertBox = document.getElementById('room-alert');
+    const toolbar = document.getElementById('room-toolbar');
+    const identityEl = document.getElementById('room-identity');
+    const adminShortcut = document.getElementById('room-admin-shortcut');
+    const signOutBtn = document.getElementById('room-signout') as HTMLButtonElement | null;
+
+    const loadingEl = document.getElementById('room-loading');
+    const guestEl = document.getElementById('room-guest');
+    const pendingEl = document.getElementById('room-pending');
+    const pendingNoEl = document.getElementById('room-pending-number');
+    const rejectedEl = document.getElementById('room-rejected');
+    const approvedEl = document.getElementById('room-approved');
+    const cardNoEl = document.getElementById('room-card-number');
+    const cardMetaEl = document.getElementById('room-card-meta');
+    const welcomeEl = document.getElementById('room-welcome-heading');
+
+    const panels = [loadingEl, guestEl, pendingEl, rejectedEl, approvedEl];
+
+    const showOnly = (active: HTMLElement | null) => {
+      for (const p of panels) {
+        if (p) p.hidden = p !== active;
+      }
+    };
+
+    const setAlert = (msg: string | null) => {
+      if (!alertBox) return;
+      if (!msg) {
+        alertBox.textContent = '';
+        alertBox.hidden = true;
+      } else {
+        alertBox.textContent = msg;
+        alertBox.hidden = false;
+      }
+    };
+
+    // Surface magic-link redirect errors (e.g. expired OTP token in URL hash/query)
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const queryParams = new URLSearchParams(window.location.search);
+    const urlError =
+      hashParams.get('error_description') ||
+      queryParams.get('error_description') ||
+      hashParams.get('error');
+    if (urlError) {
+      setAlert(urlError.replace(/\+/g, ' '));
+    }
+
+    let syncGeneration = 0;
+
+    async function renderSession(session: Session | null) {
+      const gen = ++syncGeneration;
+
+      if (!supabase || !session) {
+        if (toolbar) toolbar.hidden = true;
+        if (adminShortcut) adminShortcut.hidden = true;
+        showOnly(guestEl);
+        return;
+      }
+
+      if (toolbar) toolbar.hidden = false;
+      if (identityEl) {
+        identityEl.textContent = session.user.email
+          ? `Signed in as ${session.user.email}`
+          : 'Signed in';
+      }
+
+      showOnly(loadingEl);
+
+      let { data: profile, error } = await supabase
+        .from('profiles')
+        .select('id, email, display_name, colour, member_no, role, status, created_at')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      // Brief retry if the auth.users signup trigger is still committing the new profile row
+      if (!profile && !error) {
+        await new Promise((r) => window.setTimeout(r, 450));
+        if (gen !== syncGeneration) return;
+        const retry = await supabase
+          .from('profiles')
+          .select('id, email, display_name, colour, member_no, role, status, created_at')
+          .eq('id', session.user.id)
+          .maybeSingle();
+        profile = retry.data;
+        error = retry.error;
+      }
+
+      if (gen !== syncGeneration) return;
+
+      if (error) {
+        setAlert(error.message || 'Unable to load your membership profile.');
+        showOnly(pendingEl);
+        return;
+      }
+
+      const fallbackName =
+        (typeof session.user.user_metadata?.display_name === 'string' &&
+          session.user.user_metadata.display_name.trim()) ||
+        session.user.email ||
+        'Member';
+
+      if (!profile) {
+        if (pendingNoEl) pendingNoEl.textContent = formatMemberNo(null);
+        showOnly(pendingEl);
+        return;
+      }
+
+      const displayName = profile.display_name?.trim() || fallbackName;
+      const formattedNo = formatMemberNo(profile.member_no);
+
+      if (identityEl) {
+        identityEl.textContent = `${displayName}${profile.email ? ` · ${profile.email}` : ''}`;
+      }
+
+      if (adminShortcut) {
+        adminShortcut.hidden = profile.role !== 'admin';
+      }
+
+      if (profile.status === 'approved') {
+        if (cardNoEl) cardNoEl.textContent = formattedNo;
+        if (cardMetaEl) {
+          const joined = formatJoinDate(profile.created_at);
+          cardMetaEl.textContent =
+            joined !== '—' ? `${displayName} · Joined ${joined}` : displayName;
+        }
+        if (welcomeEl) {
+          welcomeEl.textContent = profile.display_name?.trim()
+            ? `Welcome, ${profile.display_name.trim()}`
+            : 'Welcome Back';
+        }
+        showOnly(approvedEl);
+        return;
+      }
+
+      if (profile.status === 'rejected' || profile.status === 'revoked') {
+        showOnly(rejectedEl);
+        return;
+      }
+
+      // Default / 'pending'
+      if (pendingNoEl) pendingNoEl.textContent = formattedNo;
+      showOnly(pendingEl);
+    }
+
+    signOutBtn?.addEventListener('click', async () => {
+      if (!supabase) return;
+      signOutBtn.disabled = true;
+      signOutBtn.textContent = 'Signing out…';
+      setAlert(null);
+      try {
+        await supabase.auth.signOut();
+      } catch (err) {
+        setAlert(err instanceof Error ? err.message : 'Unable to sign out.');
+      } finally {
+        signOutBtn.disabled = false;
+        signOutBtn.textContent = 'Sign out';
+      }
+    });
+
+    if (!supabase) {
+      showOnly(guestEl);
+    } else {
+      supabase.auth.getSession().then(({ data }) => {
+        void renderSession(data.session);
+      });
+
+      supabase.auth.onAuthStateChange((_event, session) => {
+        window.setTimeout(() => {
+          void renderSession(session);
+        }, 0);
+      });
+    }
+  </script>
 </BaseLayout>
