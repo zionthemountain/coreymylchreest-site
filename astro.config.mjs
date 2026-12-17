@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
-  site: 'https://coreymylchreest.org',
+  site: 'https://www.coreymylchreestofficial.com',
   output: 'static',
   devToolbar: {
     enabled: false,

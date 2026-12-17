@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://coreymylchreest.org/sitemap-index.xml
+Sitemap: https://www.coreymylchreestofficial.com/sitemap-index.xml
