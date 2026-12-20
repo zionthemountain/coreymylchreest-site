@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
@@ -30,9 +30,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div style="padding-top: clamp(2rem, 4vw, 3rem);">
         <div class="room-toolbar" style="margin-bottom: 0;">
           <p class="room-identity" id="admin-identity"></p>
-          <button class="btn btn--ghost btn--sm" id="admin-refresh" type="button">
-            Refresh list
-          </button>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+            <button class="btn btn--ghost btn--sm" id="admin-refresh" type="button">
+              Refresh list
+            </button>
+            <button class="btn btn--sm" id="admin-signout" type="button">Sign out</button>
+          </div>
         </div>
 
         <div
@@ -89,12 +92,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       formatMemberNo,
       supabase,
       type ProfileRow,
-    } from '../lib/supabase';
+    } from '../../lib/supabase';
 
     const checkingEl = document.getElementById('admin-checking');
     const dashboardEl = document.getElementById('admin-dashboard');
     const identityEl = document.getElementById('admin-identity');
     const refreshBtn = document.getElementById('admin-refresh') as HTMLButtonElement | null;
+    const signOutBtn = document.getElementById('admin-signout') as HTMLButtonElement | null;
     const alertBox = document.getElementById('admin-alert');
 
     const pendingCountEl = document.getElementById('pending-count');
@@ -110,8 +114,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     let currentAdminId: string | null = null;
     let authGeneration = 0;
 
-    const redirectToRoom = () => {
-      window.location.replace('/club/room');
+    const redirectToLogin = () => {
+      window.location.replace('/admin/login');
     };
 
     const setAlert = (msg: string | null) => {
@@ -313,7 +317,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       const gen = ++authGeneration;
 
       if (!supabase || !session) {
-        redirectToRoom();
+        redirectToLogin();
         return;
       }
 
@@ -326,7 +330,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       if (gen !== authGeneration) return;
 
       if (error || !me || me.role !== 'admin') {
-        redirectToRoom();
+        redirectToLogin();
         return;
       }
 
@@ -346,8 +350,29 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       void loadProfiles();
     });
 
+    signOutBtn?.addEventListener('click', async () => {
+      if (!supabase) return;
+      signOutBtn.disabled = true;
+      signOutBtn.textContent = 'Signing out…';
+      setAlert(null);
+      try {
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+          setAlert(error.message || 'Unable to sign out.');
+          signOutBtn.disabled = false;
+          signOutBtn.textContent = 'Sign out';
+          return;
+        }
+        redirectToLogin();
+      } catch (err) {
+        setAlert(err instanceof Error ? err.message : 'Unable to sign out.');
+        signOutBtn.disabled = false;
+        signOutBtn.textContent = 'Sign out';
+      }
+    });
+
     if (!supabase) {
-      redirectToRoom();
+      redirectToLogin();
     } else {
       supabase.auth.getSession().then(({ data }) => {
         void verifyAndLoad(data.session);

@@ -13,7 +13,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         <p class="eyebrow"><a href="/club">&larr; The Club</a></p>
         <h1 class="page-title">Join the Club</h1>
         <p class="club-lede">
-          Enter your display name and email address to receive a one-time sign-in link. New
+          Enter your display name and email address to receive a one-time sign-up link. New
           applications receive a numbered card and enter review automatically.
         </p>
       </div>
@@ -57,7 +57,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
             <div class="action-row">
               <button class="btn btn--primary" id="join-submit" type="submit">
-                Send sign-in link
+                Send sign-up link
               </button>
               <a class="text-link" href="/club/room">Already signed in? Members’ Room &rarr;</a>
             </div>
@@ -67,7 +67,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         <div class="auth-panel" id="join-confirmation" role="status" aria-live="polite" hidden>
           <p class="eyebrow">Magic link sent</p>
           <h2 class="section-heading" style="margin-top: 0.65rem;">
-            Check your inbox, we sent you a sign-in link.
+            Check your inbox, we sent you a sign-up link.
           </h2>
           <p class="club-note" id="join-confirmation-detail" style="margin-top: 1rem;"></p>
           <div class="action-row">
@@ -155,7 +155,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         });
 
         if (error) {
-          showError(error.message || 'Unable to send sign-in link. Please try again.');
+          showError(error.message || 'Unable to send sign-up link. Please try again.');
           return;
         }
 
@@ -167,11 +167,11 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           }
         }
       } catch (err) {
-        showError(err instanceof Error ? err.message : 'Network error while sending sign-in link.');
+        showError(err instanceof Error ? err.message : 'Network error while sending sign-up link.');
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Send sign-in link';
+          submitBtn.textContent = 'Send sign-up link';
         }
       }
     });

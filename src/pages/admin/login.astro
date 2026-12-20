@@ -1,0 +1,255 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Admin Sign In — Corey Mylchreest Club"
+  description="Administrator sign-in for the Corey Mylchreest club."
+  noindex
+>
+  <div class="club-page">
+    <section class="club-hero page-header">
+      <div class="container">
+        <p class="eyebrow"><a href="/club">&larr; The Club</a></p>
+        <h1 class="page-title">Admin Sign In</h1>
+        <p class="club-lede">
+          Enter your administrator email address to receive a one-time sign-in link.
+        </p>
+      </div>
+    </section>
+
+    <section class="container auth-wrap">
+      <div class="auth-narrow">
+        <div class="state-empty" id="admin-login-checking" role="status" aria-live="polite">
+          Checking session…
+        </div>
+
+        <div class="auth-alert" id="admin-login-error" role="alert" aria-live="polite" hidden></div>
+
+        <div id="admin-login-form-panel" hidden>
+          <form class="editorial-form" id="admin-login-form" style="margin-top: 0;" novalidate>
+            <div class="form-field">
+              <label for="admin-login-email">Email</label>
+              <input
+                id="admin-login-email"
+                name="email"
+                type="email"
+                required
+                autocomplete="email"
+                placeholder="admin@example.com"
+              />
+            </div>
+
+            <div class="action-row">
+              <button class="btn btn--primary" id="admin-login-submit" type="submit">
+                Sign in
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div
+          class="auth-panel"
+          id="admin-login-confirmation"
+          role="status"
+          aria-live="polite"
+          hidden
+        >
+          <p class="eyebrow">Magic link sent</p>
+          <h2 class="section-heading" style="margin-top: 0.65rem;">
+            Check your inbox, we sent you a sign-in link.
+          </h2>
+          <p class="club-note" id="admin-login-confirmation-detail" style="margin-top: 1rem;"></p>
+          <div class="action-row">
+            <button class="btn btn--sm" id="admin-login-reset" type="button">
+              Use a different email
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-panel auth-panel--muted" id="admin-login-not-admin" hidden>
+          <p class="eyebrow">Access Restricted</p>
+          <h2 class="section-heading" style="margin-top: 0.65rem;">Not an admin account</h2>
+          <p class="club-note" style="margin-top: 0.9rem;">
+            You are currently signed in with a member account. Continue to the Members’ Room or sign
+            out to switch accounts.
+          </p>
+          <div class="action-row">
+            <a class="btn btn--primary" href="/club/room">Go to Members’ Room &rarr;</a>
+            <button class="btn btn--ghost btn--sm" id="admin-login-signout" type="button">
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import type { Session } from '@supabase/supabase-js';
+    import { supabase } from '../../lib/supabase';
+
+    const checkingEl = document.getElementById('admin-login-checking');
+    const formPanel = document.getElementById('admin-login-form-panel');
+    const form = document.getElementById('admin-login-form') as HTMLFormElement | null;
+    const emailInput = document.getElementById('admin-login-email') as HTMLInputElement | null;
+    const submitBtn = document.getElementById('admin-login-submit') as HTMLButtonElement | null;
+    const errorBox = document.getElementById('admin-login-error');
+    const confirmPanel = document.getElementById('admin-login-confirmation');
+    const confirmDetail = document.getElementById('admin-login-confirmation-detail');
+    const resetBtn = document.getElementById('admin-login-reset');
+    const notAdminPanel = document.getElementById('admin-login-not-admin');
+    const signOutBtn = document.getElementById('admin-login-signout') as HTMLButtonElement | null;
+
+    const panels = [checkingEl, formPanel, confirmPanel, notAdminPanel];
+    let authGeneration = 0;
+
+    const showOnly = (active: HTMLElement | null) => {
+      for (const p of panels) {
+        if (p) p.hidden = p !== active;
+      }
+    };
+
+    const showError = (msg: string | null) => {
+      if (!errorBox) return;
+      if (!msg) {
+        errorBox.textContent = '';
+        errorBox.hidden = true;
+      } else {
+        errorBox.textContent = msg;
+        errorBox.hidden = false;
+      }
+    };
+
+    // Surface magic-link redirect errors if present
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const queryParams = new URLSearchParams(window.location.search);
+    const urlError =
+      hashParams.get('error_description') ||
+      queryParams.get('error_description') ||
+      hashParams.get('error');
+    if (urlError) {
+      showError(urlError.replace(/\+/g, ' '));
+    }
+
+    async function syncSession(session: Session | null) {
+      const gen = ++authGeneration;
+
+      if (!supabase || !session) {
+        if (confirmPanel && !confirmPanel.hidden) {
+          return;
+        }
+        showOnly(formPanel);
+        return;
+      }
+
+      showOnly(checkingEl);
+
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('id, role')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      if (gen !== authGeneration) return;
+
+      if (!error && profile?.role === 'admin') {
+        window.location.replace('/admin');
+        return;
+      }
+
+      showOnly(notAdminPanel);
+    }
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showError(null);
+
+      const email = emailInput?.value.trim() ?? '';
+
+      if (!email || !emailInput?.checkValidity()) {
+        showError('Please enter a valid email address.');
+        emailInput?.focus();
+        return;
+      }
+
+      if (!supabase) {
+        showError(
+          'Authentication is not configured yet. Set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY in .env.'
+        );
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending…';
+      }
+
+      try {
+        const { error } = await supabase.auth.signInWithOtp({
+          email,
+          options: {
+            emailRedirectTo: window.location.origin + '/admin',
+          },
+        });
+
+        if (error) {
+          showError(error.message || 'Unable to send sign-in link. Please try again.');
+          return;
+        }
+
+        if (confirmDetail) {
+          confirmDetail.textContent = `Sent to ${email}. Open the link on this device to continue to Admin.`;
+        }
+        showOnly(confirmPanel);
+      } catch (err) {
+        showError(err instanceof Error ? err.message : 'Network error while sending sign-in link.');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Sign in';
+        }
+      }
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      showError(null);
+      showOnly(formPanel);
+      emailInput?.focus();
+    });
+
+    signOutBtn?.addEventListener('click', async () => {
+      if (!supabase) return;
+      signOutBtn.disabled = true;
+      signOutBtn.textContent = 'Signing out…';
+      showError(null);
+      try {
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+          showError(error.message || 'Unable to sign out.');
+        } else {
+          showOnly(formPanel);
+        }
+      } catch (err) {
+        showError(err instanceof Error ? err.message : 'Unable to sign out.');
+      } finally {
+        signOutBtn.disabled = false;
+        signOutBtn.textContent = 'Sign out';
+      }
+    });
+
+    if (!supabase) {
+      showOnly(formPanel);
+    } else {
+      supabase.auth.getSession().then(({ data }) => {
+        void syncSession(data.session);
+      });
+
+      supabase.auth.onAuthStateChange((_event, session) => {
+        window.setTimeout(() => {
+          void syncSession(session);
+        }, 0);
+      });
+    }
+  </script>
+</BaseLayout>

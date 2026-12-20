@@ -53,6 +53,7 @@ const footerNavigation = [
   { href: '/club/room', label: 'Members’ Room' },
   { href: '/club/room/chat', label: 'The Chat' },
   { href: '/contact', label: 'Contact' },
+  { href: '/admin/login', label: 'Admin' },
 ];
 
 const externalLinks = [
@@ -84,7 +85,9 @@ const isCurrent = (href: string) => {
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#F4EFE6" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
+    <meta name="theme-color" content="#1E2A22" />
     <link rel="canonical" href={canonicalURL.toString()} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
