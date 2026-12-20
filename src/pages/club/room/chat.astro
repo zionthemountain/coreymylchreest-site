@@ -4,7 +4,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="The Chat — Corey Mylchreest Club"
-  description="Members-only inbox and club room conversation."
+  description="Members-only inbox and direct conversation."
   noindex
 >
   <div class="club-page">
@@ -36,7 +36,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         </div>
       </div>
 
-      <!-- Signed-in unapproved (pending / rejected) gate -->
+      <!-- Signed-in unapproved (pending / inactive) gate -->
       <div class="auth-panel auth-narrow" id="chat-unapproved" hidden>
         <p class="eyebrow">Membership status</p>
         <h2 class="section-heading" id="chat-unapproved-title" style="margin-top: 0.65rem;">
@@ -54,22 +54,6 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <div id="chat-shell" class="inbox-shell--member is-mobile-list" hidden>
         <!-- Admin left sidebar (hidden in member view) -->
         <aside class="inbox-sidebar" id="admin-sidebar" aria-label="Conversations" hidden>
-          <!-- Group Room tab above DM list -->
-          <button type="button" class="inbox-room-tab" id="room-tab-btn">
-            <span
-              class="initials-avatar"
-              style="background-color: #1E2A22; color: #F4EFE6;"
-              aria-hidden="true"
-            >
-              RM
-            </span>
-            <span>
-              <span class="inbox-room-tab-title">Members’ Room</span>
-              <span class="inbox-room-tab-sub" id="room-tab-sub">Group conversation</span>
-            </span>
-            <span class="unread-badge" id="room-tab-unread" hidden>0</span>
-          </button>
-
           <div class="inbox-list-head">
             <p class="eyebrow">Direct Messages</p>
             <span class="admin-count" id="dm-count-label">0</span>
@@ -84,7 +68,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         <div class="inbox-thread" id="thread-pane">
           <!-- Admin empty prompt before selecting a thread -->
           <div class="state-empty" id="thread-placeholder" style="min-height: 28rem;" hidden>
-            Select a member thread on the left or open the group Members’ Room conversation.
+            Select a member thread on the left to read and reply.
           </div>
 
           <!-- Active thread view -->
@@ -135,20 +119,24 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   <script>
     import type { RealtimeChannel, Session } from '@supabase/supabase-js';
     import {
+      ADMIN_AVATAR_COLOUR,
       countUnreadForConversation,
       formatMessageTime,
       formatRelativeTime,
       formatSnippet,
       getInitials,
+      getMemberAvatarColour,
       markConversationRead,
-      resolveAvatarColour,
     } from '../../../lib/chat';
     import {
-      formatMemberNo,
+      checkIsAdmin,
+      formatCardNo,
       supabase,
       type ConversationRow,
+      type ConversationWithMemberRow,
+      type MemberRow,
       type MessageRow,
-      type ProfileRow,
+      type MessageSender,
     } from '../../../lib/supabase';
 
     interface UiMessage extends MessageRow {
@@ -157,7 +145,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
     interface DmThreadSummary {
       conv: ConversationRow;
-      member: ProfileRow | null;
+      member: MemberRow | null;
       lastMessage: MessageRow | null;
       unreadCount: number;
       sortMs: number;
@@ -172,9 +160,6 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
     const shellEl = document.getElementById('chat-shell');
     const sidebarEl = document.getElementById('admin-sidebar');
-    const roomTabBtn = document.getElementById('room-tab-btn') as HTMLButtonElement | null;
-    const roomTabSub = document.getElementById('room-tab-sub');
-    const roomTabUnread = document.getElementById('room-tab-unread');
     const dmCountLabel = document.getElementById('dm-count-label');
     const dmListLoading = document.getElementById('dm-list-loading');
     const dmListEmpty = document.getElementById('dm-list-empty');
@@ -193,21 +178,17 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     const composerInput = document.getElementById('composer-input') as HTMLTextAreaElement | null;
     const composerSend = document.getElementById('composer-send') as HTMLButtonElement | null;
 
-    let me: ProfileRow | null = null;
+    let currentUserId: string | null = null;
     let isAdmin = false;
-    let profilesById = new Map<string, ProfileRow>();
 
     // Active open thread state
-    let activeMode: 'none' | 'dm' | 'room' = 'none';
     let activeConv: ConversationRow | null = null;
-    let activeMember: ProfileRow | null = null;
+    let activeMember: MemberRow | null = null;
     let activeMessages: UiMessage[] = [];
     let openMenuMsgId: string | null = null;
 
     // Admin sidebar state
     let dmSummaries: DmThreadSummary[] = [];
-    let roomConv: ConversationRow | null = null;
-    let roomMessagesCache: MessageRow[] = [];
     let dmMessagesByConv = new Map<string, MessageRow[]>();
 
     // Realtime channels
@@ -233,6 +214,13 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     }
 
+    function extractJoinedMember(
+      joined: MemberRow | MemberRow[] | null | undefined
+    ): MemberRow | null {
+      if (!joined) return null;
+      return Array.isArray(joined) ? (joined[0] ?? null) : joined;
+    }
+
     async function cleanupChannels() {
       if (!supabase) return;
       if (threadChannel) {
@@ -245,39 +233,28 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     }
 
-    function isAuthorAdmin(authorId: string): boolean {
-      const p = profilesById.get(authorId);
-      if (p) return p.role === 'admin';
-      // In a member's DM thread, any message not authored by the member is from an admin
-      if (!isAdmin && me && authorId !== me.id && (!activeConv || activeConv.kind === 'dm')) {
-        return true;
-      }
-      return false;
-    }
-
-    function getAuthorPresentation(authorId: string): {
+    function getAuthorPresentation(
+      sender: MessageSender,
+      member: MemberRow | null
+    ): {
       name: string;
       official: boolean;
       initials: string;
       bg: string;
       fg: string;
     } {
-      const adminAuthor = isAuthorAdmin(authorId);
-      const p = profilesById.get(authorId);
-
-      if (adminAuthor) {
-        const { bg, fg } = resolveAvatarColour(p?.colour || '#B08A4F', 'Corey');
+      if (sender === 'admin') {
         return {
           name: 'Corey',
           official: true,
           initials: 'CM',
-          bg,
-          fg,
+          bg: ADMIN_AVATAR_COLOUR.bg,
+          fg: ADMIN_AVATAR_COLOUR.fg,
         };
       }
 
-      const displayName = p?.display_name?.trim() || p?.email || 'Member';
-      const { bg, fg } = resolveAvatarColour(p?.colour, p?.id || authorId);
+      const displayName = member?.display_name?.trim() || member?.email || 'Member';
+      const { bg, fg } = getMemberAvatarColour(member?.id || activeConv?.member_id);
       return {
         name: displayName,
         official: false,
@@ -285,19 +262,6 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         bg,
         fg,
       };
-    }
-
-    async function ensureProfilesLoaded(ids: string[]) {
-      if (!supabase) return;
-      const missing = Array.from(new Set(ids.filter((id) => id && !profilesById.has(id))));
-      if (missing.length === 0) return;
-
-      const { data } = await supabase.from('profiles').select('*').in('id', missing);
-      if (data) {
-        for (const row of data) {
-          profilesById.set(row.id, row);
-        }
-      }
     }
 
     async function togglePinMessage(msg: UiMessage) {
@@ -330,7 +294,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
 
       const nodes = pinned.map((m) => {
-        const author = getAuthorPresentation(m.author_id);
+        const author = getAuthorPresentation(m.sender, activeMember);
         const item = document.createElement('div');
         item.className = 'pinned-item';
 
@@ -366,7 +330,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         const body = document.createElement('p');
         body.className = 'pinned-item-body';
         body.textContent =
-          m.body?.trim() || (m.image_url ? '[Image]' : m.voice_url ? '[Voice note]' : '');
+          m.body?.trim() || (m.image_url ? '[Image]' : m.audio_url ? '[Voice note]' : '');
 
         main.append(head, body);
         item.append(main);
@@ -396,16 +360,13 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (activeMessages.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'state-empty';
-        empty.textContent =
-          activeMode === 'room'
-            ? 'No messages in the Members’ Room yet. Send the first update below.'
-            : 'No messages yet — write a message below to begin.';
+        empty.textContent = 'No messages yet — write a message below to begin.';
         streamEl.replaceChildren(empty);
         return;
       }
 
       const nodes = activeMessages.map((m) => {
-        const author = getAuthorPresentation(m.author_id);
+        const author = getAuthorPresentation(m.sender, activeMember);
 
         const row = document.createElement('article');
         row.className = m._optimistic ? 'msg-item is-optimistic' : 'msg-item';
@@ -467,11 +428,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           content.append(img);
         }
 
-        if (m.voice_url) {
+        if (m.audio_url) {
           const audio = document.createElement('audio');
           audio.className = 'msg-media-audio';
           audio.controls = true;
-          audio.src = m.voice_url;
+          audio.src = m.audio_url;
           content.append(audio);
         }
 
@@ -528,25 +489,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     function renderAdminSidebar() {
-      if (!isAdmin || !me) return;
-
-      // Room tab state & unread badge
-      if (roomTabBtn) {
-        roomTabBtn.classList.toggle('is-active', activeMode === 'room');
-      }
-      if (roomTabSub) {
-        const latestRoom = roomMessagesCache[0] ?? null;
-        roomTabSub.textContent = latestRoom
-          ? formatSnippet(latestRoom, isAuthorAdmin(latestRoom.author_id))
-          : 'Group conversation';
-      }
-      if (roomTabUnread) {
-        const unread = roomConv
-          ? countUnreadForConversation(roomConv, roomMessagesCache, me.id, true)
-          : 0;
-        roomTabUnread.textContent = String(unread);
-        roomTabUnread.hidden = unread <= 0;
-      }
+      if (!isAdmin || !currentUserId) return;
 
       // Sort DM summaries by latest message descending
       dmSummaries.sort((a, b) => b.sortMs - a.sortMs);
@@ -571,21 +514,14 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         const li = document.createElement('li');
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className =
-          activeMode === 'dm' && activeConv?.id === item.conv.id
-            ? 'thread-row is-active'
-            : 'thread-row';
+        btn.className = activeConv?.id === item.conv.id ? 'thread-row is-active' : 'thread-row';
 
         const displayName =
           item.member?.display_name?.trim() ||
           item.member?.email ||
-          item.conv.title ||
-          (item.member ? formatMemberNo(item.member.member_no) : 'Member');
+          (item.member ? formatCardNo(item.member.card_no) : 'Member');
 
-        const { bg, fg } = resolveAvatarColour(
-          item.member?.colour,
-          item.member?.id || item.conv.member_id || item.conv.id
-        );
+        const { bg, fg } = getMemberAvatarColour(item.member?.id || item.conv.member_id);
 
         const avatar = document.createElement('span');
         avatar.className = 'initials-avatar';
@@ -617,8 +553,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
         const snippetSpan = document.createElement('span');
         snippetSpan.className = 'thread-row-snippet';
-        const fromAdmin = item.lastMessage ? isAuthorAdmin(item.lastMessage.author_id) : false;
-        snippetSpan.textContent = formatSnippet(item.lastMessage, fromAdmin);
+        snippetSpan.textContent = formatSnippet(item.lastMessage);
 
         bottom.append(snippetSpan);
 
@@ -633,7 +568,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         btn.append(avatar, body);
 
         btn.addEventListener('click', () => {
-          void openAdminThread('dm', item.conv, item.member);
+          void openAdminThread(item.conv, item.member);
         });
 
         li.append(btn);
@@ -664,36 +599,35 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
             const incoming = payload.new as MessageRow;
             if (!activeConv || activeConv.id !== incoming.conversation_id) return;
 
-            void (async () => {
-              await ensureProfilesLoaded([incoming.author_id]);
-
-              // Reconcile if already added by .insert() return or matching optimistic row
-              const existingIdx = activeMessages.findIndex((m) => m.id === incoming.id);
-              if (existingIdx !== -1) {
-                activeMessages[existingIdx] = incoming;
+            // Reconcile if already added by .insert() return or matching optimistic row
+            const existingIdx = activeMessages.findIndex((m) => m.id === incoming.id);
+            if (existingIdx !== -1) {
+              activeMessages[existingIdx] = incoming;
+            } else {
+              const optIdx = activeMessages.findIndex(
+                (m) =>
+                  m._optimistic === 'sending' &&
+                  m.sender === incoming.sender &&
+                  (m.body ?? '') === (incoming.body ?? '')
+              );
+              if (optIdx !== -1) {
+                activeMessages[optIdx] = incoming;
               } else {
-                const optIdx = activeMessages.findIndex(
-                  (m) =>
-                    m._optimistic === 'sending' &&
-                    m.author_id === incoming.author_id &&
-                    (m.body ?? '') === (incoming.body ?? '')
-                );
-                if (optIdx !== -1) {
-                  activeMessages[optIdx] = incoming;
-                } else {
-                  activeMessages.push(incoming);
-                }
+                activeMessages.push(incoming);
               }
+            }
 
-              renderThreadMessages(true);
+            renderThreadMessages(true);
 
-              if (me && incoming.author_id !== me.id && document.visibilityState === 'visible') {
-                await markConversationRead(activeConv, me.id, isAdmin);
-                if (isAdmin) {
-                  syncAdminSummaryAfterRead(activeConv.id);
-                }
+            const fromOther = isAdmin
+              ? incoming.sender === 'member'
+              : incoming.sender === 'admin';
+            if (currentUserId && fromOther && document.visibilityState === 'visible') {
+              markConversationRead(activeConv.id, currentUserId);
+              if (isAdmin) {
+                syncAdminSummaryAfterRead(activeConv.id);
               }
-            })();
+            }
           }
         )
         .on(
@@ -717,11 +651,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     function syncAdminSummaryAfterRead(convId: string) {
-      if (!isAdmin || !me) return;
+      if (!isAdmin || !currentUserId) return;
       const summary = dmSummaries.find((s) => s.conv.id === convId);
       if (summary) {
         const msgs = dmMessagesByConv.get(convId) ?? [];
-        summary.unreadCount = countUnreadForConversation(summary.conv, msgs, me.id, true);
+        summary.unreadCount = countUnreadForConversation(convId, msgs, currentUserId, true);
       }
       renderAdminSidebar();
     }
@@ -729,33 +663,16 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     function updateThreadHeaderUI() {
       if (!headerTitle || !headerSub || !headerAvatar) return;
 
-      if (activeMode === 'room') {
-        headerAvatar.hidden = false;
-        headerAvatar.style.backgroundColor = '#1E2A22';
-        headerAvatar.style.color = '#F4EFE6';
-        headerAvatar.textContent = 'RM';
-        headerTitle.textContent = roomConv?.title?.trim() || 'Members’ Room';
-        headerSub.textContent = 'Group conversation · All approved members';
-        return;
-      }
-
       if (isAdmin) {
-        const name =
-          activeMember?.display_name?.trim() ||
-          activeMember?.email ||
-          activeConv?.title ||
-          'Member';
-        const { bg, fg } = resolveAvatarColour(
-          activeMember?.colour,
-          activeMember?.id || activeConv?.member_id || 'member'
-        );
+        const name = activeMember?.display_name?.trim() || activeMember?.email || 'Member';
+        const { bg, fg } = getMemberAvatarColour(activeMember?.id || activeConv?.member_id);
         headerAvatar.hidden = false;
         headerAvatar.style.backgroundColor = bg;
         headerAvatar.style.color = fg;
         headerAvatar.textContent = getInitials(name);
         headerTitle.textContent = name;
         const details = [
-          activeMember ? formatMemberNo(activeMember.member_no) : null,
+          activeMember ? formatCardNo(activeMember.card_no) : null,
           activeMember?.email || null,
         ].filter(Boolean);
         headerSub.textContent = details.join(' · ') || 'Direct message thread';
@@ -764,15 +681,15 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       // Member view
       headerAvatar.hidden = false;
-      headerAvatar.style.backgroundColor = '#B08A4F';
-      headerAvatar.style.color = '#14110E';
+      headerAvatar.style.backgroundColor = ADMIN_AVATAR_COLOUR.bg;
+      headerAvatar.style.color = ADMIN_AVATAR_COLOUR.fg;
       headerAvatar.textContent = 'CM';
       headerTitle.textContent = 'Corey';
       headerSub.textContent = 'Direct inbox · Official replies appear here';
     }
 
     async function loadMessagesForActiveConversation(conv: ConversationRow) {
-      if (!supabase || !me) return;
+      if (!supabase || !currentUserId) return;
 
       const { data: msgs, error } = await supabase
         .from('messages')
@@ -788,35 +705,25 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
 
       const rows = msgs ?? [];
-      await ensureProfilesLoaded(rows.map((r) => r.author_id));
       activeMessages = rows.map((r) => ({ ...r }));
       renderThreadMessages(true);
 
-      await markConversationRead(conv, me.id, isAdmin);
+      markConversationRead(conv.id, currentUserId);
       if (isAdmin) {
-        if (conv.kind === 'room') {
-          roomMessagesCache = [...rows].reverse();
-        } else {
-          dmMessagesByConv.set(conv.id, [...rows].reverse());
-          const summary = dmSummaries.find((s) => s.conv.id === conv.id);
-          if (summary) {
-            summary.lastMessage = rows.length > 0 ? rows[rows.length - 1] : null;
-            summary.unreadCount = 0;
-          }
+        dmMessagesByConv.set(conv.id, [...rows].reverse());
+        const summary = dmSummaries.find((s) => s.conv.id === conv.id);
+        if (summary) {
+          summary.lastMessage = rows.length > 0 ? rows[rows.length - 1] : null;
+          summary.unreadCount = 0;
         }
         renderAdminSidebar();
       }
     }
 
-    async function openAdminThread(
-      mode: 'dm' | 'room',
-      conv: ConversationRow | null,
-      member: ProfileRow | null
-    ) {
-      if (!me) return;
+    async function openAdminThread(conv: ConversationRow, member: MemberRow | null) {
+      if (!currentUserId) return;
       setAlert(null);
       openMenuMsgId = null;
-      activeMode = mode;
       activeConv = conv;
       activeMember = member;
       activeMessages = [];
@@ -828,23 +735,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       updateThreadHeaderUI();
       renderAdminSidebar();
 
-      if (!conv) {
-        // Group Room tab clicked before any 'room' conversation row exists in DB
-        if (threadChannel && supabase) {
-          await supabase.removeChannel(threadChannel);
-          threadChannel = null;
-        }
-        renderThreadMessages(false);
-        composerInput?.focus();
-        return;
-      }
-
       subscribeToOpenConversation(conv.id);
       await loadMessagesForActiveConversation(conv);
       composerInput?.focus();
     }
 
-    async function initMemberInbox(profile: ProfileRow) {
+    async function initMemberInbox(member: MemberRow) {
       if (!supabase) return;
 
       shellEl?.classList.remove('inbox-shell--admin');
@@ -853,23 +749,20 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (threadPlaceholder) threadPlaceholder.hidden = true;
       if (threadActive) threadActive.hidden = false;
 
-      activeMode = 'dm';
-      activeMember = profile;
+      activeMember = member;
       updateThreadHeaderUI();
 
-      const { data: convs, error } = await supabase
+      const { data: conv, error } = await supabase
         .from('conversations')
-        .select('*')
-        .eq('kind', 'dm')
-        .eq('member_id', profile.id)
-        .order('created_at', { ascending: true })
-        .limit(1);
+        .select('id, member_id, created_at')
+        .eq('member_id', member.id)
+        .maybeSingle();
 
       if (error) {
         setAlert(error.message || 'Unable to load your conversation.');
       }
 
-      activeConv = convs && convs.length > 0 ? convs[0] : null;
+      activeConv = conv ?? null;
 
       if (!activeConv) {
         // No thread yet: show empty prompt + active composer immediately
@@ -883,15 +776,17 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     async function loadAdminSidebarData() {
-      if (!supabase || !me) return;
+      if (!supabase || !currentUserId) return;
       if (dmListLoading) dmListLoading.hidden = false;
       if (dmListEmpty) dmListEmpty.hidden = true;
       if (dmListEl) dmListEl.hidden = true;
 
       const { data: convs, error: convErr } = await supabase
         .from('conversations')
-        .select('*')
-        .in('kind', ['dm', 'room']);
+        .select(
+          'id, member_id, created_at, members ( id, email, display_name, status, joined_at, card_no )'
+        )
+        .order('created_at', { ascending: false });
 
       if (dmListLoading) dmListLoading.hidden = true;
 
@@ -900,18 +795,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         return;
       }
 
-      const allConvs = convs ?? [];
-      roomConv = allConvs.find((c) => c.kind === 'room') ?? null;
-      const dmConvs = allConvs.filter((c) => c.kind === 'dm');
-
-      const memberIds = dmConvs
-        .map((c) => c.member_id)
-        .filter((id): id is string => Boolean(id));
-      await ensureProfilesLoaded(memberIds);
-
+      const allConvs = (convs ?? []) as ConversationWithMemberRow[];
       const convIds = allConvs.map((c) => c.id);
       dmMessagesByConv = new Map();
-      roomMessagesCache = [];
 
       if (convIds.length > 0) {
         const { data: allMsgs } = await supabase
@@ -921,24 +807,24 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           .order('created_at', { ascending: false });
 
         if (allMsgs) {
-          await ensureProfilesLoaded(allMsgs.map((m) => m.author_id));
           for (const m of allMsgs) {
-            if (roomConv && m.conversation_id === roomConv.id) {
-              roomMessagesCache.push(m);
-            } else {
-              const list = dmMessagesByConv.get(m.conversation_id) ?? [];
-              list.push(m);
-              dmMessagesByConv.set(m.conversation_id, list);
-            }
+            const list = dmMessagesByConv.get(m.conversation_id) ?? [];
+            list.push(m);
+            dmMessagesByConv.set(m.conversation_id, list);
           }
         }
       }
 
-      dmSummaries = dmConvs.map((conv) => {
+      dmSummaries = allConvs.map((row) => {
+        const conv: ConversationRow = {
+          id: row.id,
+          member_id: row.member_id,
+          created_at: row.created_at,
+        };
+        const member = extractJoinedMember(row.members);
         const msgsDesc = dmMessagesByConv.get(conv.id) ?? [];
         const lastMessage = msgsDesc[0] ?? null;
-        const member = conv.member_id ? (profilesById.get(conv.member_id) ?? null) : null;
-        const unreadCount = countUnreadForConversation(conv, msgsDesc, me!.id, true);
+        const unreadCount = countUnreadForConversation(conv.id, msgsDesc, currentUserId!, true);
         const sortIso = lastMessage?.created_at || conv.created_at;
         const parsedMs = Date.parse(sortIso);
         return {
@@ -954,13 +840,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     async function initAdminInbox() {
-      if (!supabase || !me) return;
+      if (!supabase || !currentUserId) return;
 
       shellEl?.classList.remove('inbox-shell--member');
       shellEl?.classList.add('inbox-shell--admin', 'is-mobile-list');
       if (sidebarEl) sidebarEl.hidden = false;
 
-      activeMode = 'none';
       activeConv = null;
       activeMember = null;
       activeMessages = [];
@@ -986,48 +871,36 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           (payload) => {
             const incoming = payload.new as MessageRow;
             void (async () => {
-              if (!supabase || !me) return;
-              await ensureProfilesLoaded([incoming.author_id]);
-
-              if (roomConv && incoming.conversation_id === roomConv.id) {
-                if (!roomMessagesCache.some((m) => m.id === incoming.id)) {
-                  roomMessagesCache.unshift(incoming);
-                }
-                renderAdminSidebar();
-                return;
-              }
+              if (!supabase || !currentUserId) return;
 
               let summary = dmSummaries.find((s) => s.conv.id === incoming.conversation_id);
               if (!summary) {
-                // Newly created DM conversation from a member's first send!
-                const { data: newConv } = await supabase
+                // Newly created conversation from a member's first send
+                const { data: newConvRow } = await supabase
                   .from('conversations')
-                  .select('*')
+                  .select(
+                    'id, member_id, created_at, members ( id, email, display_name, status, joined_at, card_no )'
+                  )
                   .eq('id', incoming.conversation_id)
                   .maybeSingle();
 
-                if (!newConv) return;
-                if (newConv.kind === 'room') {
-                  roomConv = newConv;
-                  roomMessagesCache = [incoming];
-                  renderAdminSidebar();
-                  return;
-                }
-                if (newConv.member_id) {
-                  await ensureProfilesLoaded([newConv.member_id]);
-                }
-                const member = newConv.member_id
-                  ? (profilesById.get(newConv.member_id) ?? null)
-                  : null;
-                dmMessagesByConv.set(newConv.id, [incoming]);
+                if (!newConvRow) return;
+                const typed = newConvRow as ConversationWithMemberRow;
+                const conv: ConversationRow = {
+                  id: typed.id,
+                  member_id: typed.member_id,
+                  created_at: typed.created_at,
+                };
+                const member = extractJoinedMember(typed.members);
+                dmMessagesByConv.set(conv.id, [incoming]);
                 summary = {
-                  conv: newConv,
+                  conv,
                   member,
                   lastMessage: incoming,
                   unreadCount:
-                    activeConv?.id === newConv.id
+                    activeConv?.id === conv.id
                       ? 0
-                      : countUnreadForConversation(newConv, [incoming], me.id, true),
+                      : countUnreadForConversation(conv.id, [incoming], currentUserId, true),
                   sortMs: Date.parse(incoming.created_at) || Date.now(),
                 };
                 dmSummaries.push(summary);
@@ -1045,18 +918,13 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
               summary.unreadCount =
                 activeConv?.id === summary.conv.id
                   ? 0
-                  : countUnreadForConversation(summary.conv, list, me.id, true);
+                  : countUnreadForConversation(summary.conv.id, list, currentUserId, true);
               renderAdminSidebar();
             })();
           }
         )
         .subscribe();
     }
-
-    // Group Room tab click (Admin)
-    roomTabBtn?.addEventListener('click', () => {
-      void openAdminThread('room', roomConv, null);
-    });
 
     // Mobile back button to thread list (Admin)
     threadBackBtn?.addEventListener('click', () => {
@@ -1088,7 +956,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     // Optimistic send + first-send conversation creation + reconciliation
     composerForm?.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (!supabase || !me || !composerInput) return;
+      if (!supabase || !currentUserId || !composerInput) return;
 
       const body = composerInput.value.trim();
       if (!body) return;
@@ -1097,25 +965,15 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       composerInput.value = '';
       composerInput.focus();
 
-      // 1. Create conversation on first send if needed (member's first DM or initial group Room)
+      // 1. Create the member's single conversation on first send if needed
       if (!activeConv) {
+        if (isAdmin) return;
         if (composerSend) composerSend.disabled = true;
-        const insertPayload =
-          activeMode === 'room'
-            ? {
-                kind: 'room',
-                title: 'Members’ Room',
-              }
-            : {
-                kind: 'dm',
-                member_id: me.id,
-                title: me.display_name?.trim() || me.email || 'Direct Message',
-              };
 
         const { data: createdConv, error: convErr } = await supabase
           .from('conversations')
-          .insert(insertPayload)
-          .select('*')
+          .insert({ member_id: currentUserId })
+          .select('id, member_id, created_at')
           .single();
 
         if (composerSend) composerSend.disabled = false;
@@ -1127,21 +985,19 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         }
 
         activeConv = createdConv;
-        if (activeMode === 'room') {
-          roomConv = createdConv;
-        }
         subscribeToOpenConversation(createdConv.id);
       }
 
       const targetConv = activeConv;
+      const sender: MessageSender = isAdmin ? 'admin' : 'member';
       const tempId = `optimistic-${crypto.randomUUID()}`;
       const optimisticMsg: UiMessage = {
         id: tempId,
         conversation_id: targetConv.id,
-        author_id: me.id,
+        sender,
         body,
         image_url: null,
-        voice_url: null,
+        audio_url: null,
         pinned: false,
         created_at: new Date().toISOString(),
         _optimistic: 'sending',
@@ -1154,7 +1010,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         .from('messages')
         .insert({
           conversation_id: targetConv.id,
-          author_id: me.id,
+          sender,
           body,
         })
         .select('*')
@@ -1181,25 +1037,19 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
 
       renderThreadMessages(true);
-      await markConversationRead(targetConv, me.id, isAdmin);
+      markConversationRead(targetConv.id, currentUserId);
 
       if (isAdmin) {
-        if (targetConv.kind === 'room') {
-          if (!roomMessagesCache.some((m) => m.id === inserted.id)) {
-            roomMessagesCache.unshift(inserted);
-          }
-        } else {
-          const list = dmMessagesByConv.get(targetConv.id) ?? [];
-          if (!list.some((m) => m.id === inserted.id)) {
-            list.unshift(inserted);
-            dmMessagesByConv.set(targetConv.id, list);
-          }
-          const summary = dmSummaries.find((s) => s.conv.id === targetConv.id);
-          if (summary) {
-            summary.lastMessage = inserted;
-            summary.sortMs = Date.parse(inserted.created_at) || Date.now();
-            summary.unreadCount = 0;
-          }
+        const list = dmMessagesByConv.get(targetConv.id) ?? [];
+        if (!list.some((m) => m.id === inserted.id)) {
+          list.unshift(inserted);
+          dmMessagesByConv.set(targetConv.id, list);
+        }
+        const summary = dmSummaries.find((s) => s.conv.id === targetConv.id);
+        if (summary) {
+          summary.lastMessage = inserted;
+          summary.sortMs = Date.parse(inserted.created_at) || Date.now();
+          summary.unreadCount = 0;
         }
         renderAdminSidebar();
       }
@@ -1211,56 +1061,63 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       setAlert(null);
 
       if (!supabase || !session) {
-        me = null;
+        currentUserId = null;
         isAdmin = false;
         showTopPanel(guestEl);
         return;
       }
 
       showTopPanel(loadingEl);
+      currentUserId = session.user.id;
 
-      const { data: profile, error } = await supabase
-        .from('profiles')
+      const adminStatus = await checkIsAdmin(session.user.id);
+      if (gen !== sessionGen) return;
+
+      isAdmin = adminStatus;
+
+      if (isAdmin) {
+        showTopPanel(shellEl);
+        await initAdminInbox();
+        return;
+      }
+
+      const { data: member, error } = await supabase
+        .from('members')
         .select('*')
         .eq('id', session.user.id)
-        .maybeSingle();
+        .single();
 
       if (gen !== sessionGen) return;
 
-      if (error || !profile) {
-        setAlert(error?.message || 'Unable to load your profile.');
+      if (error || !member) {
+        if (error && error.code !== 'PGRST116') {
+          setAlert(error.message || 'Unable to load your membership record.');
+        }
+        if (unapprovedTitleEl) {
+          unapprovedTitleEl.textContent = 'Membership not active';
+        }
+        if (unapprovedNoteEl) {
+          unapprovedNoteEl.textContent =
+            'Your membership request was not approved or access is no longer active.';
+        }
         showTopPanel(unapprovedEl);
         return;
       }
 
-      me = profile;
-      isAdmin = profile.role === 'admin';
-      profilesById.set(profile.id, profile);
-
-      if (!isAdmin && profile.status !== 'approved') {
+      if (member.status !== 'approved') {
         if (unapprovedTitleEl) {
-          unapprovedTitleEl.textContent =
-            profile.status === 'rejected'
-              ? 'Membership not active'
-              : 'Your membership is under review';
+          unapprovedTitleEl.textContent = 'Your membership is under review';
         }
         if (unapprovedNoteEl) {
           unapprovedNoteEl.textContent =
-            profile.status === 'rejected'
-              ? 'Your membership request was not approved or access is no longer active.'
-              : 'Your inbox unlocks automatically as soon as your membership card is approved.';
+            'Your inbox unlocks automatically as soon as your membership card is approved.';
         }
         showTopPanel(unapprovedEl);
         return;
       }
 
       showTopPanel(shellEl);
-
-      if (isAdmin) {
-        await initAdminInbox();
-      } else {
-        await initMemberInbox(profile);
-      }
+      await initMemberInbox(member);
     }
 
     if (!supabase) {

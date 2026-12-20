@@ -6,7 +6,9 @@ import '@fontsource/cormorant-garamond/latin-400-italic.css';
 import '@fontsource/manrope/latin-400.css';
 import '@fontsource/manrope/latin-500.css';
 import '../styles/global.css';
-import { getImage } from 'astro:assets';
+import { getImage, Picture } from 'astro:assets';
+import footerPhoto1 from '../assets/gallery-06.jpg';
+import footerPhoto2 from '../assets/gallery-10.jpg';
 import roomPhoto from '../assets/gallery-13.jpg';
 import ogPhoto from '../assets/hero-portrait.jpg';
 
@@ -61,6 +63,12 @@ const externalLinks = [
   { href: 'https://www.imdb.com/name/nm12107527/', label: 'IMDb' },
 ];
 
+const footerPhotos = [
+  { src: footerPhoto1, objectPosition: '50% 20%' },
+  { src: footerPhoto2, objectPosition: '50% 18%' },
+  { src: roomPhoto, objectPosition: '50% 35%' },
+];
+
 const roomBg = await getImage({ src: roomPhoto, width: 1000, format: 'webp', quality: 60 });
 const ogImage = await getImage({
   src: ogPhoto,
@@ -109,7 +117,7 @@ const isCurrent = (href: string) => {
     </script>
     <slot name="head" />
   </head>
-  <body>
+  <body id="top">
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
     <a class="skip-link" href="#main-content">Skip to content</a>
 
@@ -189,7 +197,25 @@ const isCurrent = (href: string) => {
     </main>
 
     <footer class="site-footer" aria-labelledby="footer-title">
-      <div class="container">
+      <div class="footer-photo-strip" aria-hidden="true">
+        {
+          footerPhotos.map((photo) => (
+            <div class="footer-photo-cell">
+              <Picture
+                src={photo.src}
+                formats={['avif', 'webp']}
+                widths={[480, 760]}
+                sizes="(max-width: 767px) 50vw, 33.33vw"
+                alt=""
+                loading="lazy"
+                style={`object-position: ${photo.objectPosition};`}
+              />
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="container footer-body">
         <div class="footer-main">
           <div class="footer-brand">
             <h2 class="footer-title" id="footer-title">Corey Mylchreest Archive</h2>
@@ -197,6 +223,7 @@ const isCurrent = (href: string) => {
               An independent archive. Not affiliated with Corey Mylchreest or his representatives.
             </p>
             <p class="footer-year">© 2022–2026 Corey Mylchreest Archive</p>
+            <a class="footer-back-to-top" href="#top">Back to top &uarr;</a>
           </div>
 
           <nav class="footer-col" aria-label="Footer navigation">
@@ -246,7 +273,7 @@ const isCurrent = (href: string) => {
     <script>
       import type { RealtimeChannel, Session } from '@supabase/supabase-js';
       import { fetchTotalUnreadCount } from '../lib/chat';
-      import { supabase } from '../lib/supabase';
+      import { checkIsAdmin, supabase } from '../lib/supabase';
 
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const sections = Array.from(
@@ -495,16 +522,21 @@ const isCurrent = (href: string) => {
           return;
         }
 
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role, status')
-          .eq('id', session.user.id)
-          .maybeSingle();
+        const isAdmin = await checkIsAdmin(session.user.id);
 
         if (gen !== navSyncGen) return;
 
-        const isAdmin = profile?.role === 'admin';
-        const canChat = isAdmin || profile?.status === 'approved';
+        let canChat = isAdmin;
+        if (!isAdmin) {
+          const { data: member } = await supabase
+            .from('members')
+            .select('*')
+            .eq('id', session.user.id)
+            .single();
+
+          if (gen !== navSyncGen) return;
+          canChat = member?.status === 'approved';
+        }
 
         setAdminNavRendered(isAdmin);
         setChatNavRendered(canChat);

@@ -54,14 +54,14 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         <h2 class="section-heading" style="margin-top: 0.65rem;">
           Your membership is under review
         </h2>
-        <p class="holding-number" id="room-pending-number">CM-000000</p>
+        <p class="holding-number" id="room-pending-number">CM 000000</p>
         <p class="club-note" style="margin-top: 1rem;">
           Your numbered card has been reserved. Once an administrator approves your profile, this
           room and The Chat will unlock automatically.
         </p>
       </div>
 
-      <!-- Rejected status panel -->
+      <!-- Inactive / removed membership panel -->
       <div class="auth-panel auth-panel--muted auth-narrow" id="room-rejected" hidden>
         <p class="eyebrow">Status</p>
         <h2 class="section-heading" style="margin-top: 0.65rem;">Membership Not Active</h2>
@@ -91,7 +91,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
             <div class="member-card-mid">
               <span class="member-card-sublabel">MEMBERSHIP NUMBER</span>
-              <span class="member-card-number" id="room-card-number">CM-000000</span>
+              <span class="member-card-number" id="room-card-number">CM 000000</span>
             </div>
 
             <div class="member-card-bottom">
@@ -122,7 +122,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
   <script>
     import type { Session } from '@supabase/supabase-js';
-    import { formatJoinDate, formatMemberNo, supabase } from '../../../lib/supabase';
+    import { checkIsAdmin, formatCardNo, formatJoinDate, supabase } from '../../../lib/supabase';
 
     const alertBox = document.getElementById('room-alert');
     const toolbar = document.getElementById('room-toolbar');
@@ -191,78 +191,79 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       showOnly(loadingEl);
 
-      let { data: profile, error } = await supabase
-        .from('profiles')
-        .select('id, email, display_name, colour, member_no, role, status, created_at')
-        .eq('id', session.user.id)
-        .maybeSingle();
+      const [isAdmin, firstMemberRes] = await Promise.all([
+        checkIsAdmin(session.user.id),
+        supabase.from('members').select('*').eq('id', session.user.id).single(),
+      ]);
 
-      // Brief retry if the auth.users signup trigger is still committing the new profile row
-      if (!profile && !error) {
+      let member = firstMemberRes.data;
+      let error = firstMemberRes.error;
+
+      // Brief retry if the auth.users signup trigger is still committing the new member row
+      if (!member && !isAdmin && error?.code === 'PGRST116') {
         await new Promise((r) => window.setTimeout(r, 450));
         if (gen !== syncGeneration) return;
-        const retry = await supabase
-          .from('profiles')
-          .select('id, email, display_name, colour, member_no, role, status, created_at')
-          .eq('id', session.user.id)
-          .maybeSingle();
-        profile = retry.data;
+        const retry = await supabase.from('members').select('*').eq('id', session.user.id).single();
+        member = retry.data;
         error = retry.error;
       }
 
       if (gen !== syncGeneration) return;
 
-      if (error) {
-        setAlert(error.message || 'Unable to load your membership profile.');
-        showOnly(pendingEl);
-        return;
+      if (adminShortcut) {
+        adminShortcut.hidden = !isAdmin;
       }
 
       const fallbackName =
         (typeof session.user.user_metadata?.display_name === 'string' &&
           session.user.user_metadata.display_name.trim()) ||
         session.user.email ||
-        'Member';
+        (isAdmin ? 'Admin' : 'Member');
 
-      if (!profile) {
-        if (pendingNoEl) pendingNoEl.textContent = formatMemberNo(null);
-        showOnly(pendingEl);
+      // Admin without a row in `members` still gets full room + chat access
+      if (!member && isAdmin) {
+        if (identityEl) {
+          identityEl.textContent = `Administrator · ${session.user.email || fallbackName}`;
+        }
+        if (cardNoEl) cardNoEl.textContent = 'ADMIN';
+        if (cardMetaEl) cardMetaEl.textContent = 'ADMINISTRATOR ACCESS';
+        if (welcomeEl) welcomeEl.textContent = 'Welcome Back';
+        showOnly(approvedEl);
         return;
       }
 
-      const displayName = profile.display_name?.trim() || fallbackName;
-      const formattedNo = formatMemberNo(profile.member_no);
+      if (!member) {
+        if (error && error.code !== 'PGRST116') {
+          setAlert(error.message || 'Unable to load your membership record.');
+        }
+        showOnly(rejectedEl);
+        return;
+      }
+
+      const displayName = member.display_name?.trim() || fallbackName;
+      const formattedNo = formatCardNo(member.card_no);
 
       if (identityEl) {
-        identityEl.textContent = `${displayName}${profile.email ? ` · ${profile.email}` : ''}`;
+        identityEl.textContent = `${displayName}${member.email ? ` · ${member.email}` : ''}`;
       }
 
-      if (adminShortcut) {
-        adminShortcut.hidden = profile.role !== 'admin';
-      }
-
-      if (profile.status === 'approved') {
+      if (isAdmin || member.status === 'approved') {
         if (cardNoEl) cardNoEl.textContent = formattedNo;
         if (cardMetaEl) {
-          const joined = formatJoinDate(profile.created_at);
+          const joined = formatJoinDate(member.joined_at);
           cardMetaEl.textContent =
             joined !== '—' ? `${displayName} · Joined ${joined}` : displayName;
         }
         if (welcomeEl) {
-          welcomeEl.textContent = profile.display_name?.trim()
-            ? `Welcome, ${profile.display_name.trim()}`
+          welcomeEl.textContent = member.display_name?.trim()
+            ? `Welcome, ${member.display_name.trim()}`
             : 'Welcome Back';
         }
         showOnly(approvedEl);
         return;
       }
 
-      if (profile.status === 'rejected' || profile.status === 'revoked') {
-        showOnly(rejectedEl);
-        return;
-      }
-
-      // Default / 'pending'
+      // 'pending'
       if (pendingNoEl) pendingNoEl.textContent = formattedNo;
       showOnly(pendingEl);
     }

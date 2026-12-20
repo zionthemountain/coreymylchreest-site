@@ -133,27 +133,10 @@ const featureSlides = [
         <span class="hero2-name-line">Mylchreest</span>
       </h1>
       <div class="hero2-rule" aria-hidden="true"></div>
-      <div class="hero2-sub-row">
-        <div class="hero__intro">
-          <p class="hero2-intro">
-            British actor across classical West End theatre, television drama and feature film.
-          </p>
-        </div>
-        <button
-          type="button"
-          class="hero-toggle"
-          id="hero-toggle"
-          aria-pressed="false"
-          aria-label="Pause photo rotation"
-        >
-          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="5" y="4" width="5" height="16"></rect>
-            <rect x="14" y="4" width="5" height="16"></rect>
-          </svg>
-          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 4l13 8-13 8z"></path>
-          </svg>
-        </button>
+      <div class="hero__intro">
+        <p class="hero2-intro">
+          British actor across classical West End theatre, television drama and feature film.
+        </p>
       </div>
     </div>
   </section>
@@ -285,21 +268,14 @@ const featureSlides = [
 </BaseLayout>
 
 <script>
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.getElementById('hero-carousel');
-  const toggle = document.getElementById('hero-toggle');
-  if (root && toggle) {
+  if (root && !reducedMotion.matches) {
     const slides = Array.from(root.querySelectorAll<HTMLElement>('.hero-slide'));
     let current = 0;
-    let paused = reduced;
-
-    const render = () => {
-      toggle.setAttribute('aria-pressed', String(paused));
-      toggle.setAttribute('aria-label', paused ? 'Play photo rotation' : 'Pause photo rotation');
-      root.classList.toggle('is-paused', paused);
-    };
 
     const advance = () => {
+      if (reducedMotion.matches) return;
       slides[current].classList.remove('is-active');
       slides[current].setAttribute('aria-hidden', 'true');
       current = (current + 1) % slides.length;
@@ -309,14 +285,8 @@ const featureSlides = [
       next.setAttribute('aria-hidden', 'false');
     };
 
-    toggle.addEventListener('click', () => {
-      paused = !paused;
-      render();
-    });
-    render();
-
-    window.setInterval(() => {
-      if (!paused) advance();
-    }, 6000);
+    if (slides.length > 1) {
+      window.setInterval(advance, 6000);
+    }
   }
 </script>

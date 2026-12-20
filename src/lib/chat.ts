@@ -1,6 +1,6 @@
-import { supabase, type ConversationRow, type MessageRow } from './supabase';
+import { supabase, type MessageRow } from './supabase';
 
-const FALLBACK_PALETTE = [
+const AVATAR_PALETTE = [
   '#1E2A22',
   '#B08A4F',
   '#2F4035',
@@ -9,6 +9,11 @@ const FALLBACK_PALETTE = [
   '#3A4B40',
   '#564E44',
 ];
+
+export const ADMIN_AVATAR_COLOUR = {
+  bg: '#B08A4F',
+  fg: '#14110E',
+} as const;
 
 /**
  * Extracts 1–2 uppercase initials from a display name or email.
@@ -49,26 +54,20 @@ function parseHexRgb(hex: string): [number, number, number] | null {
 }
 
 /**
- * Resolves a safe profile colour with an accessible dark/light foreground colour.
+ * Derives a stable palette background and accessible foreground colour from a member ID hash.
  */
-export function resolveAvatarColour(
-  colour: string | null | undefined,
-  seed = 'member'
-): { bg: string; fg: string } {
-  let bg = '';
-  const trimmed = (colour ?? '').trim();
-  if (/^#[0-9a-fA-F]{3,8}$/.test(trimmed)) {
-    bg = trimmed;
-  } else {
-    let hash = 0;
-    for (let i = 0; i < seed.length; i++) {
-      hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-    }
-    bg = FALLBACK_PALETTE[hash % FALLBACK_PALETTE.length];
+export function getMemberAvatarColour(memberId: string | null | undefined): {
+  bg: string;
+  fg: string;
+} {
+  const seed = (memberId ?? '').trim() || 'member';
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
   }
-
+  const bg = AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
   const rgb = parseHexRgb(bg);
-  if (!rgb) return { bg, fg: '#14110E' };
+  if (!rgb) return { bg, fg: '#F4EFE6' };
   const luma = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
   return {
     bg,
@@ -124,16 +123,16 @@ export function formatMessageTime(iso: string | null | undefined): string {
   return `${datePart}, ${timePart}`;
 }
 
-export function formatSnippet(msg: MessageRow | null | undefined, fromAdmin = false): string {
+export function formatSnippet(msg: MessageRow | null | undefined): string {
   if (!msg) return 'No messages yet';
-  const prefix = fromAdmin ? 'Corey: ' : '';
+  const prefix = msg.sender === 'admin' ? 'Corey: ' : '';
   const body = (msg.body ?? '').replace(/\s+/g, ' ').trim();
   if (body) {
     const full = prefix + body;
     return full.length > 56 ? `${full.slice(0, 55)}…` : full;
   }
   if (msg.image_url) return `${prefix}Image`;
-  if (msg.voice_url) return `${prefix}Voice note`;
+  if (msg.audio_url) return `${prefix}Voice note`;
   return `${prefix}Message`;
 }
 
@@ -159,28 +158,17 @@ export function setLocalLastRead(userId: string, convId: string, iso: string): v
   }
 }
 
-export function getEffectiveLastReadMs(
-  conv: ConversationRow,
-  userId: string,
-  isAdmin: boolean
-): number {
-  const dbIso = isAdmin ? conv.admin_last_read_at : conv.member_last_read_at;
-  const dbMs = dbIso ? Date.parse(dbIso) : NaN;
-  const validDbMs = Number.isNaN(dbMs) ? 0 : dbMs;
-  const localMs = getLocalLastRead(userId, conv.id);
-  return Math.max(validDbMs, localMs);
-}
-
 export function countUnreadForConversation(
-  conv: ConversationRow,
-  messages: MessageRow[],
+  convId: string,
+  messages: Pick<MessageRow, 'sender' | 'created_at'>[],
   currentUserId: string,
   isAdmin: boolean
 ): number {
-  const lastReadMs = getEffectiveLastReadMs(conv, currentUserId, isAdmin);
+  const lastReadMs = getLocalLastRead(currentUserId, convId);
+  const incomingSender = isAdmin ? 'member' : 'admin';
   let count = 0;
   for (const m of messages) {
-    if (m.author_id === currentUserId) continue;
+    if (m.sender !== incomingSender) continue;
     const msgMs = Date.parse(m.created_at);
     if (!Number.isNaN(msgMs) && msgMs > lastReadMs) {
       count++;
@@ -190,31 +178,12 @@ export function countUnreadForConversation(
 }
 
 /**
- * Sets `admin_last_read_at` (for admins) or `member_last_read_at` (for members) to `now`
- * on the conversation row, updates local read fallback, and notifies nav unread badges.
+ * Records the read watermark in localStorage and notifies nav unread badges.
  */
-export async function markConversationRead(
-  conv: ConversationRow,
-  currentUserId: string,
-  isAdmin: boolean
-): Promise<string> {
+export function markConversationRead(convId: string, currentUserId: string): string {
   const nowIso = new Date().toISOString();
-  setLocalLastRead(currentUserId, conv.id, nowIso);
-  if (isAdmin) {
-    conv.admin_last_read_at = nowIso;
-  } else {
-    conv.member_last_read_at = nowIso;
-  }
-
+  setLocalLastRead(currentUserId, convId, nowIso);
   window.dispatchEvent(new CustomEvent('cm:chat-read-updated'));
-
-  if (supabase) {
-    const patch = isAdmin
-      ? { admin_last_read_at: nowIso }
-      : { member_last_read_at: nowIso };
-    await supabase.from('conversations').update(patch).eq('id', conv.id);
-  }
-
   return nowIso;
 }
 
@@ -230,22 +199,21 @@ export async function fetchTotalUnreadCount(
   if (isAdmin) {
     const { data: convs, error: convErr } = await supabase
       .from('conversations')
-      .select('*')
-      .in('kind', ['dm', 'room']);
+      .select('id');
 
     if (convErr || !convs || convs.length === 0) return 0;
 
     const convIds = convs.map((c) => c.id);
     const { data: msgs, error: msgErr } = await supabase
       .from('messages')
-      .select('id, conversation_id, author_id, created_at')
+      .select('id, conversation_id, sender, created_at')
       .in('conversation_id', convIds)
-      .neq('author_id', userId);
+      .eq('sender', 'member');
 
     if (msgErr || !msgs) return 0;
 
-    const byConv = new Map<string, MessageRow[]>();
-    for (const m of msgs as MessageRow[]) {
+    const byConv = new Map<string, Pick<MessageRow, 'sender' | 'created_at'>[]>();
+    for (const m of msgs) {
       const arr = byConv.get(m.conversation_id) ?? [];
       arr.push(m);
       byConv.set(m.conversation_id, arr);
@@ -253,28 +221,26 @@ export async function fetchTotalUnreadCount(
 
     let total = 0;
     for (const c of convs) {
-      total += countUnreadForConversation(c, byConv.get(c.id) ?? [], userId, true);
+      total += countUnreadForConversation(c.id, byConv.get(c.id) ?? [], userId, true);
     }
     return total;
   }
 
-  // Approved member: unread messages in their own 'dm' thread
-  const { data: convs, error: convErr } = await supabase
+  // Approved member: unread admin messages in their single conversation
+  const { data: conv, error: convErr } = await supabase
     .from('conversations')
-    .select('*')
-    .eq('kind', 'dm')
+    .select('id')
     .eq('member_id', userId)
-    .limit(1);
+    .maybeSingle();
 
-  if (convErr || !convs || convs.length === 0) return 0;
+  if (convErr || !conv) return 0;
 
-  const dm = convs[0];
   const { data: msgs, error: msgErr } = await supabase
     .from('messages')
-    .select('id, conversation_id, author_id, created_at')
-    .eq('conversation_id', dm.id)
-    .neq('author_id', userId);
+    .select('id, conversation_id, sender, created_at')
+    .eq('conversation_id', conv.id)
+    .eq('sender', 'admin');
 
   if (msgErr || !msgs) return 0;
-  return countUnreadForConversation(dm, msgs as MessageRow[], userId, false);
+  return countUnreadForConversation(conv.id, msgs, userId, false);
 }

@@ -1,63 +1,74 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-export type ProfileStatus = 'pending' | 'approved' | 'rejected';
-export type ProfileRole = 'member' | 'admin';
+export type MemberStatus = 'pending' | 'approved';
+export type MessageSender = 'admin' | 'member';
 
-export interface ProfileRow {
+export type AdminRow = {
+  user_id: string;
+  created_at: string;
+};
+
+export type MemberRow = {
   id: string;
-  email: string | null;
+  email: string;
   display_name: string | null;
-  colour: string | null;
-  member_no: number | string | null;
-  role: ProfileRole | string;
-  status: ProfileStatus | string;
-  created_at: string;
-}
+  status: MemberStatus;
+  joined_at: string;
+  card_no: string | null;
+};
 
-export interface ConversationRow {
+export type ConversationRow = {
   id: string;
-  kind: string | null;
-  title: string | null;
-  member_id?: string | null;
-  member_last_read_at?: string | null;
-  admin_last_read_at?: string | null;
+  member_id: string;
   created_at: string;
-}
+};
 
-export interface MessageRow {
+export type ConversationWithMemberRow = ConversationRow & {
+  members: MemberRow | MemberRow[] | null;
+};
+
+export type MessageRow = {
   id: string;
   conversation_id: string;
-  author_id: string;
+  sender: MessageSender;
   body: string | null;
   image_url: string | null;
-  voice_url: string | null;
+  audio_url: string | null;
   pinned: boolean;
   created_at: string;
-}
+};
 
-export interface Database {
+export type Database = {
   public: {
     Tables: {
-      profiles: {
-        Row: ProfileRow;
+      admins: {
+        Row: AdminRow;
         Insert: {
-          id: string;
-          email?: string | null;
-          display_name?: string | null;
-          colour?: string | null;
-          member_no?: number | string | null;
-          role?: ProfileRole | string;
-          status?: ProfileStatus | string;
+          user_id: string;
           created_at?: string;
         };
         Update: {
-          email?: string | null;
-          display_name?: string | null;
-          colour?: string | null;
-          member_no?: number | string | null;
-          role?: ProfileRole | string;
-          status?: ProfileStatus | string;
+          user_id?: string;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      members: {
+        Row: MemberRow;
+        Insert: {
+          id?: string;
+          email: string;
+          display_name?: string | null;
+          status?: MemberStatus;
+          joined_at?: string;
+          card_no?: string | null;
+        };
+        Update: {
+          email?: string;
+          display_name?: string | null;
+          status?: MemberStatus;
+          joined_at?: string;
+          card_no?: string | null;
         };
         Relationships: [];
       };
@@ -65,41 +76,41 @@ export interface Database {
         Row: ConversationRow;
         Insert: {
           id?: string;
-          kind?: string | null;
-          title?: string | null;
-          member_id?: string | null;
-          member_last_read_at?: string | null;
-          admin_last_read_at?: string | null;
+          member_id: string;
           created_at?: string;
         };
         Update: {
-          kind?: string | null;
-          title?: string | null;
-          member_id?: string | null;
-          member_last_read_at?: string | null;
-          admin_last_read_at?: string | null;
+          member_id?: string;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'conversations_member_id_fkey';
+            columns: ['member_id'];
+            isOneToOne: true;
+            referencedRelation: 'members';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       messages: {
         Row: MessageRow;
         Insert: {
           id?: string;
           conversation_id: string;
-          author_id: string;
+          sender: MessageSender;
           body?: string | null;
           image_url?: string | null;
-          voice_url?: string | null;
+          audio_url?: string | null;
           pinned?: boolean;
           created_at?: string;
         };
         Update: {
           conversation_id?: string;
-          author_id?: string;
+          sender?: MessageSender;
           body?: string | null;
           image_url?: string | null;
-          voice_url?: string | null;
+          audio_url?: string | null;
           pinned?: boolean;
           created_at?: string;
         };
@@ -115,11 +126,16 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      is_admin: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
-}
+};
 
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -146,22 +162,35 @@ export function getSupabaseClient(): SupabaseClient<Database> {
 }
 
 /**
- * Formats a numeric or string `member_no` into `CM-000000`.
+ * Checks whether `userId` is present in `public.admins`.
  */
-export function formatMemberNo(memberNo: number | string | null | undefined): string {
-  if (memberNo === null || memberNo === undefined || memberNo === '') {
-    return 'CM-000000';
+export async function checkIsAdmin(userId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase
+    .from('admins')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return !error && Boolean(data);
+}
+
+/**
+ * Normalizes a `card_no` value into `CM 000000`.
+ */
+export function formatCardNo(cardNo: string | number | null | undefined): string {
+  if (cardNo === null || cardNo === undefined || cardNo === '') {
+    return 'CM 000000';
   }
-  if (typeof memberNo === 'number' && Number.isFinite(memberNo)) {
-    return `CM-${String(Math.max(0, Math.trunc(memberNo))).padStart(6, '0')}`;
+  if (typeof cardNo === 'number' && Number.isFinite(cardNo)) {
+    return `CM ${String(Math.max(0, Math.trunc(cardNo))).padStart(6, '0')}`;
   }
-  const raw = String(memberNo).trim();
+  const raw = String(cardNo).trim();
   const prefixed = raw.match(/^CM[-\s]?(\d+)$/i);
   if (prefixed) {
-    return `CM-${prefixed[1].padStart(6, '0')}`;
+    return `CM ${prefixed[1].padStart(6, '0')}`;
   }
   if (/^\d+$/.test(raw)) {
-    return `CM-${raw.padStart(6, '0')}`;
+    return `CM ${raw.padStart(6, '0')}`;
   }
   return raw;
 }
