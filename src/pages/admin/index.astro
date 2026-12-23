@@ -86,15 +86,32 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   </div>
 
   <script>
-    import type { Session } from '@supabase/supabase-js';
     import {
+      isSignInWithEmailLink,
+      onAuthStateChanged,
+      signInWithEmailLink,
+      signOut,
+      type User,
+    } from 'firebase/auth';
+    import {
+      collection,
+      deleteDoc,
+      doc,
+      getDocs,
+      updateDoc,
+    } from 'firebase/firestore';
+    import {
+      auth,
       checkIsAdmin,
+      clearSignInEmail,
+      db,
       formatCardNo,
       formatJoinDate,
-      supabase,
-      type MemberRow,
+      mapMemberSnap,
+      readSignInEmail,
+      type MemberDoc,
       type MemberStatus,
-    } from '../../lib/supabase';
+    } from '../../lib/firebase';
 
     const checkingEl = document.getElementById('admin-checking');
     const dashboardEl = document.getElementById('admin-dashboard');
@@ -116,8 +133,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     let currentAdminId: string | null = null;
     let authGeneration = 0;
 
-    const redirectToLogin = () => {
-      window.location.replace('/admin/login');
+    const redirectToLogin = (errorMsg?: string) => {
+      if (errorMsg) {
+        window.location.replace(`/admin/login?error_description=${encodeURIComponent(errorMsg)}`);
+      } else {
+        window.location.replace('/admin/login');
+      }
     };
 
     const setAlert = (msg: string | null) => {
@@ -131,26 +152,61 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
     };
 
+    async function completeAdminEmailLinkSignIn(): Promise<boolean> {
+      const params = new URLSearchParams(window.location.search);
+      const hasFinishFlag = params.get('finishSignIn') === '1';
+      const isLink = isSignInWithEmailLink(auth, window.location.href);
+
+      if (!hasFinishFlag && !isLink) return true;
+
+      if (!isLink) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return true;
+      }
+
+      let email = readSignInEmail();
+      if (!email) {
+        email = window.prompt('Please provide your administrator email for confirmation:')?.trim() ?? '';
+      }
+
+      if (!email) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        redirectToLogin('Please enter your email address to complete sign-in.');
+        return false;
+      }
+
+      try {
+        await signInWithEmailLink(auth, email, window.location.href);
+        clearSignInEmail();
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return true;
+      } catch (err) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        redirectToLogin(
+          err instanceof Error
+            ? err.message
+            : 'Unable to complete sign-in. Please request a new link.'
+        );
+        return false;
+      }
+    }
+
     async function updateMemberStatus(
-      memberId: string,
+      memberUid: string,
       nextStatus: MemberStatus,
       buttons: HTMLButtonElement[],
       activeButton: HTMLButtonElement,
       busyLabel: string
     ) {
-      if (!supabase) return;
       setAlert(null);
       const originals = buttons.map((b) => b.textContent || '');
       buttons.forEach((b) => (b.disabled = true));
       activeButton.textContent = busyLabel;
 
-      const { error } = await supabase
-        .from('members')
-        .update({ status: nextStatus })
-        .eq('id', memberId);
-
-      if (error) {
-        setAlert(error.message || 'Unable to update member status.');
+      try {
+        await updateDoc(doc(db, 'members', memberUid), { status: nextStatus });
+      } catch (err) {
+        setAlert(err instanceof Error ? err.message : 'Unable to update member status.');
         buttons.forEach((b, idx) => {
           b.disabled = false;
           b.textContent = originals[idx];
@@ -162,21 +218,20 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     }
 
     async function deleteMember(
-      memberId: string,
+      memberUid: string,
       buttons: HTMLButtonElement[],
       activeButton: HTMLButtonElement,
       busyLabel: string
     ) {
-      if (!supabase) return;
       setAlert(null);
       const originals = buttons.map((b) => b.textContent || '');
       buttons.forEach((b) => (b.disabled = true));
       activeButton.textContent = busyLabel;
 
-      const { error } = await supabase.from('members').delete().eq('id', memberId);
-
-      if (error) {
-        setAlert(error.message || 'Unable to reject member.');
+      try {
+        await deleteDoc(doc(db, 'members', memberUid));
+      } catch (err) {
+        setAlert(err instanceof Error ? err.message : 'Unable to reject member.');
         buttons.forEach((b, idx) => {
           b.disabled = false;
           b.textContent = originals[idx];
@@ -187,7 +242,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       await loadMembers();
     }
 
-    function buildMemberCard(member: MemberRow, mode: 'pending' | 'approved'): HTMLElement {
+    function buildMemberCard(member: MemberDoc, mode: 'pending' | 'approved'): HTMLElement {
       const card = document.createElement('article');
       card.className =
         mode === 'approved' ? 'card admin-card admin-card--approved' : 'card admin-card';
@@ -236,10 +291,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
         const btns = [approveBtn, rejectBtn];
         approveBtn.addEventListener('click', () => {
-          void updateMemberStatus(member.id, 'approved', btns, approveBtn, 'Approving…');
+          void updateMemberStatus(member.uid, 'approved', btns, approveBtn, 'Approving…');
         });
         rejectBtn.addEventListener('click', () => {
-          void deleteMember(member.id, btns, rejectBtn, 'Rejecting…');
+          void deleteMember(member.uid, btns, rejectBtn, 'Rejecting…');
         });
 
         actions.append(approveBtn, rejectBtn);
@@ -248,13 +303,13 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         revokeBtn.type = 'button';
         revokeBtn.className = 'btn btn--ghost btn--sm';
 
-        if (member.id === currentAdminId) {
+        if (member.uid === currentAdminId) {
           revokeBtn.textContent = 'Current admin';
           revokeBtn.disabled = true;
         } else {
           revokeBtn.textContent = 'Revoke';
           revokeBtn.addEventListener('click', () => {
-            void updateMemberStatus(member.id, 'pending', [revokeBtn], revokeBtn, 'Revoking…');
+            void updateMemberStatus(member.uid, 'pending', [revokeBtn], revokeBtn, 'Revoking…');
           });
         }
 
@@ -266,7 +321,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     }
 
     async function loadMembers() {
-      if (!supabase) return;
       setAlert(null);
 
       if (pendingLoadingEl) pendingLoadingEl.hidden = false;
@@ -279,33 +333,30 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
       if (refreshBtn) refreshBtn.disabled = true;
 
-      const [pendingRes, approvedRes] = await Promise.all([
-        supabase
-          .from('members')
-          .select('id, email, display_name, status, joined_at, card_no')
-          .eq('status', 'pending')
-          .order('joined_at', { ascending: true }),
-        supabase
-          .from('members')
-          .select('id, email, display_name, status, joined_at, card_no')
-          .eq('status', 'approved')
-          .order('joined_at', { ascending: false }),
-      ]);
+      let allMembers: MemberDoc[] = [];
+      try {
+        const snaps = await getDocs(collection(db, 'members'));
+        allMembers = snaps.docs.map((d) => mapMemberSnap(d));
+      } catch (err) {
+        setAlert(err instanceof Error ? err.message : 'Failed to load membership records.');
+      }
 
       if (refreshBtn) refreshBtn.disabled = false;
       if (pendingLoadingEl) pendingLoadingEl.hidden = true;
       if (approvedLoadingEl) approvedLoadingEl.hidden = true;
 
-      if (pendingRes.error || approvedRes.error) {
-        setAlert(
-          pendingRes.error?.message ||
-            approvedRes.error?.message ||
-            'Failed to load membership records.'
-        );
-      }
+      const parseTs = (iso: string) => {
+        const t = Date.parse(iso);
+        return Number.isNaN(t) ? 0 : t;
+      };
 
-      const pendingRows = pendingRes.data ?? [];
-      const approvedRows = approvedRes.data ?? [];
+      const pendingRows = allMembers
+        .filter((m) => m.status === 'pending')
+        .sort((a, b) => parseTs(a.joined_at) - parseTs(b.joined_at));
+
+      const approvedRows = allMembers
+        .filter((m) => m.status === 'approved')
+        .sort((a, b) => parseTs(b.joined_at) - parseTs(a.joined_at));
 
       if (pendingCountEl) {
         pendingCountEl.textContent = `${pendingRows.length} pending`;
@@ -330,15 +381,15 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
     }
 
-    async function verifyAndLoad(session: Session | null) {
+    async function verifyAndLoad(user: User | null) {
       const gen = ++authGeneration;
 
-      if (!supabase || !session) {
+      if (!user) {
         redirectToLogin();
         return;
       }
 
-      const isAdmin = await checkIsAdmin(session.user.id);
+      const isAdmin = await checkIsAdmin(user.uid);
 
       if (gen !== authGeneration) return;
 
@@ -347,13 +398,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         return;
       }
 
-      currentAdminId = session.user.id;
+      currentAdminId = user.uid;
       if (identityEl) {
-        const metaName =
-          typeof session.user.user_metadata?.display_name === 'string'
-            ? session.user.user_metadata.display_name.trim()
-            : '';
-        const label = metaName || session.user.email || 'Admin';
+        const label = user.displayName?.trim() || user.email || 'Admin';
         identityEl.textContent = `Administrator · ${label}`;
       }
 
@@ -368,18 +415,11 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     });
 
     signOutBtn?.addEventListener('click', async () => {
-      if (!supabase) return;
       signOutBtn.disabled = true;
       signOutBtn.textContent = 'Signing out…';
       setAlert(null);
       try {
-        const { error } = await supabase.auth.signOut();
-        if (error) {
-          setAlert(error.message || 'Unable to sign out.');
-          signOutBtn.disabled = false;
-          signOutBtn.textContent = 'Sign out';
-          return;
-        }
+        await signOut(auth);
         redirectToLogin();
       } catch (err) {
         setAlert(err instanceof Error ? err.message : 'Unable to sign out.');
@@ -388,18 +428,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
     });
 
-    if (!supabase) {
-      redirectToLogin();
-    } else {
-      supabase.auth.getSession().then(({ data }) => {
-        void verifyAndLoad(data.session);
+    void (async () => {
+      const ok = await completeAdminEmailLinkSignIn();
+      if (!ok) return;
+      onAuthStateChanged(auth, (user) => {
+        void verifyAndLoad(user);
       });
-
-      supabase.auth.onAuthStateChange((_event, session) => {
-        window.setTimeout(() => {
-          void verifyAndLoad(session);
-        }, 0);
-      });
-    }
+    })();
   </script>
 </BaseLayout>

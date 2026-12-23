@@ -271,9 +271,10 @@ const isCurrent = (href: string) => {
     </footer>
 
     <script>
-      import type { RealtimeChannel, Session } from '@supabase/supabase-js';
+      import { onAuthStateChanged, type User } from 'firebase/auth';
+      import { collection, onSnapshot, type Unsubscribe } from 'firebase/firestore';
       import { fetchTotalUnreadCount } from '../lib/chat';
-      import { checkIsAdmin, supabase } from '../lib/supabase';
+      import { auth, checkIsAdmin, db, getMemberByUid } from '../lib/firebase';
 
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const sections = Array.from(
@@ -375,7 +376,19 @@ const isCurrent = (href: string) => {
       const menuList = document.querySelector<HTMLUListElement>('.menu-list');
       let navSyncGen = 0;
       let activeNavUser: { id: string; isAdmin: boolean } | null = null;
-      let navRealtimeChannel: RealtimeChannel | null = null;
+      let navUnsubs: Unsubscribe[] = [];
+      let navAdminMsgUnsubs = new Map<string, Unsubscribe>();
+
+      function cleanupNavListeners() {
+        for (const unsub of navUnsubs) {
+          unsub();
+        }
+        navUnsubs = [];
+        for (const unsub of navAdminMsgUnsubs.values()) {
+          unsub();
+        }
+        navAdminMsgUnsubs.clear();
+      }
 
       function setChatNavRendered(canChat: boolean) {
         if (!siteNav) return;
@@ -506,15 +519,12 @@ const isCurrent = (href: string) => {
         renderChatUnreadBadges(total);
       }
 
-      async function syncSessionNav(session: Session | null) {
+      async function syncSessionNav(user: User | null) {
         const gen = ++navSyncGen;
 
-        if (navRealtimeChannel && supabase) {
-          await supabase.removeChannel(navRealtimeChannel);
-          navRealtimeChannel = null;
-        }
+        cleanupNavListeners();
 
-        if (!supabase || !session) {
+        if (!user) {
           activeNavUser = null;
           setAdminNavRendered(false);
           setChatNavRendered(false);
@@ -522,20 +532,20 @@ const isCurrent = (href: string) => {
           return;
         }
 
-        const isAdmin = await checkIsAdmin(session.user.id);
+        const isAdmin = await checkIsAdmin(user.uid);
 
         if (gen !== navSyncGen) return;
 
         let canChat = isAdmin;
         if (!isAdmin) {
-          const { data: member } = await supabase
-            .from('members')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-
-          if (gen !== navSyncGen) return;
-          canChat = member?.status === 'approved';
+          try {
+            const member = await getMemberByUid(user.uid);
+            if (gen !== navSyncGen) return;
+            canChat = member?.status === 'approved';
+          } catch {
+            if (gen !== navSyncGen) return;
+            canChat = false;
+          }
         }
 
         setAdminNavRendered(isAdmin);
@@ -547,41 +557,64 @@ const isCurrent = (href: string) => {
           return;
         }
 
-        activeNavUser = { id: session.user.id, isAdmin };
+        activeNavUser = { id: user.uid, isAdmin };
         await refreshUnreadBadges();
 
         if (gen !== navSyncGen) return;
 
-        navRealtimeChannel = supabase
-          .channel(`nav-unread:${session.user.id}`)
-          .on(
-            'postgres_changes',
-            {
-              event: 'INSERT',
-              schema: 'public',
-              table: 'messages',
+        if (isAdmin) {
+          const convsUnsub = onSnapshot(
+            collection(db, 'conversations'),
+            (snap) => {
+              if (gen !== navSyncGen) return;
+              const currentIds = new Set<string>();
+              for (const convDoc of snap.docs) {
+                currentIds.add(convDoc.id);
+                if (!navAdminMsgUnsubs.has(convDoc.id)) {
+                  const msgUnsub = onSnapshot(
+                    collection(db, 'conversations', convDoc.id, 'messages'),
+                    () => {
+                      void refreshUnreadBadges();
+                    },
+                    () => {}
+                  );
+                  navAdminMsgUnsubs.set(convDoc.id, msgUnsub);
+                }
+              }
+              for (const existingId of Array.from(navAdminMsgUnsubs.keys())) {
+                if (!currentIds.has(existingId)) {
+                  navAdminMsgUnsubs.get(existingId)?.();
+                  navAdminMsgUnsubs.delete(existingId);
+                }
+              }
+              void refreshUnreadBadges();
             },
+            () => {}
+          );
+          navUnsubs.push(convsUnsub);
+        } else {
+          const msgsUnsub = onSnapshot(
+            collection(db, 'conversations', user.uid, 'messages'),
             () => {
               void refreshUnreadBadges();
-            }
-          )
-          .subscribe();
+            },
+            () => {}
+          );
+          navUnsubs.push(msgsUnsub);
+        }
       }
 
       window.addEventListener('cm:chat-read-updated', () => {
         void refreshUnreadBadges();
       });
 
-      if (supabase) {
-        supabase.auth.getSession().then(({ data }) => {
-          void syncSessionNav(data.session);
-        });
-        supabase.auth.onAuthStateChange((_event, session) => {
-          window.setTimeout(() => {
-            void syncSessionNav(session);
-          }, 0);
-        });
-      }
+      window.addEventListener('beforeunload', () => {
+        cleanupNavListeners();
+      });
+
+      onAuthStateChanged(auth, (user) => {
+        void syncSessionNav(user);
+      });
     </script>
   </body>
 </html>

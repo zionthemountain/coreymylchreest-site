@@ -81,7 +81,15 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   </div>
 
   <script>
-    import { supabase } from '../../lib/supabase';
+    import { onAuthStateChanged, sendSignInLinkToEmail } from 'firebase/auth';
+    import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+    import {
+      auth,
+      db,
+      generateCardNo,
+      storePendingJoin,
+      storeSignInEmail,
+    } from '../../lib/firebase';
 
     const formPanel = document.getElementById('join-form-panel');
     const form = document.getElementById('join-form') as HTMLFormElement | null;
@@ -105,12 +113,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
     };
 
-    if (supabase && sessionBanner) {
-      supabase.auth.getSession().then(({ data }) => {
-        sessionBanner.hidden = !data.session;
-      });
-      supabase.auth.onAuthStateChange((_event, session) => {
-        sessionBanner.hidden = !session;
+    if (sessionBanner) {
+      onAuthStateChanged(auth, (user) => {
+        sessionBanner.hidden = !user;
       });
     }
 
@@ -133,31 +138,45 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         return;
       }
 
-      if (!supabase) {
-        showError(
-          'Authentication is not configured yet. Set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY in .env.'
-        );
-        return;
-      }
-
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Sending…';
       }
 
       try {
-        const { error } = await supabase.auth.signInWithOtp({
-          email,
-          options: {
-            data: { display_name },
-            emailRedirectTo: window.location.origin + '/club/room',
-          },
-        });
+        const card_no = generateCardNo();
+        storeSignInEmail(email);
+        storePendingJoin({ email, display_name, card_no });
 
-        if (error) {
-          showError(error.message || 'Unable to send sign-up link. Please try again.');
-          return;
+        // If the user already has a Firebase session for this email and no member doc yet, create it now;
+        // otherwise it will be created upon signInWithEmailLink on /club/room?finishSignIn=1 once uid is known.
+        const currentUser = auth.currentUser;
+        if (
+          currentUser &&
+          currentUser.email &&
+          currentUser.email.toLowerCase() === email.toLowerCase()
+        ) {
+          try {
+            const memberRef = doc(db, 'members', currentUser.uid);
+            const existing = await getDoc(memberRef);
+            if (!existing.exists()) {
+              await setDoc(memberRef, {
+                email,
+                display_name,
+                status: 'pending',
+                joined_at: serverTimestamp(),
+                card_no,
+              });
+            }
+          } catch {
+            // Will be retried after completing email-link sign-in on /club/room
+          }
         }
+
+        await sendSignInLinkToEmail(auth, email, {
+          url: window.location.origin + '/club/room?finishSignIn=1',
+          handleCodeInApp: true,
+        });
 
         if (formPanel && confirmPanel) {
           formPanel.hidden = true;
@@ -167,7 +186,11 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           }
         }
       } catch (err) {
-        showError(err instanceof Error ? err.message : 'Network error while sending sign-up link.');
+        showError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to send sign-up link. Please try again.'
+        );
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;

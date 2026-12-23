@@ -117,7 +117,19 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   </div>
 
   <script>
-    import type { RealtimeChannel, Session } from '@supabase/supabase-js';
+    import { onAuthStateChanged, type User } from 'firebase/auth';
+    import {
+      addDoc,
+      collection,
+      doc,
+      onSnapshot,
+      orderBy,
+      query,
+      serverTimestamp,
+      setDoc,
+      updateDoc,
+      type Unsubscribe,
+    } from 'firebase/firestore';
     import {
       ADMIN_AVATAR_COLOUR,
       countUnreadForConversation,
@@ -129,24 +141,27 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       markConversationRead,
     } from '../../../lib/chat';
     import {
+      auth,
       checkIsAdmin,
+      db,
       formatCardNo,
-      supabase,
-      type ConversationRow,
-      type ConversationWithMemberRow,
-      type MemberRow,
-      type MessageRow,
+      getMemberByUid,
+      mapConversationSnap,
+      mapMessageSnap,
+      type ConversationDoc,
+      type MemberDoc,
+      type MessageDoc,
       type MessageSender,
-    } from '../../../lib/supabase';
+    } from '../../../lib/firebase';
 
-    interface UiMessage extends MessageRow {
+    interface UiMessage extends MessageDoc {
       _optimistic?: 'sending';
     }
 
     interface DmThreadSummary {
-      conv: ConversationRow;
-      member: MemberRow | null;
-      lastMessage: MessageRow | null;
+      conv: ConversationDoc;
+      member: MemberDoc | null;
+      lastMessage: MessageDoc | null;
       unreadCount: number;
       sortMs: number;
     }
@@ -182,18 +197,22 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     let isAdmin = false;
 
     // Active open thread state
-    let activeConv: ConversationRow | null = null;
-    let activeMember: MemberRow | null = null;
+    let activeConv: ConversationDoc | null = null;
+    let activeMember: MemberDoc | null = null;
     let activeMessages: UiMessage[] = [];
     let openMenuMsgId: string | null = null;
 
     // Admin sidebar state
+    let dmConversations = new Map<string, ConversationDoc>();
+    let dmMembersByUid = new Map<string, MemberDoc | null>();
+    let dmMessagesByConv = new Map<string, UiMessage[]>();
     let dmSummaries: DmThreadSummary[] = [];
-    let dmMessagesByConv = new Map<string, MessageRow[]>();
 
-    // Realtime channels
-    let threadChannel: RealtimeChannel | null = null;
-    let adminInboxChannel: RealtimeChannel | null = null;
+    // Firestore realtime subscriptions
+    let memberConvUnsub: Unsubscribe | null = null;
+    let memberMsgsUnsub: Unsubscribe | null = null;
+    let adminConvsUnsub: Unsubscribe | null = null;
+    let adminMsgUnsubs = new Map<string, Unsubscribe>();
     let sessionGen = 0;
 
     const topPanels = [loadingEl, guestEl, unapprovedEl, shellEl];
@@ -214,28 +233,32 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     }
 
-    function extractJoinedMember(
-      joined: MemberRow | MemberRow[] | null | undefined
-    ): MemberRow | null {
-      if (!joined) return null;
-      return Array.isArray(joined) ? (joined[0] ?? null) : joined;
-    }
-
-    async function cleanupChannels() {
-      if (!supabase) return;
-      if (threadChannel) {
-        await supabase.removeChannel(threadChannel);
-        threadChannel = null;
+    function cleanupListeners() {
+      if (memberConvUnsub) {
+        memberConvUnsub();
+        memberConvUnsub = null;
       }
-      if (adminInboxChannel) {
-        await supabase.removeChannel(adminInboxChannel);
-        adminInboxChannel = null;
+      if (memberMsgsUnsub) {
+        memberMsgsUnsub();
+        memberMsgsUnsub = null;
       }
+      if (adminConvsUnsub) {
+        adminConvsUnsub();
+        adminConvsUnsub = null;
+      }
+      for (const unsub of adminMsgUnsubs.values()) {
+        unsub();
+      }
+      adminMsgUnsubs.clear();
+      dmConversations.clear();
+      dmMembersByUid.clear();
+      dmMessagesByConv.clear();
+      dmSummaries = [];
     }
 
     function getAuthorPresentation(
       sender: MessageSender,
-      member: MemberRow | null
+      member: MemberDoc | null
     ): {
       name: string;
       official: boolean;
@@ -254,7 +277,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
 
       const displayName = member?.display_name?.trim() || member?.email || 'Member';
-      const { bg, fg } = getMemberAvatarColour(member?.id || activeConv?.member_id);
+      const { bg, fg } = getMemberAvatarColour(member?.uid || activeConv?.member_uid);
       return {
         name: displayName,
         official: false,
@@ -265,22 +288,21 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     async function togglePinMessage(msg: UiMessage) {
-      if (!supabase || !isAdmin || msg._optimistic) return;
+      if (!isAdmin || !activeConv || msg._optimistic) return;
       openMenuMsgId = null;
-      const prevPinned = msg.pinned;
+      const prevPinned = Boolean(msg.pinned);
       const nextPinned = !prevPinned;
       msg.pinned = nextPinned;
       renderThreadMessages(false);
 
-      const { error } = await supabase
-        .from('messages')
-        .update({ pinned: nextPinned })
-        .eq('id', msg.id);
-
-      if (error) {
+      try {
+        await updateDoc(doc(db, 'conversations', activeConv.id, 'messages', msg.id), {
+          pinned: nextPinned,
+        });
+      } catch (err) {
         msg.pinned = prevPinned;
         renderThreadMessages(false);
-        setAlert(error.message || 'Unable to update pin state.');
+        setAlert(err instanceof Error ? err.message : 'Unable to update pin state.');
       }
     }
 
@@ -488,11 +510,42 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     }
 
-    function renderAdminSidebar() {
+    function rebuildAdminSummaries() {
       if (!isAdmin || !currentUserId) return;
 
-      // Sort DM summaries by latest message descending
-      dmSummaries.sort((a, b) => b.sortMs - a.sortMs);
+      const list: DmThreadSummary[] = [];
+      for (const conv of dmConversations.values()) {
+        const member = dmMembersByUid.get(conv.member_uid) ?? null;
+        const msgsAsc = dmMessagesByConv.get(conv.id) ?? [];
+        const lastMessage = msgsAsc.length > 0 ? msgsAsc[msgsAsc.length - 1] : null;
+        const unreadCount =
+          activeConv?.id === conv.id
+            ? 0
+            : countUnreadForConversation(
+                conv.id,
+                msgsAsc,
+                currentUserId,
+                true,
+                conv.admin_last_read
+              );
+        const sortIso = lastMessage?.created_at || conv.created_at;
+        const parsedMs = Date.parse(sortIso);
+        list.push({
+          conv,
+          member,
+          lastMessage,
+          unreadCount,
+          sortMs: Number.isNaN(parsedMs) ? 0 : parsedMs,
+        });
+      }
+
+      list.sort((a, b) => b.sortMs - a.sortMs);
+      dmSummaries = list;
+      renderAdminSidebar();
+    }
+
+    function renderAdminSidebar() {
+      if (!isAdmin || !currentUserId) return;
 
       if (dmCountLabel) {
         dmCountLabel.textContent = String(dmSummaries.length);
@@ -521,7 +574,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           item.member?.email ||
           (item.member ? formatCardNo(item.member.card_no) : 'Member');
 
-        const { bg, fg } = getMemberAvatarColour(item.member?.id || item.conv.member_id);
+        const { bg, fg } = getMemberAvatarColour(item.member?.uid || item.conv.member_uid);
 
         const avatar = document.createElement('span');
         avatar.className = 'initials-avatar';
@@ -568,7 +621,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         btn.append(avatar, body);
 
         btn.addEventListener('click', () => {
-          void openAdminThread(item.conv, item.member);
+          openAdminThread(item.conv, item.member);
         });
 
         li.append(btn);
@@ -578,94 +631,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       dmListEl.replaceChildren(...items);
     }
 
-    function subscribeToOpenConversation(convId: string) {
-      if (!supabase) return;
-      if (threadChannel) {
-        void supabase.removeChannel(threadChannel);
-        threadChannel = null;
-      }
-
-      threadChannel = supabase
-        .channel(`thread:${convId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'messages',
-            filter: `conversation_id=eq.${convId}`,
-          },
-          (payload) => {
-            const incoming = payload.new as MessageRow;
-            if (!activeConv || activeConv.id !== incoming.conversation_id) return;
-
-            // Reconcile if already added by .insert() return or matching optimistic row
-            const existingIdx = activeMessages.findIndex((m) => m.id === incoming.id);
-            if (existingIdx !== -1) {
-              activeMessages[existingIdx] = incoming;
-            } else {
-              const optIdx = activeMessages.findIndex(
-                (m) =>
-                  m._optimistic === 'sending' &&
-                  m.sender === incoming.sender &&
-                  (m.body ?? '') === (incoming.body ?? '')
-              );
-              if (optIdx !== -1) {
-                activeMessages[optIdx] = incoming;
-              } else {
-                activeMessages.push(incoming);
-              }
-            }
-
-            renderThreadMessages(true);
-
-            const fromOther = isAdmin
-              ? incoming.sender === 'member'
-              : incoming.sender === 'admin';
-            if (currentUserId && fromOther && document.visibilityState === 'visible') {
-              markConversationRead(activeConv.id, currentUserId);
-              if (isAdmin) {
-                syncAdminSummaryAfterRead(activeConv.id);
-              }
-            }
-          }
-        )
-        .on(
-          'postgres_changes',
-          {
-            event: 'UPDATE',
-            schema: 'public',
-            table: 'messages',
-            filter: `conversation_id=eq.${convId}`,
-          },
-          (payload) => {
-            const updated = payload.new as MessageRow;
-            const idx = activeMessages.findIndex((m) => m.id === updated.id);
-            if (idx !== -1) {
-              activeMessages[idx] = updated;
-              renderThreadMessages(false);
-            }
-          }
-        )
-        .subscribe();
-    }
-
-    function syncAdminSummaryAfterRead(convId: string) {
-      if (!isAdmin || !currentUserId) return;
-      const summary = dmSummaries.find((s) => s.conv.id === convId);
-      if (summary) {
-        const msgs = dmMessagesByConv.get(convId) ?? [];
-        summary.unreadCount = countUnreadForConversation(convId, msgs, currentUserId, true);
-      }
-      renderAdminSidebar();
-    }
-
     function updateThreadHeaderUI() {
       if (!headerTitle || !headerSub || !headerAvatar) return;
 
       if (isAdmin) {
         const name = activeMember?.display_name?.trim() || activeMember?.email || 'Member';
-        const { bg, fg } = getMemberAvatarColour(activeMember?.id || activeConv?.member_id);
+        const { bg, fg } = getMemberAvatarColour(activeMember?.uid || activeConv?.member_uid);
         headerAvatar.hidden = false;
         headerAvatar.style.backgroundColor = bg;
         headerAvatar.style.color = fg;
@@ -688,61 +659,27 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       headerSub.textContent = 'Direct inbox · Official replies appear here';
     }
 
-    async function loadMessagesForActiveConversation(conv: ConversationRow) {
-      if (!supabase || !currentUserId) return;
-
-      const { data: msgs, error } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('conversation_id', conv.id)
-        .order('created_at', { ascending: true });
-
-      if (error) {
-        setAlert(error.message || 'Unable to load message history.');
-        activeMessages = [];
-        renderThreadMessages(false);
-        return;
-      }
-
-      const rows = msgs ?? [];
-      activeMessages = rows.map((r) => ({ ...r }));
-      renderThreadMessages(true);
-
-      markConversationRead(conv.id, currentUserId);
-      if (isAdmin) {
-        dmMessagesByConv.set(conv.id, [...rows].reverse());
-        const summary = dmSummaries.find((s) => s.conv.id === conv.id);
-        if (summary) {
-          summary.lastMessage = rows.length > 0 ? rows[rows.length - 1] : null;
-          summary.unreadCount = 0;
-        }
-        renderAdminSidebar();
-      }
-    }
-
-    async function openAdminThread(conv: ConversationRow, member: MemberRow | null) {
+    function openAdminThread(conv: ConversationDoc, member: MemberDoc | null) {
       if (!currentUserId) return;
       setAlert(null);
       openMenuMsgId = null;
       activeConv = conv;
       activeMember = member;
-      activeMessages = [];
+      activeMessages = [...(dmMessagesByConv.get(conv.id) ?? [])];
 
       shellEl?.classList.remove('is-mobile-list');
       if (threadPlaceholder) threadPlaceholder.hidden = true;
       if (threadActive) threadActive.hidden = false;
 
       updateThreadHeaderUI();
-      renderAdminSidebar();
+      renderThreadMessages(true);
 
-      subscribeToOpenConversation(conv.id);
-      await loadMessagesForActiveConversation(conv);
+      markConversationRead(conv.id, currentUserId, true);
+      rebuildAdminSummaries();
       composerInput?.focus();
     }
 
-    async function initMemberInbox(member: MemberRow) {
-      if (!supabase) return;
-
+    function initMemberInbox(member: MemberDoc) {
       shellEl?.classList.remove('inbox-shell--admin');
       shellEl?.classList.add('inbox-shell--member');
       if (sidebarEl) sidebarEl.hidden = true;
@@ -750,97 +687,109 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (threadActive) threadActive.hidden = false;
 
       activeMember = member;
+      activeConv = null;
+      activeMessages = [];
       updateThreadHeaderUI();
+      renderThreadMessages(false);
 
-      const { data: conv, error } = await supabase
-        .from('conversations')
-        .select('id, member_id, created_at')
-        .eq('member_id', member.id)
-        .maybeSingle();
-
-      if (error) {
-        setAlert(error.message || 'Unable to load your conversation.');
-      }
-
-      activeConv = conv ?? null;
-
-      if (!activeConv) {
-        // No thread yet: show empty prompt + active composer immediately
-        activeMessages = [];
-        renderThreadMessages(false);
-        return;
-      }
-
-      subscribeToOpenConversation(activeConv.id);
-      await loadMessagesForActiveConversation(activeConv);
-    }
-
-    async function loadAdminSidebarData() {
-      if (!supabase || !currentUserId) return;
-      if (dmListLoading) dmListLoading.hidden = false;
-      if (dmListEmpty) dmListEmpty.hidden = true;
-      if (dmListEl) dmListEl.hidden = true;
-
-      const { data: convs, error: convErr } = await supabase
-        .from('conversations')
-        .select(
-          'id, member_id, created_at, members ( id, email, display_name, status, joined_at, card_no )'
-        )
-        .order('created_at', { ascending: false });
-
-      if (dmListLoading) dmListLoading.hidden = true;
-
-      if (convErr) {
-        setAlert(convErr.message || 'Unable to load conversations.');
-        return;
-      }
-
-      const allConvs = (convs ?? []) as ConversationWithMemberRow[];
-      const convIds = allConvs.map((c) => c.id);
-      dmMessagesByConv = new Map();
-
-      if (convIds.length > 0) {
-        const { data: allMsgs } = await supabase
-          .from('messages')
-          .select('*')
-          .in('conversation_id', convIds)
-          .order('created_at', { ascending: false });
-
-        if (allMsgs) {
-          for (const m of allMsgs) {
-            const list = dmMessagesByConv.get(m.conversation_id) ?? [];
-            list.push(m);
-            dmMessagesByConv.set(m.conversation_id, list);
-          }
+      const convRef = doc(db, 'conversations', member.uid);
+      memberConvUnsub = onSnapshot(
+        convRef,
+        (snap) => {
+          activeConv = snap.exists() ? mapConversationSnap(snap) : null;
+        },
+        (err) => {
+          setAlert(err.message || 'Unable to load your conversation.');
         }
-      }
+      );
 
-      dmSummaries = allConvs.map((row) => {
-        const conv: ConversationRow = {
-          id: row.id,
-          member_id: row.member_id,
-          created_at: row.created_at,
-        };
-        const member = extractJoinedMember(row.members);
-        const msgsDesc = dmMessagesByConv.get(conv.id) ?? [];
-        const lastMessage = msgsDesc[0] ?? null;
-        const unreadCount = countUnreadForConversation(conv.id, msgsDesc, currentUserId!, true);
-        const sortIso = lastMessage?.created_at || conv.created_at;
-        const parsedMs = Date.parse(sortIso);
-        return {
-          conv,
-          member,
-          lastMessage,
-          unreadCount,
-          sortMs: Number.isNaN(parsedMs) ? 0 : parsedMs,
-        };
-      });
+      const msgsQuery = query(
+        collection(db, 'conversations', member.uid, 'messages'),
+        orderBy('created_at', 'asc')
+      );
 
-      renderAdminSidebar();
+      memberMsgsUnsub = onSnapshot(
+        msgsQuery,
+        (snap) => {
+          const prevCount = activeMessages.length;
+          activeMessages = snap.docs.map((d) => ({
+            ...mapMessageSnap(d, member.uid),
+            _optimistic: d.metadata.hasPendingWrites ? 'sending' : undefined,
+          }));
+          renderThreadMessages(activeMessages.length >= prevCount);
+
+          if (
+            currentUserId &&
+            activeMessages.length > 0 &&
+            document.visibilityState === 'visible'
+          ) {
+            const unread = countUnreadForConversation(
+              member.uid,
+              activeMessages,
+              currentUserId,
+              false,
+              activeConv?.member_last_read
+            );
+            if (unread > 0) {
+              markConversationRead(member.uid, currentUserId, false);
+            }
+          }
+        },
+        (err) => {
+          setAlert(err.message || 'Unable to load message history.');
+        }
+      );
     }
 
-    async function initAdminInbox() {
-      if (!supabase || !currentUserId) return;
+    function ensureAdminConversationMessagesListener(convId: string) {
+      if (adminMsgUnsubs.has(convId)) return;
+
+      const msgsQuery = query(
+        collection(db, 'conversations', convId, 'messages'),
+        orderBy('created_at', 'asc')
+      );
+
+      const unsub = onSnapshot(
+        msgsQuery,
+        (snap) => {
+          const msgs: UiMessage[] = snap.docs.map((d) => ({
+            ...mapMessageSnap(d, convId),
+            _optimistic: d.metadata.hasPendingWrites ? 'sending' : undefined,
+          }));
+          dmMessagesByConv.set(convId, msgs);
+
+          if (activeConv?.id === convId) {
+            const prevCount = activeMessages.length;
+            activeMessages = [...msgs];
+            renderThreadMessages(activeMessages.length >= prevCount);
+
+            if (currentUserId && document.visibilityState === 'visible') {
+              const latestConv = dmConversations.get(convId) ?? activeConv;
+              const unread = countUnreadForConversation(
+                convId,
+                msgs,
+                currentUserId,
+                true,
+                latestConv?.admin_last_read
+              );
+              if (unread > 0) {
+                markConversationRead(convId, currentUserId, true);
+              }
+            }
+          }
+
+          rebuildAdminSummaries();
+        },
+        (err) => {
+          setAlert(err.message || 'Unable to stream messages.');
+        }
+      );
+
+      adminMsgUnsubs.set(convId, unsub);
+    }
+
+    function initAdminInbox() {
+      if (!currentUserId) return;
 
       shellEl?.classList.remove('inbox-shell--member');
       shellEl?.classList.add('inbox-shell--admin', 'is-mobile-list');
@@ -852,78 +801,75 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       if (threadPlaceholder) threadPlaceholder.hidden = false;
       if (threadActive) threadActive.hidden = true;
+      if (dmListLoading) dmListLoading.hidden = false;
+      if (dmListEmpty) dmListEmpty.hidden = true;
+      if (dmListEl) dmListEl.hidden = true;
 
-      await loadAdminSidebarData();
+      const myGen = sessionGen;
+      const pendingMemberFetches = new Set<string>();
 
-      // Realtime listener across messages so background DM rows update live
-      if (adminInboxChannel) {
-        await supabase.removeChannel(adminInboxChannel);
-      }
-      adminInboxChannel = supabase
-        .channel('admin-inbox-stream')
-        .on(
-          'postgres_changes',
-          {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'messages',
-          },
-          (payload) => {
-            const incoming = payload.new as MessageRow;
-            void (async () => {
-              if (!supabase || !currentUserId) return;
+      adminConvsUnsub = onSnapshot(
+        collection(db, 'conversations'),
+        (snap) => {
+          if (myGen !== sessionGen) return;
+          if (dmListLoading) dmListLoading.hidden = true;
 
-              let summary = dmSummaries.find((s) => s.conv.id === incoming.conversation_id);
-              if (!summary) {
-                // Newly created conversation from a member's first send
-                const { data: newConvRow } = await supabase
-                  .from('conversations')
-                  .select(
-                    'id, member_id, created_at, members ( id, email, display_name, status, joined_at, card_no )'
-                  )
-                  .eq('id', incoming.conversation_id)
-                  .maybeSingle();
+          const presentIds = new Set<string>();
 
-                if (!newConvRow) return;
-                const typed = newConvRow as ConversationWithMemberRow;
-                const conv: ConversationRow = {
-                  id: typed.id,
-                  member_id: typed.member_id,
-                  created_at: typed.created_at,
-                };
-                const member = extractJoinedMember(typed.members);
-                dmMessagesByConv.set(conv.id, [incoming]);
-                summary = {
-                  conv,
-                  member,
-                  lastMessage: incoming,
-                  unreadCount:
-                    activeConv?.id === conv.id
-                      ? 0
-                      : countUnreadForConversation(conv.id, [incoming], currentUserId, true),
-                  sortMs: Date.parse(incoming.created_at) || Date.now(),
-                };
-                dmSummaries.push(summary);
-                renderAdminSidebar();
-                return;
-              }
+          for (const convDoc of snap.docs) {
+            const conv = mapConversationSnap(convDoc);
+            presentIds.add(conv.id);
+            dmConversations.set(conv.id, conv);
 
-              const list = dmMessagesByConv.get(incoming.conversation_id) ?? [];
-              if (!list.some((m) => m.id === incoming.id)) {
-                list.unshift(incoming);
-                dmMessagesByConv.set(incoming.conversation_id, list);
-              }
-              summary.lastMessage = list[0] ?? incoming;
-              summary.sortMs = Date.parse(summary.lastMessage.created_at) || Date.now();
-              summary.unreadCount =
-                activeConv?.id === summary.conv.id
-                  ? 0
-                  : countUnreadForConversation(summary.conv.id, list, currentUserId, true);
-              renderAdminSidebar();
-            })();
+            if (activeConv?.id === conv.id) {
+              activeConv = conv;
+            }
+
+            ensureAdminConversationMessagesListener(conv.id);
+
+            const memberUid = conv.member_uid;
+            if (!dmMembersByUid.has(memberUid) && !pendingMemberFetches.has(memberUid)) {
+              pendingMemberFetches.add(memberUid);
+              void getMemberByUid(memberUid)
+                .then((member) => {
+                  if (myGen !== sessionGen) return;
+                  dmMembersByUid.set(memberUid, member);
+                  if (activeConv?.member_uid === memberUid) {
+                    activeMember = member;
+                    updateThreadHeaderUI();
+                  }
+                  rebuildAdminSummaries();
+                })
+                .catch(() => {
+                  if (myGen !== sessionGen) return;
+                  dmMembersByUid.set(memberUid, null);
+                })
+                .finally(() => {
+                  pendingMemberFetches.delete(memberUid);
+                });
+            }
           }
-        )
-        .subscribe();
+
+          // Clean up any removed conversations
+          for (const existingId of Array.from(dmConversations.keys())) {
+            if (!presentIds.has(existingId)) {
+              dmConversations.delete(existingId);
+              dmMessagesByConv.delete(existingId);
+              const unsub = adminMsgUnsubs.get(existingId);
+              if (unsub) {
+                unsub();
+                adminMsgUnsubs.delete(existingId);
+              }
+            }
+          }
+
+          rebuildAdminSummaries();
+        },
+        (err) => {
+          if (dmListLoading) dmListLoading.hidden = true;
+          setAlert(err.message || 'Unable to load conversations.');
+        }
+      );
     }
 
     // Mobile back button to thread list (Admin)
@@ -953,114 +899,59 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     });
 
-    // Optimistic send + first-send conversation creation + reconciliation
+    // Send message (sender determined from admin check; Firestore onSnapshot handles live updates)
     composerForm?.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (!supabase || !currentUserId || !composerInput) return;
+      if (!currentUserId || !composerInput) return;
 
       const body = composerInput.value.trim();
       if (!body) return;
+
+      if (isAdmin && !activeConv) return;
+
+      const targetConvId = isAdmin ? activeConv!.id : currentUserId;
+      const sender: MessageSender = isAdmin ? 'admin' : 'member';
 
       setAlert(null);
       composerInput.value = '';
       composerInput.focus();
 
-      // 1. Create the member's single conversation on first send if needed
-      if (!activeConv) {
-        if (isAdmin) return;
-        if (composerSend) composerSend.disabled = true;
-
-        const { data: createdConv, error: convErr } = await supabase
-          .from('conversations')
-          .insert({ member_id: currentUserId })
-          .select('id, member_id, created_at')
-          .single();
-
-        if (composerSend) composerSend.disabled = false;
-
-        if (convErr || !createdConv) {
-          composerInput.value = body;
-          setAlert(convErr?.message || 'Unable to start conversation.');
-          return;
+      try {
+        if (!isAdmin && !activeConv) {
+          if (composerSend) composerSend.disabled = true;
+          await setDoc(
+            doc(db, 'conversations', targetConvId),
+            {
+              member_uid: currentUserId,
+              created_at: serverTimestamp(),
+              member_last_read: serverTimestamp(),
+              admin_last_read: null,
+            },
+            { merge: true }
+          );
+          if (composerSend) composerSend.disabled = false;
         }
 
-        activeConv = createdConv;
-        subscribeToOpenConversation(createdConv.id);
-      }
-
-      const targetConv = activeConv;
-      const sender: MessageSender = isAdmin ? 'admin' : 'member';
-      const tempId = `optimistic-${crypto.randomUUID()}`;
-      const optimisticMsg: UiMessage = {
-        id: tempId,
-        conversation_id: targetConv.id,
-        sender,
-        body,
-        image_url: null,
-        audio_url: null,
-        pinned: false,
-        created_at: new Date().toISOString(),
-        _optimistic: 'sending',
-      };
-
-      activeMessages.push(optimisticMsg);
-      renderThreadMessages(true);
-
-      const { data: inserted, error: sendErr } = await supabase
-        .from('messages')
-        .insert({
-          conversation_id: targetConv.id,
+        await addDoc(collection(db, 'conversations', targetConvId, 'messages'), {
           sender,
           body,
-        })
-        .select('*')
-        .single();
+          created_at: serverTimestamp(),
+        });
 
-      if (sendErr || !inserted) {
-        activeMessages = activeMessages.filter((m) => m.id !== tempId);
-        renderThreadMessages(false);
+        markConversationRead(targetConvId, currentUserId, isAdmin);
+      } catch (err) {
+        if (composerSend) composerSend.disabled = false;
         if (!composerInput.value) composerInput.value = body;
-        setAlert(sendErr?.message || 'Message failed to send.');
-        return;
-      }
-
-      // Reconcile optimistic message (handling case where Realtime INSERT already reconciled it)
-      const alreadyReconciledIdx = activeMessages.findIndex((m) => m.id === inserted.id);
-      const tempIdx = activeMessages.findIndex((m) => m.id === tempId);
-
-      if (alreadyReconciledIdx !== -1 && tempIdx !== -1) {
-        activeMessages.splice(tempIdx, 1);
-      } else if (tempIdx !== -1) {
-        activeMessages[tempIdx] = inserted;
-      } else if (alreadyReconciledIdx === -1) {
-        activeMessages.push(inserted);
-      }
-
-      renderThreadMessages(true);
-      markConversationRead(targetConv.id, currentUserId);
-
-      if (isAdmin) {
-        const list = dmMessagesByConv.get(targetConv.id) ?? [];
-        if (!list.some((m) => m.id === inserted.id)) {
-          list.unshift(inserted);
-          dmMessagesByConv.set(targetConv.id, list);
-        }
-        const summary = dmSummaries.find((s) => s.conv.id === targetConv.id);
-        if (summary) {
-          summary.lastMessage = inserted;
-          summary.sortMs = Date.parse(inserted.created_at) || Date.now();
-          summary.unreadCount = 0;
-        }
-        renderAdminSidebar();
+        setAlert(err instanceof Error ? err.message : 'Message failed to send.');
       }
     });
 
-    async function bootForSession(session: Session | null) {
+    async function bootForSession(user: User | null) {
       const gen = ++sessionGen;
-      await cleanupChannels();
+      cleanupListeners();
       setAlert(null);
 
-      if (!supabase || !session) {
+      if (!user) {
         currentUserId = null;
         isAdmin = false;
         showTopPanel(guestEl);
@@ -1068,30 +959,32 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
 
       showTopPanel(loadingEl);
-      currentUserId = session.user.id;
+      currentUserId = user.uid;
 
-      const adminStatus = await checkIsAdmin(session.user.id);
+      const adminStatus = await checkIsAdmin(user.uid);
       if (gen !== sessionGen) return;
 
       isAdmin = adminStatus;
 
       if (isAdmin) {
         showTopPanel(shellEl);
-        await initAdminInbox();
+        initAdminInbox();
         return;
       }
 
-      const { data: member, error } = await supabase
-        .from('members')
-        .select('*')
-        .eq('id', session.user.id)
-        .single();
+      let member: MemberDoc | null = null;
+      let loadErr: string | null = null;
+      try {
+        member = await getMemberByUid(user.uid);
+      } catch (err) {
+        loadErr = err instanceof Error ? err.message : 'Unable to load your membership record.';
+      }
 
       if (gen !== sessionGen) return;
 
-      if (error || !member) {
-        if (error && error.code !== 'PGRST116') {
-          setAlert(error.message || 'Unable to load your membership record.');
+      if (!member) {
+        if (loadErr) {
+          setAlert(loadErr);
         }
         if (unapprovedTitleEl) {
           unapprovedTitleEl.textContent = 'Membership not active';
@@ -1117,25 +1010,15 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
 
       showTopPanel(shellEl);
-      await initMemberInbox(member);
+      initMemberInbox(member);
     }
 
-    if (!supabase) {
-      showTopPanel(guestEl);
-    } else {
-      supabase.auth.getSession().then(({ data }) => {
-        void bootForSession(data.session);
-      });
+    onAuthStateChanged(auth, (user) => {
+      void bootForSession(user);
+    });
 
-      supabase.auth.onAuthStateChange((_event, session) => {
-        window.setTimeout(() => {
-          void bootForSession(session);
-        }, 0);
-      });
-
-      window.addEventListener('beforeunload', () => {
-        void cleanupChannels();
-      });
-    }
+    window.addEventListener('beforeunload', () => {
+      cleanupListeners();
+    });
   </script>
 </BaseLayout>

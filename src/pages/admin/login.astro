@@ -86,8 +86,13 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   </div>
 
   <script>
-    import type { Session } from '@supabase/supabase-js';
-    import { checkIsAdmin, supabase } from '../../lib/supabase';
+    import {
+      onAuthStateChanged,
+      sendSignInLinkToEmail,
+      signOut,
+      type User,
+    } from 'firebase/auth';
+    import { auth, checkIsAdmin, storeSignInEmail } from '../../lib/firebase';
 
     const checkingEl = document.getElementById('admin-login-checking');
     const formPanel = document.getElementById('admin-login-form-panel');
@@ -132,10 +137,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       showError(urlError.replace(/\+/g, ' '));
     }
 
-    async function syncSession(session: Session | null) {
+    async function syncSession(user: User | null) {
       const gen = ++authGeneration;
 
-      if (!supabase || !session) {
+      if (!user) {
         if (confirmPanel && !confirmPanel.hidden) {
           return;
         }
@@ -145,7 +150,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
       showOnly(checkingEl);
 
-      const isAdmin = await checkIsAdmin(session.user.id);
+      const isAdmin = await checkIsAdmin(user.uid);
 
       if (gen !== authGeneration) return;
 
@@ -169,37 +174,29 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         return;
       }
 
-      if (!supabase) {
-        showError(
-          'Authentication is not configured yet. Set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY in .env.'
-        );
-        return;
-      }
-
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Sending…';
       }
 
       try {
-        const { error } = await supabase.auth.signInWithOtp({
-          email,
-          options: {
-            emailRedirectTo: window.location.origin + '/admin',
-          },
-        });
+        storeSignInEmail(email);
 
-        if (error) {
-          showError(error.message || 'Unable to send sign-in link. Please try again.');
-          return;
-        }
+        await sendSignInLinkToEmail(auth, email, {
+          url: window.location.origin + '/admin?finishSignIn=1',
+          handleCodeInApp: true,
+        });
 
         if (confirmDetail) {
           confirmDetail.textContent = `Sent to ${email}. Open the link on this device to continue to Admin.`;
         }
         showOnly(confirmPanel);
       } catch (err) {
-        showError(err instanceof Error ? err.message : 'Network error while sending sign-in link.');
+        showError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to send sign-in link. Please try again.'
+        );
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
@@ -215,17 +212,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     });
 
     signOutBtn?.addEventListener('click', async () => {
-      if (!supabase) return;
       signOutBtn.disabled = true;
       signOutBtn.textContent = 'Signing out…';
       showError(null);
       try {
-        const { error } = await supabase.auth.signOut();
-        if (error) {
-          showError(error.message || 'Unable to sign out.');
-        } else {
-          showOnly(formPanel);
-        }
+        await signOut(auth);
+        showOnly(formPanel);
       } catch (err) {
         showError(err instanceof Error ? err.message : 'Unable to sign out.');
       } finally {
@@ -234,18 +226,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
     });
 
-    if (!supabase) {
-      showOnly(formPanel);
-    } else {
-      supabase.auth.getSession().then(({ data }) => {
-        void syncSession(data.session);
-      });
-
-      supabase.auth.onAuthStateChange((_event, session) => {
-        window.setTimeout(() => {
-          void syncSession(session);
-        }, 0);
-      });
-    }
+    onAuthStateChanged(auth, (user) => {
+      void syncSession(user);
+    });
   </script>
 </BaseLayout>

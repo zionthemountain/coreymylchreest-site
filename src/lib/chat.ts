@@ -1,4 +1,18 @@
-import { supabase, type MessageRow } from './supabase';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore';
+import {
+  db,
+  mapConversationSnap,
+  mapMessageSnap,
+  type ConversationDoc,
+  type MessageDoc,
+} from './firebase';
 
 const AVATAR_PALETTE = [
   '#1E2A22',
@@ -123,7 +137,7 @@ export function formatMessageTime(iso: string | null | undefined): string {
   return `${datePart}, ${timePart}`;
 }
 
-export function formatSnippet(msg: MessageRow | null | undefined): string {
+export function formatSnippet(msg: MessageDoc | null | undefined): string {
   if (!msg) return 'No messages yet';
   const prefix = msg.sender === 'admin' ? 'Corey: ' : '';
   const body = (msg.body ?? '').replace(/\s+/g, ' ').trim();
@@ -160,11 +174,14 @@ export function setLocalLastRead(userId: string, convId: string, iso: string): v
 
 export function countUnreadForConversation(
   convId: string,
-  messages: Pick<MessageRow, 'sender' | 'created_at'>[],
+  messages: Pick<MessageDoc, 'sender' | 'created_at'>[],
   currentUserId: string,
-  isAdmin: boolean
+  isAdmin: boolean,
+  remoteLastReadIso?: string | null
 ): number {
-  const lastReadMs = getLocalLastRead(currentUserId, convId);
+  const localMs = getLocalLastRead(currentUserId, convId);
+  const remoteMs = remoteLastReadIso ? Date.parse(remoteLastReadIso) : NaN;
+  const lastReadMs = Math.max(localMs, Number.isNaN(remoteMs) ? 0 : remoteMs);
   const incomingSender = isAdmin ? 'member' : 'admin';
   let count = 0;
   for (const m of messages) {
@@ -178,12 +195,27 @@ export function countUnreadForConversation(
 }
 
 /**
- * Records the read watermark in localStorage and notifies nav unread badges.
+ * Records the read watermark in localStorage and Firestore (`member_last_read` or `admin_last_read`),
+ * and notifies nav unread badges.
  */
-export function markConversationRead(convId: string, currentUserId: string): string {
+export function markConversationRead(
+  convId: string,
+  currentUserId: string,
+  isAdmin: boolean
+): string {
   const nowIso = new Date().toISOString();
   setLocalLastRead(currentUserId, convId, nowIso);
   window.dispatchEvent(new CustomEvent('cm:chat-read-updated'));
+
+  const field = isAdmin ? 'admin_last_read' : 'member_last_read';
+  void setDoc(
+    doc(db, 'conversations', convId),
+    { [field]: serverTimestamp() },
+    { merge: true }
+  ).catch(() => {
+    // Ignore if conversation doc doesn't exist yet or rules disallow update
+  });
+
   return nowIso;
 }
 
@@ -194,53 +226,30 @@ export async function fetchTotalUnreadCount(
   userId: string,
   isAdmin: boolean
 ): Promise<number> {
-  if (!supabase) return 0;
+  try {
+    if (isAdmin) {
+      const convSnaps = await getDocs(collection(db, 'conversations'));
+      if (convSnaps.empty) return 0;
 
-  if (isAdmin) {
-    const { data: convs, error: convErr } = await supabase
-      .from('conversations')
-      .select('id');
-
-    if (convErr || !convs || convs.length === 0) return 0;
-
-    const convIds = convs.map((c) => c.id);
-    const { data: msgs, error: msgErr } = await supabase
-      .from('messages')
-      .select('id, conversation_id, sender, created_at')
-      .in('conversation_id', convIds)
-      .eq('sender', 'member');
-
-    if (msgErr || !msgs) return 0;
-
-    const byConv = new Map<string, Pick<MessageRow, 'sender' | 'created_at'>[]>();
-    for (const m of msgs) {
-      const arr = byConv.get(m.conversation_id) ?? [];
-      arr.push(m);
-      byConv.set(m.conversation_id, arr);
+      const convs: ConversationDoc[] = convSnaps.docs.map((d) => mapConversationSnap(d));
+      const counts = await Promise.all(
+        convs.map(async (conv) => {
+          const msgSnaps = await getDocs(collection(db, 'conversations', conv.id, 'messages'));
+          const msgs = msgSnaps.docs.map((m) => mapMessageSnap(m, conv.id));
+          return countUnreadForConversation(conv.id, msgs, userId, true, conv.admin_last_read);
+        })
+      );
+      return counts.reduce((sum, n) => sum + n, 0);
     }
 
-    let total = 0;
-    for (const c of convs) {
-      total += countUnreadForConversation(c.id, byConv.get(c.id) ?? [], userId, true);
-    }
-    return total;
+    // Approved member: unread admin messages in conversations/{uid}
+    const convSnap = await getDoc(doc(db, 'conversations', userId));
+    if (!convSnap.exists()) return 0;
+    const conv = mapConversationSnap(convSnap);
+    const msgSnaps = await getDocs(collection(db, 'conversations', userId, 'messages'));
+    const msgs = msgSnaps.docs.map((m) => mapMessageSnap(m, userId));
+    return countUnreadForConversation(conv.id, msgs, userId, false, conv.member_last_read);
+  } catch {
+    return 0;
   }
-
-  // Approved member: unread admin messages in their single conversation
-  const { data: conv, error: convErr } = await supabase
-    .from('conversations')
-    .select('id')
-    .eq('member_id', userId)
-    .maybeSingle();
-
-  if (convErr || !conv) return 0;
-
-  const { data: msgs, error: msgErr } = await supabase
-    .from('messages')
-    .select('id, conversation_id, sender, created_at')
-    .eq('conversation_id', conv.id)
-    .eq('sender', 'admin');
-
-  if (msgErr || !msgs) return 0;
-  return countUnreadForConversation(conv.id, msgs, userId, false);
 }

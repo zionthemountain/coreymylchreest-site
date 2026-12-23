@@ -121,8 +121,27 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   </div>
 
   <script>
-    import type { Session } from '@supabase/supabase-js';
-    import { checkIsAdmin, formatCardNo, formatJoinDate, supabase } from '../../../lib/supabase';
+    import {
+      isSignInWithEmailLink,
+      onAuthStateChanged,
+      signInWithEmailLink,
+      signOut,
+      type User,
+    } from 'firebase/auth';
+    import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+    import {
+      auth,
+      checkIsAdmin,
+      clearPendingJoin,
+      clearSignInEmail,
+      db,
+      formatCardNo,
+      formatJoinDate,
+      generateCardNo,
+      getMemberByUid,
+      readPendingJoin,
+      readSignInEmail,
+    } from '../../../lib/firebase';
 
     const alertBox = document.getElementById('room-alert');
     const toolbar = document.getElementById('room-toolbar');
@@ -159,7 +178,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     };
 
-    // Surface magic-link redirect errors (e.g. expired OTP token in URL hash/query)
+    // Surface magic-link redirect errors if present
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const queryParams = new URLSearchParams(window.location.search);
     const urlError =
@@ -172,10 +191,71 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
     let syncGeneration = 0;
 
-    async function renderSession(session: Session | null) {
+    async function completeEmailLinkSignIn(): Promise<void> {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('finishSignIn') !== '1') return;
+
+      if (!isSignInWithEmailLink(auth, window.location.href)) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+
+      let email = readSignInEmail();
+      if (!email) {
+        email = window.prompt('Please provide your email for confirmation:')?.trim() ?? '';
+      }
+
+      if (!email) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        setAlert('Please enter your email address to complete sign-in.');
+        return;
+      }
+
+      try {
+        const cred = await signInWithEmailLink(auth, email, window.location.href);
+        clearSignInEmail();
+        window.history.replaceState({}, document.title, window.location.pathname);
+
+        const memberRef = doc(db, 'members', cred.user.uid);
+        const [existingMember, isAdmin] = await Promise.all([
+          getDoc(memberRef),
+          checkIsAdmin(cred.user.uid),
+        ]);
+
+        const pending = readPendingJoin();
+        const userEmail = cred.user.email || email;
+        const matchesPending =
+          pending !== null &&
+          pending.email.trim().toLowerCase() === userEmail.trim().toLowerCase();
+
+        if (!existingMember.exists() && (!isAdmin || matchesPending)) {
+          await setDoc(memberRef, {
+            email: userEmail,
+            display_name:
+              (matchesPending ? pending.display_name.trim() : '') ||
+              cred.user.displayName ||
+              null,
+            status: 'pending',
+            joined_at: serverTimestamp(),
+            card_no: (matchesPending ? pending.card_no : '') || generateCardNo(),
+          });
+        }
+
+        clearPendingJoin();
+      } catch (err) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        setAlert(
+          err instanceof Error
+            ? err.message
+            : 'Unable to complete sign-in. Please request a new link.'
+        );
+      }
+    }
+
+    async function renderSession(user: User | null) {
       const gen = ++syncGeneration;
 
-      if (!supabase || !session) {
+      if (!user) {
         if (toolbar) toolbar.hidden = true;
         if (adminShortcut) adminShortcut.hidden = true;
         showOnly(guestEl);
@@ -184,28 +264,23 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       if (toolbar) toolbar.hidden = false;
       if (identityEl) {
-        identityEl.textContent = session.user.email
-          ? `Signed in as ${session.user.email}`
-          : 'Signed in';
+        identityEl.textContent = user.email ? `Signed in as ${user.email}` : 'Signed in';
       }
 
       showOnly(loadingEl);
 
-      const [isAdmin, firstMemberRes] = await Promise.all([
-        checkIsAdmin(session.user.id),
-        supabase.from('members').select('*').eq('id', session.user.id).single(),
-      ]);
+      let isAdmin = false;
+      let member = null;
+      let loadError: string | null = null;
 
-      let member = firstMemberRes.data;
-      let error = firstMemberRes.error;
-
-      // Brief retry if the auth.users signup trigger is still committing the new member row
-      if (!member && !isAdmin && error?.code === 'PGRST116') {
-        await new Promise((r) => window.setTimeout(r, 450));
-        if (gen !== syncGeneration) return;
-        const retry = await supabase.from('members').select('*').eq('id', session.user.id).single();
-        member = retry.data;
-        error = retry.error;
+      try {
+        [isAdmin, member] = await Promise.all([
+          checkIsAdmin(user.uid),
+          getMemberByUid(user.uid),
+        ]);
+      } catch (err) {
+        loadError =
+          err instanceof Error ? err.message : 'Unable to load your membership record.';
       }
 
       if (gen !== syncGeneration) return;
@@ -215,15 +290,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
 
       const fallbackName =
-        (typeof session.user.user_metadata?.display_name === 'string' &&
-          session.user.user_metadata.display_name.trim()) ||
-        session.user.email ||
-        (isAdmin ? 'Admin' : 'Member');
+        user.displayName?.trim() || user.email || (isAdmin ? 'Admin' : 'Member');
 
-      // Admin without a row in `members` still gets full room + chat access
+      // Admin without a doc in `members` still gets full room + chat access
       if (!member && isAdmin) {
         if (identityEl) {
-          identityEl.textContent = `Administrator · ${session.user.email || fallbackName}`;
+          identityEl.textContent = `Administrator · ${user.email || fallbackName}`;
         }
         if (cardNoEl) cardNoEl.textContent = 'ADMIN';
         if (cardMetaEl) cardMetaEl.textContent = 'ADMINISTRATOR ACCESS';
@@ -233,8 +305,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
 
       if (!member) {
-        if (error && error.code !== 'PGRST116') {
-          setAlert(error.message || 'Unable to load your membership record.');
+        if (loadError) {
+          setAlert(loadError);
         }
         showOnly(rejectedEl);
         return;
@@ -269,12 +341,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     signOutBtn?.addEventListener('click', async () => {
-      if (!supabase) return;
       signOutBtn.disabled = true;
       signOutBtn.textContent = 'Signing out…';
       setAlert(null);
       try {
-        await supabase.auth.signOut();
+        await signOut(auth);
       } catch (err) {
         setAlert(err instanceof Error ? err.message : 'Unable to sign out.');
       } finally {
@@ -283,18 +354,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     });
 
-    if (!supabase) {
-      showOnly(guestEl);
-    } else {
-      supabase.auth.getSession().then(({ data }) => {
-        void renderSession(data.session);
+    void (async () => {
+      await completeEmailLinkSignIn();
+      onAuthStateChanged(auth, (user) => {
+        void renderSession(user);
       });
-
-      supabase.auth.onAuthStateChange((_event, session) => {
-        window.setTimeout(() => {
-          void renderSession(session);
-        }, 0);
-      });
-    }
+    })();
   </script>
 </BaseLayout>
