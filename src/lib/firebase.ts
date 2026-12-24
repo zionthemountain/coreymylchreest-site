@@ -11,7 +11,7 @@ import {
 } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyCV-p2yNel6004PeDEq8xz05bZyjmy0ccQ',
+  apiKey: 'AIzaSyCV00WaET8H9Adw4p3IhKbU807U1o01xC0',
   authDomain: 'corey-archive.firebaseapp.com',
   projectId: 'corey-archive',
   storageBucket: 'corey-archive.firebasestorage.app',
