@@ -12,7 +12,7 @@ synopsis: "Set in 1925 England, a country-house weekend prank spirals into an in
 productionNote: "Period mystery ensemble adaptation scripted by Chris Chibnall from Agatha Christie's 1929 novel."
 image: "../../assets/work-seven-dials.jpg"
 imageAlt: "Interwar English country manor drawing room with oak paneling, cut-crystal decanter, and leather-bound book"
-imageCaption: "Plate 05 — Interwar country manor drawing room study"
+imageCaption: "Interwar country manor drawing room study"
 externalImdb: "https://www.imdb.com/name/nm12107527/"
 ---
 

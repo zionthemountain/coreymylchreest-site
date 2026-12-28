@@ -1,182 +1,107 @@
 ---
 import { getCollection } from 'astro:content';
-import { Picture } from 'astro:assets';
+import { getImage, Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ZoomSlideshow from '../components/ZoomSlideshow.astro';
+import PageHero from '../components/PageHero.astro';
+import { SITE } from '../data/site';
+import { buildHomeGraphJsonLd } from '../lib/seo';
 import heroPortrait from '../assets/hero-portrait.jpg';
-import gallery01 from '../assets/gallery-01.jpg';
-import gallery02 from '../assets/gallery-02.jpg';
 import gallery04 from '../assets/gallery-04.jpg';
-import gallery05 from '../assets/gallery-05.jpg';
-import gallery09 from '../assets/gallery-09.jpg';
-import gallery11 from '../assets/gallery-11.jpg';
+import gallery13 from '../assets/gallery-13.jpg';
 
 const works = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
 const selectedWorks = works.slice(0, 5);
 
-const siteUrl = (Astro.site ?? new URL('https://coreymylchreest.org'))
-  .toString()
-  .replace(/\/$/, '');
-
-const personJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: 'Corey Mylchreest',
-  alternateName: 'Corey Robert Mylchreest',
-  description:
-    'British stage and screen actor trained at the Royal Academy of Dramatic Art (RADA), known for Queen Charlotte: A Bridgerton Story, King Lear, and My Oxford Year.',
-  birthDate: '1998-05-08',
-  birthPlace: {
-    '@type': 'Place',
-    name: 'Leytonstone, London, England',
-  },
-  alumniOf: {
-    '@type': 'CollegeOrUniversity',
-    name: 'Royal Academy of Dramatic Art',
-  },
-  jobTitle: 'Actor',
-  url: `${siteUrl}/`,
-  sameAs: [
-    'https://en.wikipedia.org/wiki/Corey_Mylchreest',
-    'https://www.imdb.com/name/nm12107527/',
-    'https://www.instagram.com/coreymylchreest/',
-  ],
-};
-
-const heroFrames = [
-  {
-    src: heroPortrait,
-    widths: [640, 1080, 1440],
-    alt: 'Corey Mylchreest outdoors in a dark wool coat — winter portrait study',
-    loading: 'eager' as const,
-    fetchpriority: 'high' as const,
-  },
-  {
-    src: gallery02,
-    widths: [480, 800, 1080],
-    alt: 'Monochrome portrait of Corey Mylchreest in a striped turtleneck',
-    loading: 'lazy' as const,
-    fetchpriority: 'auto' as const,
-  },
-  {
-    src: gallery11,
-    widths: [640, 1080, 1170],
-    alt: 'Corey Mylchreest as Young King George III in Regency coat against dark topiary shadow',
-    loading: 'lazy' as const,
-    fetchpriority: 'auto' as const,
-  },
-];
-
-const featureSlides = [
-  {
-    src: gallery09,
-    widths: [640, 960, 1200],
-    alt: 'Corey Mylchreest seated in a London lounge wearing a rust suede overshirt',
-    eyebrow: 'Editorial Sitting · London',
-    caption: 'Between Stillness and Presence',
-    objectPosition: '50% 22%',
-  },
-  {
-    src: gallery04,
-    widths: [640, 960, 1170],
-    alt: 'Corey Mylchreest seated in angled afternoon daylight',
-    eyebrow: 'Daylight Study',
-    caption: 'Quiet Interiors and Natural Light',
-    objectPosition: '50% 28%',
-  },
-  {
-    src: gallery01,
-    widths: [480, 760, 957],
-    alt: 'Corey Mylchreest resting his head on his arm in textured knitwear',
-    eyebrow: 'Portrait Series',
-    caption: 'Character Studies Off Screen',
-    objectPosition: '50% 25%',
-  },
-];
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
+const homeOg = await getImage({ src: heroPortrait, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${siteUrl}/`).toString());
 ---
 
 <BaseLayout
-  title="Corey Mylchreest — Editorial Archive"
-  description="Editorial monograph and career archive documenting the screen and stage work of British actor Corey Mylchreest."
+  title="Corey Mylchreest — Actor Archive, Filmography & Biography"
+  description="Editorial archive of British actor Corey Mylchreest: RADA training, Queen Charlotte, King Lear, My Oxford Year, Hostage, Seven Dials, photos, and biography."
+  backdrop={heroPortrait}
+  backdropAlt="Corey Mylchreest outdoors in a dark wool coat — winter portrait study"
+  backdropPositionDesktop="50% 14%"
+  backdropPositionMobile="50% 20%"
+  backdropTint="forest"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(homeGraphJsonLd)} />
   </Fragment>
 
-  <section class="hero-section hero2" aria-label="Featured portrait">
-    <div class="hero2-media" id="hero-carousel">
-      {
-        heroFrames.map((frame, index) => (
-          <div
-            class={`hero-slide hero-slide--${index + 1} ${index === 0 ? 'is-active' : ''}`}
-            aria-hidden={index === 0 ? 'false' : 'true'}
-          >
-            <Picture
-              src={frame.src}
-              formats={['avif', 'webp']}
-              widths={frame.widths}
-              sizes="100vw"
-              alt={frame.alt}
-              loading={frame.loading}
-              fetchpriority={frame.fetchpriority}
-            />
-          </div>
-        ))
-      }
-      <div class="hero-scrim" aria-hidden="true"></div>
-    </div>
+  <PageHero
+    kicker="London · RADA ’20"
+    title="Corey"
+    titleItalic="Mylchreest"
+    lede="British actor across classical West End theatre, television drama, and feature film — collected in a living editorial monograph."
+    frameCode="LONDON · MONOGRAPH"
+    accent="forest"
+    ctaHref="/work"
+    ctaLabel="Explore the Work"
+    secondaryHref="/club"
+    secondaryLabel="Enter the Club"
+    scrollTarget="#page-content"
+  />
 
-    <div class="hero2-text">
-      <p class="hero2-kicker">London · RADA ’20</p>
-      <h1 class="hero2-name">
-        <span class="hero2-name-line">Corey</span>
-        <span class="hero2-name-line">Mylchreest</span>
-      </h1>
-      <div class="hero2-rule" aria-hidden="true"></div>
-      <div class="hero__intro">
-        <p class="hero2-intro">
-          British actor across classical West End theatre, television drama and feature film.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section class="hero-intro-band">
+  <!-- Band 1: Translucent Glass Statement & Career Pulse -->
+  <section id="page-content" class="curtain-band band--glass">
     <div class="container">
-      <div class="hero-intro-cutin">
-        <div class="hero-intro-grid">
-          <p class="hero-summary">
-            Trained at the Royal Academy of Dramatic Art in London, Corey Mylchreest moves between
-            classical West End theatre, television drama, and feature film.
-          </p>
-
-          <div class="hero-credits-callout">
-            <p class="eyebrow">Selected Credits · 2020–2026</p>
-            <a class="btn btn--primary" href="/work">Explore the work &rarr;</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section-rule section-rule--no-border">
-    <div class="container">
-      <div class="split-grid" style="margin-bottom: 2.5rem; align-items: end;">
+      <div class="split-grid" style="align-items: end;" data-reveal="up">
         <div>
-          <p class="eyebrow">02 / Selected Works</p>
-          <h2 class="section-heading" style="margin-top: 0.75rem;">Screen &amp; Stage Index</h2>
+          <p class="eyebrow">Monograph</p>
+          <p class="lead-statement" style="margin-top: 0.9rem;">
+            Trained at the Royal Academy of Dramatic Art, Corey Mylchreest moves between
+            <em>classical West End theatre</em>, period television drama, and contemporary film.
+          </p>
         </div>
-        <div style="display: flex; justify-content: flex-end;">
-          <a class="btn" href="/work">Full filmography &amp; stage &rarr;</a>
+        <div class="action-row" style="margin-top: 0; justify-content: flex-start;">
+          <a class="btn btn--primary" href="/about">Read biography &rarr;</a>
+          <a class="btn" href="/gallery">Open gallery &rarr;</a>
         </div>
       </div>
 
-      <ol class="index-list">
+      <div class="pulse-grid" data-reveal-stagger>
         {
-          selectedWorks.map((entry, idx) => (
+          SITE.pulseMetrics.map((m) => (
+            <div class="pulse-cell">
+              <div class="pulse-val">{m.value}</div>
+              <div class="pulse-label">{m.label}</div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 2: Selected Works Index with Miniature Plates -->
+  <section class="curtain-band band--obsidian">
+    <div class="container">
+      <div class="split-header" data-reveal="up">
+        <div>
+          <p class="eyebrow">Selected Works</p>
+          <h2 class="section-heading" style="margin-top: 0.65rem;">
+            Screen &amp; <em>Stage Index</em>
+          </h2>
+        </div>
+        <a class="btn" href="/work">Full filmography &rarr;</a>
+      </div>
+
+      <ol class="index-list" data-reveal-stagger>
+        {
+          selectedWorks.map((entry) => (
             <li class="index-row">
-              <a class="index-row-link" href={`/work/${entry.id}`}>
-                <span class="index-num">{String(idx + 1).padStart(2, '0')}</span>
+              <a class="index-row-link index-row-link--with-thumb" href={`/work/${entry.id}`}>
+                <span class="index-thumb" aria-hidden="true">
+                  <Picture
+                    src={entry.data.image}
+                    formats={['avif', 'webp']}
+                    widths={[180, 320]}
+                    sizes="90px"
+                    alt=""
+                    loading="lazy"
+                  />
+                </span>
                 <span class="index-title">{entry.data.title}</span>
                 <span class="index-role">{entry.data.role}</span>
                 <span class="index-medium">{entry.data.medium}</span>
@@ -189,59 +114,65 @@ const featureSlides = [
     </div>
   </section>
 
-  <section class="wallpaper-band" aria-label="Portrait exhibition backdrop">
-    <div class="wallpaper-backdrop">
-      <ZoomSlideshow
-        slides={featureSlides}
-        intervalMs={5500}
-        variant="wide"
-        sizes="100vw"
-        showControls={false}
-        ariaLabel="Editorial portrait backdrop slideshow"
-      />
-    </div>
-
-    <div class="wallpaper-content">
-      <div class="container">
-        <div class="wallpaper-panel">
-          <p class="eyebrow">03 / Portraits</p>
-          <h2 class="section-heading" style="margin-top: 0.75rem;">
-            Stillness, Stagecraft, and Quiet Screen Presence
+  <!-- Band 3: Open Parallax Aperture — The Members' Club Invitation -->
+  <section class="curtain-band band--aperture" aria-label="The Members' Club">
+    <div class="container">
+      <div class="aperture-card" data-reveal="up">
+        <div>
+          <span class="badge-members">Members Only</span>
+          <p class="eyebrow" style="margin-top: 1.15rem;">Community</p>
+          <h2 class="section-heading" style="margin-top: 0.6rem;">
+            The Members’ <em>Club</em> &amp; Live Salon
           </h2>
-          <p style="margin: 1.1rem 0 1.5rem;">
-            From classical verse at Wyndham’s Theatre to intimate period and contemporary screen
-            studies, view the portrait archive across London sittings and film sets.
+          <p class="page-intro" style="margin-top: 1rem;">
+            Request a numbered community card, step inside the Members’ Room, and join moderated
+            group discussions across Announcements, The Salon, Stage &amp; Screen, and your
+            private Direct Line.
           </p>
-          <a class="btn" href="/gallery">View the gallery &rarr;</a>
+          <div class="action-row">
+            <a class="btn btn--primary" href="/club">Explore the Club &rarr;</a>
+            <a class="btn btn--crimson" href="/club/room/chat">Enter The Chat &rarr;</a>
+          </div>
+        </div>
+
+        <div class="plate-frame plate-frame--square" data-parallax="0.06">
+          <Picture
+            src={gallery13}
+            formats={['avif', 'webp']}
+            widths={[480, 760, 1080]}
+            sizes="(max-width: 880px) 100vw, 42vw"
+            alt="Corey Mylchreest seated in a gilded throne chair surrounded by crew on set"
+            loading="lazy"
+            style="object-position: 50% 24%;"
+          />
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section-rule section-tinted">
+  <!-- Band 4: Warm Parchment Biography Teaser -->
+  <section class="curtain-band band--parchment">
     <div class="container split-grid">
-      <div class="sticky-label">
-        <p class="eyebrow">04 / Biography</p>
-        <h2 class="section-heading" style="margin-top: 0.75rem;">
-          From Bloomsbury Rehearsal Rooms to International Screen Drama
-        </h2>
-
-        <div
-          class="plate-frame plate-frame-portrait gallery-tile-frame"
-          style="margin-top: 2rem; max-width: 22rem;"
-        >
+      <div class="sticky-col" data-reveal="curtain">
+        <div class="plate-frame plate-frame--portrait" style="max-width: 24rem;">
           <Picture
-            src={gallery05}
+            src={gallery04}
             formats={['avif', 'webp']}
-            widths={[480, 760, 1080]}
-            sizes="(max-width: 960px) 100vw, 22rem"
-            alt="Corey Mylchreest smiling in a black henley against a red velvet backdrop"
+            widths={[480, 760, 1170]}
+            sizes="(max-width: 900px) 100vw, 24rem"
+            alt="Corey Mylchreest seated on timber floorboards in angled afternoon daylight"
             loading="lazy"
+            style="object-position: 50% 22%;"
           />
         </div>
+        <p class="plate-caption">Daylight Sitting · London Archive</p>
       </div>
 
-      <div class="prose">
+      <div class="prose" data-reveal="up">
+        <p class="eyebrow eyebrow--crimson" style="margin-bottom: 0.75rem;">Biography</p>
+        <h2 class="section-heading" style="margin-bottom: 1.5rem;">
+          From Bloomsbury Rehearsal Rooms to <em>International Screen Drama</em>
+        </h2>
         <p>
           Born in Leytonstone, East London, and trained at the Royal Academy of Dramatic Art
           (RADA), Corey Mylchreest built his earliest foundation in open-air Shakespeare—playing
@@ -255,38 +186,15 @@ const featureSlides = [
           Branagh’s staging of <em>King Lear</em>.
         </p>
         <p>
-          Recent and upcoming screen engagements span Netflix feature film <em>My Oxford Year</em> as
-          Jamie Davenport, Isabelle Sieb’s political thriller <em>Hostage</em> as Matheo Lewis, and
-          Chris Chibnall’s adaptation of <em>Agatha Christie’s Seven Dials</em>.
+          Recent screen engagements span Netflix feature film <em>My Oxford Year</em> as Jamie
+          Davenport, Isabelle Sieb’s political thriller <em>Hostage</em> as Matheo Lewis, and Chris
+          Chibnall’s adaptation of <em>Agatha Christie’s Seven Dials</em>.
         </p>
-        <p style="padding-top: 0.5rem;">
-          <a class="btn" href="/about">Read full biography &rarr;</a>
-        </p>
+        <div class="action-row">
+          <a class="btn btn--primary" href="/about">Full biography &amp; register &rarr;</a>
+          <a class="btn" href="/press">Press &amp; notes &rarr;</a>
+        </div>
       </div>
     </div>
   </section>
 </BaseLayout>
-
-<script>
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const root = document.getElementById('hero-carousel');
-  if (root && !reducedMotion.matches) {
-    const slides = Array.from(root.querySelectorAll<HTMLElement>('.hero-slide'));
-    let current = 0;
-
-    const advance = () => {
-      if (reducedMotion.matches) return;
-      slides[current].classList.remove('is-active');
-      slides[current].setAttribute('aria-hidden', 'true');
-      current = (current + 1) % slides.length;
-      const next = slides[current];
-      void next.offsetWidth;
-      next.classList.add('is-active');
-      next.setAttribute('aria-hidden', 'false');
-    };
-
-    if (slides.length > 1) {
-      window.setInterval(advance, 6000);
-    }
-  }
-</script>

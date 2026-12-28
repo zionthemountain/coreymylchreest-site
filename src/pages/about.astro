@@ -1,8 +1,21 @@
 ---
-import { Picture } from 'astro:assets';
+import { getImage, Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import aboutPortrait from '../assets/about.jpg';
+import PageHero from '../components/PageHero.astro';
+import { SITE } from '../data/site';
+import { aboutFaq, buildFaqJsonLd } from '../data/faq';
+import { buildBreadcrumbJsonLd, buildProfilePageJsonLd } from '../lib/seo';
+import gallery09 from '../assets/gallery-09.jpg';
 import gallery06 from '../assets/gallery-06.jpg';
+
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
+const aboutOg = await getImage({ src: gallery09, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const aboutImageUrl = new URL(aboutOg.src, `${siteUrl}/`).toString();
+const aboutBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
+  { name: 'Home', path: '/' },
+  { name: 'About', path: '/about/' },
+]);
+const profileJsonLd = buildProfilePageJsonLd(siteUrl, aboutImageUrl);
 
 const milestones = [
   {
@@ -36,7 +49,7 @@ const milestones = [
   },
   {
     year: '2023',
-    label: 'Global Breakthrough & West End',
+    label: 'Breakthrough & West End',
     detail:
       "Starred opposite India Amarteifio as Young King George III in Shonda Rhimes' Queen Charlotte: A Bridgerton Story, then returned to the stage for his West End debut as Edmund in Kenneth Branagh's King Lear at Wyndham's Theatre.",
   },
@@ -50,40 +63,53 @@ const milestones = [
 ---
 
 <BaseLayout
-  title="About — Corey Mylchreest Archive"
-  description="Comprehensive biography, RADA conservatory training, stage craft, and career chronology of British actor Corey Mylchreest."
+  title="About Corey Mylchreest — Biography, RADA Training & Career"
+  description="Full biography of British actor Corey Mylchreest: East London roots, RADA training, Queen Charlotte, King Lear West End debut, timeline, and FAQs."
+  backdrop={gallery09}
+  backdropAlt="Corey Mylchreest seated in a London lounge wearing a rust suede overshirt"
+  backdropPositionDesktop="50% 22%"
+  backdropPositionMobile="50% 24%"
+  backdropTint="terracotta"
+  ogImage={gallery09}
+  ogImageAlt="Corey Mylchreest editorial lounge portrait"
 >
-  <section class="page-header">
-    <div class="container page-header-grid">
-      <div>
-        <p class="eyebrow">01 / Biography</p>
-        <h1 class="page-title" style="margin-top: 0.9rem;">About</h1>
-      </div>
-      <p class="page-intro">
-        British stage and screen actor trained at the Royal Academy of Dramatic Art, moving from
-        open-air Shakespeare and London repertory stages into international film and limited
-        series.
-      </p>
-    </div>
-  </section>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(profileJsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(aboutBreadcrumbs)} />
+    <script type="application/ld+json" set:html={JSON.stringify(buildFaqJsonLd(aboutFaq))} />
+  </Fragment>
 
-  <section class="section-rule section-rule--no-border">
+  <PageHero
+    kicker="Biography & Dossier"
+    title="About"
+    titleItalic="the Actor"
+    lede="British stage and screen actor trained at the Royal Academy of Dramatic Art, moving from open-air Shakespeare and London repertory stages into international film and limited series."
+    frameCode="BIOGRAPHY"
+    accent="terracotta"
+    ctaHref="/work"
+    ctaLabel="View Filmography"
+    secondaryHref="/contact"
+    secondaryLabel="Representation"
+  />
+
+  <!-- Band 1: Warm Parchment Editorial Dossier & Chapters -->
+  <section id="page-content" class="curtain-band band--parchment">
     <div class="container split-grid">
-      <div class="sticky-label">
-        <div class="plate-frame plate-frame-portrait gallery-tile-frame about-hero-portrait" style="margin-bottom: 1.75rem;">
+      <div class="sticky-col" data-reveal="curtain">
+        <div class="plate-frame plate-frame--portrait" style="margin-bottom: 1.75rem; max-width: 24rem;">
           <Picture
-            src={aboutPortrait}
+            src={gallery06}
             formats={['avif', 'webp']}
-            widths={[400, 640, 800]}
-            sizes="(max-width: 960px) 100vw, 38vw"
-            alt="Black and white editorial portrait of Corey Mylchreest resting his face against his hand in a striped knit sweater"
-            loading="eager"
-            style="object-position: 50% 62%;"
+            widths={[480, 760, 1080]}
+            sizes="(max-width: 900px) 100vw, 24rem"
+            alt="Corey Mylchreest laughing in front of a deep red velvet curtain"
+            loading="lazy"
+            style="object-position: 50% 22%;"
           />
         </div>
 
-        <p class="eyebrow">Official Dossier</p>
-        <dl class="meta-table" style="margin-top: 1.1rem;">
+        <p class="eyebrow eyebrow--crimson" style="margin-bottom: 0.75rem;">Official Dossier</p>
+        <dl class="meta-table">
           <div class="meta-row">
             <dt>Full Name</dt>
             <dd>Corey Robert Mylchreest</dd>
@@ -107,7 +133,7 @@ const milestones = [
         </dl>
       </div>
 
-      <div class="prose">
+      <div class="prose" data-reveal="up">
         <h3>Early Years &amp; Youth Theatre</h3>
         <p>
           Born in Leytonstone, East London, on 8 May 1998, Corey Robert Mylchreest grew up in east
@@ -155,44 +181,60 @@ const milestones = [
     </div>
   </section>
 
-  <section class="section-rule section-tinted">
+  <!-- Band 2: Botanical Forest Chronology Register -->
+  <section class="curtain-band band--forest">
     <div class="container">
-      <div class="split-grid" style="margin-bottom: 2.5rem;">
-        <div class="sticky-label">
-          <p class="eyebrow">02 / Chronology</p>
-          <h2 class="section-heading" style="margin-top: 0.75rem;">Career Register</h2>
-          <p class="page-intro" style="margin-top: 1rem;">
-            Documented biographical, conservatory, stage, and screen milestones from 1998 to 2026.
-          </p>
+      <div class="split-header" data-reveal="up">
+        <div>
+          <p class="eyebrow">Chronology</p>
+          <h2 class="section-heading" style="margin-top: 0.65rem;">
+            Career <em>Register</em>
+          </h2>
         </div>
-
-        <div class="plate-frame plate-frame-portrait gallery-tile-frame" style="max-width: 24rem;">
-          <Picture
-            src={gallery06}
-            formats={['avif', 'webp']}
-            widths={[480, 760, 1080]}
-            sizes="(max-width: 960px) 100vw, 24rem"
-            alt="Corey Mylchreest laughing in front of a red velvet curtain"
-            loading="lazy"
-          />
-        </div>
+        <p class="page-intro">
+          Documented biographical, conservatory, stage, and screen milestones from 1998 to 2026.
+        </p>
       </div>
 
-      <ol class="index-list">
+      <ol class="index-list" data-reveal-stagger>
         {
           milestones.map((item) => (
             <li class="index-row">
               <div class="chronology-row">
                 <span class="index-num">{item.year}</span>
-                <span class="index-medium" style="color: var(--ink);">{item.label}</span>
-                <span class="prose" style="max-width: 62ch;">
-                  {item.detail}
-                </span>
+                <span class="index-medium">{item.label}</span>
+                <span class="prose">{item.detail}</span>
               </div>
             </li>
           ))
         }
       </ol>
+    </div>
+  </section>
+
+  <!-- Band 3: FAQ Accordion -->
+  <section class="curtain-band band--obsidian">
+    <div class="container split-grid">
+      <div data-reveal="up">
+        <p class="eyebrow">Reference</p>
+        <h2 class="section-heading" style="margin-top: 0.65rem;">
+          Frequently Asked <em>Questions</em>
+        </h2>
+        <p class="page-intro" style="margin-top: 0.9rem;">
+          Verified quick answers covering training, major credits, and representation.
+        </p>
+      </div>
+
+      <div class="faq-list" data-reveal-stagger>
+        {
+          aboutFaq.map((item) => (
+            <details class="faq-item">
+              <summary>{item.question}</summary>
+              <p class="faq-answer">{item.answer}</p>
+            </details>
+          ))
+        }
+      </div>
     </div>
   </section>
 </BaseLayout>

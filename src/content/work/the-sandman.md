@@ -12,7 +12,7 @@ synopsis: "In the opening chapter of the dark fantasy adaptation, Morpheus—Lor
 productionNote: "Mylchreest's television debut, appearing in the series premiere 'Sleep of the Just'."
 image: "../../assets/work-sandman.jpg"
 imageAlt: "Classical draped Greco-Roman marble sculpture inside a mist-filled stone gallery under side lighting"
-imageCaption: "Plate 06 — Classical stone gallery study in silver mist"
+imageCaption: "Classical stone gallery study in silver mist"
 externalImdb: "https://www.imdb.com/name/nm12107527/"
 ---
 

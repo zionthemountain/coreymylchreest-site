@@ -1,0 +1,131 @@
+---
+interface Props {
+  kicker: string;
+  title: string;
+  titleItalic?: string;
+  lede?: string;
+  frameCode?: string;
+  accent?: 'forest' | 'crimson' | 'terracotta' | 'gold';
+  ctaHref?: string;
+  ctaLabel?: string;
+  secondaryHref?: string;
+  secondaryLabel?: string;
+  backHref?: string;
+  backLabel?: string;
+  badge?: string;
+  scrollTarget?: string;
+  scrollLabel?: string;
+}
+
+const {
+  kicker,
+  title,
+  titleItalic,
+  lede,
+  frameCode = 'LONDON · ARCHIVE',
+  accent = 'gold',
+  ctaHref,
+  ctaLabel,
+  secondaryHref,
+  secondaryLabel,
+  backHref,
+  backLabel,
+  badge,
+  scrollTarget = '#page-content',
+  scrollLabel = 'Scroll',
+} = Astro.props;
+---
+
+<section class={`page-hero page-hero--${accent}`}>
+  <!-- Filmic Aperture Corner Ticks -->
+  <div class="hero-aperture" aria-hidden="true">
+    <span class="aperture-tick aperture-tick--tl"></span>
+    <span class="aperture-tick aperture-tick--tr"></span>
+    <span class="aperture-tick aperture-tick--bl"></span>
+    <span class="aperture-tick aperture-tick--br"></span>
+  </div>
+
+  <div class="container page-hero-top">
+    <div class="hero-meta-bar">
+      {
+        backHref && backLabel ? (
+          <a class="hero-back-link" href={backHref}>
+            &larr; {backLabel}
+          </a>
+        ) : (
+          <span class="hero-reel-dot">
+            <span class="reel-pulse" aria-hidden="true"></span>
+            {frameCode}
+          </span>
+        )
+      }
+      <span class="hero-meta-right">
+        {badge ? <span class="badge-members">{badge}</span> : frameCode && backHref ? frameCode : 'LONDON · ARCHIVE'}
+      </span>
+    </div>
+  </div>
+
+  <div class="container page-hero-inner" data-hero-drift>
+    <div class="page-hero-grid">
+      <div class="page-hero-heading-col">
+        <p class="page-hero-kicker hero-rise" style="--hero-i: 0;">{kicker}</p>
+
+        <h1 class="page-hero-title">
+          <span class="hero-line-mask">
+            <span class="hero-line-inner" style="--hero-i: 1;">{title}</span>
+          </span>
+          {
+            titleItalic && (
+              <span class="hero-line-mask">
+                <span class="hero-line-inner page-hero-title-italic" style="--hero-i: 2;">
+                  {titleItalic}
+                </span>
+              </span>
+            )
+          }
+        </h1>
+      </div>
+
+      {
+        (lede || ctaHref || secondaryHref) && (
+          <div class="page-hero-meta-col">
+            <div class="page-hero-rule hero-rule-draw" style="--hero-i: 3;" aria-hidden="true"></div>
+
+            {
+              lede && (
+                <p class="page-hero-lede hero-rise" style="--hero-i: 4;">
+                  {lede}
+                </p>
+              )
+            }
+
+            {
+              (ctaHref || secondaryHref) && (
+                <div class="page-hero-actions hero-rise" style="--hero-i: 5;">
+                  {ctaHref && ctaLabel && (
+                    <a class="btn btn--primary" href={ctaHref}>
+                      {ctaLabel} <span aria-hidden="true">&rarr;</span>
+                    </a>
+                  )}
+                  {secondaryHref && secondaryLabel && (
+                    <a class="btn btn--glass" href={secondaryHref}>
+                      {secondaryLabel} <span aria-hidden="true">&rarr;</span>
+                    </a>
+                  )}
+                </div>
+              )
+            }
+          </div>
+        )
+      }
+    </div>
+  </div>
+
+  <div class="container page-hero-bottom">
+    <span class="hero-caption-note">Corey Mylchreest · Independent Monograph</span>
+    <a class="scroll-cue" href={scrollTarget} aria-label={`${scrollLabel} to page content`}>
+      <span class="scroll-cue-label">{scrollLabel}</span>
+      <span class="scroll-cue-line" aria-hidden="true"></span>
+    </a>
+  </div>
+</section>

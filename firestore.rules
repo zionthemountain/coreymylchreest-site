@@ -1,0 +1,86 @@
+rules_version = '2';
+
+// Reference Firestore security rules for the Corey Mylchreest Archive & Members' Club.
+// Deploy via Firebase Console or CLI (`firebase deploy --only firestore:rules`).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isApprovedMember() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    // Admin registry (read self only; manage in Firebase Console)
+    match /admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Member profiles
+    match /members/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      // Applicants may create their own profile ONLY as 'pending'
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.status == 'pending';
+      // Only administrators can approve/revoke; members may delete their own profile when leaving
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+    }
+
+    // Private 1:1 Direct Line conversations between an approved member and admin
+    match /conversations/{memberUid} {
+      allow read: if isAdmin() || (isApprovedMember() && request.auth.uid == memberUid);
+      allow create: if isAdmin() || (isApprovedMember() && request.auth.uid == memberUid);
+      allow update: if isAdmin() || (isApprovedMember() && request.auth.uid == memberUid);
+      allow delete: if isAdmin();
+
+      match /messages/{msgId} {
+        allow read: if isAdmin() || (isApprovedMember() && request.auth.uid == memberUid);
+        allow create: if (isAdmin() && request.resource.data.sender == 'admin')
+          || (isApprovedMember()
+              && request.auth.uid == memberUid
+              && request.resource.data.sender == 'member');
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Multi-room Club Chat circles ('announcements', 'salon', 'stage-screen')
+    match /rooms/{roomId} {
+      allow read: if isAdmin() || isApprovedMember();
+      allow write: if isAdmin();
+
+      match /messages/{msgId} {
+        allow read: if isAdmin() || isApprovedMember();
+        // Announcements are admin-only; other circles allow approved members
+        allow create: if isAdmin()
+          || (isApprovedMember()
+              && roomId in ['salon', 'stage-screen']
+              && request.resource.data.author_uid == request.auth.uid
+              && request.resource.data.sender == 'member');
+        // Members may only update reactions on room messages; admins may pin/edit/delete
+        allow update: if isAdmin()
+          || (isApprovedMember()
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']));
+        allow delete: if isAdmin()
+          || (isApprovedMember() && resource.data.author_uid == request.auth.uid);
+      }
+    }
+
+    // Safety reports submitted from The Chat
+    match /reports/{reportId} {
+      allow create: if isAdmin()
+        || (isApprovedMember() && request.resource.data.reporter_uid == request.auth.uid);
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

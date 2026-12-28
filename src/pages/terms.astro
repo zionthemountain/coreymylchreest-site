@@ -1,25 +1,30 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import workKingLear from '../assets/work-king-lear.jpg';
 ---
 
 <BaseLayout
   title="Terms of Use — Corey Mylchreest Archive"
   description="Terms of use and editorial attribution notice for the Corey Mylchreest archive."
+  backdrop={workKingLear}
+  backdropAlt="Historic London West End theatre stage viewed from the wings"
+  backdropPositionDesktop="50% 42%"
+  backdropPositionMobile="50% 45%"
+  backdropTint="noir"
 >
-  <section class="page-header">
-    <div class="container page-header-grid">
-      <div>
-        <p class="eyebrow">Legal / 02</p>
-        <h1 class="page-title" style="margin-top: 0.9rem;">Terms of Use</h1>
-      </div>
-      <p class="page-intro">
-        Governing editorial attribution and archival information standards.
-      </p>
-    </div>
-  </section>
+  <PageHero
+    kicker="Legal"
+    title="Terms"
+    titleItalic="of Use"
+    lede="Governing editorial attribution, archival information standards, and Members’ Club conduct."
+    frameCode="LEGAL"
+    accent="gold"
+    scrollTarget="#page-content"
+  />
 
-  <section class="section-rule" style="border-top: none;">
-    <div class="container prose">
+  <section id="page-content" class="curtain-band band--glass">
+    <div class="container prose" data-reveal="up">
       <p>
         <strong>Archival Information.</strong> Biographical notes, production dates, and credit
         listings are compiled in good faith from publicly available sources for informational and
@@ -31,6 +36,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         intellectual property of their respective studios, broadcasters, theatres, and copyright
         holders. Should any rights holder require an attribution update or removal, please write to
         the editorial contact listed on the Contact page.
+      </p>
+      <p>
+        <strong>Independent Community.</strong> The Members’ Club and Chat are independent fan
+        community spaces and do not represent official correspondence from Corey Mylchreest or his
+        management. Access requires manual approval and adherence to the house rules.
       </p>
     </div>
   </section>

@@ -3,12 +3,17 @@ import '@fontsource/cormorant-garamond/latin-300.css';
 import '@fontsource/cormorant-garamond/latin-400.css';
 import '@fontsource/cormorant-garamond/latin-300-italic.css';
 import '@fontsource/cormorant-garamond/latin-400-italic.css';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
 import '@fontsource/manrope/latin-400.css';
 import '@fontsource/manrope/latin-500.css';
+import '@fontsource/manrope/latin-600.css';
 import '../styles/global.css';
 import { getImage, Picture } from 'astro:assets';
-import footerPhoto1 from '../assets/gallery-06.jpg';
-import footerPhoto2 from '../assets/gallery-10.jpg';
+import type { ImageMetadata } from 'astro';
+import { SITE } from '../data/site';
+import defaultBackdrop from '../assets/hero-portrait.jpg';
+import footerPhoto from '../assets/work-my-oxford-year.jpg';
 import roomPhoto from '../assets/gallery-13.jpg';
 import ogPhoto from '../assets/hero-portrait.jpg';
 
@@ -16,12 +21,40 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
-  theme?: 'light' | 'dark' | 'ivory';
+  backdrop?: ImageMetadata;
+  backdropDesktop?: ImageMetadata;
+  backdropAlt?: string;
+  backdropPosition?: string;
+  backdropPositionDesktop?: string;
+  backdropPositionMobile?: string;
+  backdropTint?: 'forest' | 'crimson' | 'terracotta' | 'gold' | 'noir';
+  backdropVideo?: string;
+  ogImage?: ImageMetadata;
+  ogImageAlt?: string;
 }
 
-const { title, description, noindex = false } = Astro.props;
-const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://coreymylchreest.org');
-const currentPath = Astro.url.pathname;
+const {
+  title,
+  description,
+  noindex = false,
+  backdrop = defaultBackdrop,
+  backdropDesktop,
+  backdropAlt = 'Atmospheric portrait study of Corey Mylchreest',
+  backdropPosition = '50% 20%',
+  backdropPositionDesktop = backdropPosition,
+  backdropPositionMobile = backdropPosition,
+  backdropTint = 'forest',
+  backdropVideo,
+  ogImage: customOgImage,
+  ogImageAlt = 'Portrait of Corey Mylchreest in a dark wool coat',
+} = Astro.props;
+
+const siteBase = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
+const rawPath = Astro.url.pathname;
+const normalizedPath =
+  rawPath === '/' ? '/' : rawPath.endsWith('/') ? rawPath : `${rawPath}/`;
+const canonicalURL = new URL(normalizedPath, `${siteBase}/`);
+const currentPath = rawPath;
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -34,15 +67,15 @@ const navLinks = [
 ];
 
 const menuBlocks = [
-  { num: '01', href: '/', label: 'Home', badge: false, photo: false },
-  { num: '02', href: '/about', label: 'About', badge: false, photo: false },
-  { num: '03', href: '/work', label: 'The Work', badge: false, photo: false },
-  { num: '04', href: '/gallery', label: 'Gallery', badge: false, photo: false },
-  { num: '05', href: '/press', label: 'Press', badge: false, photo: false },
-  { num: '06', href: '/club', label: 'The Club', badge: false, photo: false },
-  { num: '07', href: '/club/room', label: 'Members’ Room', badge: true, photo: true },
-  { num: '08', href: '/club/room/chat', label: 'The Chat', badge: true, photo: false },
-  { num: '09', href: '/contact', label: 'Contact', badge: false, photo: false },
+  { href: '/', label: 'Home', badge: false, photo: false },
+  { href: '/about', label: 'About', badge: false, photo: false },
+  { href: '/work', label: 'The Work', badge: false, photo: false },
+  { href: '/gallery', label: 'Gallery', badge: false, photo: false },
+  { href: '/press', label: 'Press', badge: false, photo: false },
+  { href: '/club', label: 'The Club', badge: false, photo: false },
+  { href: '/club/room', label: 'Members’ Room', badge: true, photo: true },
+  { href: '/club/room/chat', label: 'The Chat', badge: true, photo: false },
+  { href: '/contact', label: 'Contact', badge: false, photo: false },
 ];
 
 const footerNavigation = [
@@ -58,26 +91,15 @@ const footerNavigation = [
   { href: '/admin/login', label: 'Admin' },
 ];
 
-const externalLinks = [
-  { href: 'https://en.wikipedia.org/wiki/Corey_Mylchreest', label: 'Wikipedia' },
-  { href: 'https://www.imdb.com/name/nm12107527/', label: 'IMDb' },
-];
-
-const footerPhotos = [
-  { src: footerPhoto1, objectPosition: '50% 20%' },
-  { src: footerPhoto2, objectPosition: '50% 18%' },
-  { src: roomPhoto, objectPosition: '50% 35%' },
-];
-
-const roomBg = await getImage({ src: roomPhoto, width: 1000, format: 'webp', quality: 60 });
+const roomBg = await getImage({ src: roomPhoto, width: 1000, format: 'webp', quality: 62 });
 const ogImage = await getImage({
-  src: ogPhoto,
+  src: customOgImage ?? ogPhoto,
   width: 1200,
   height: 630,
   fit: 'cover',
   format: 'jpg',
 });
-const ogImageURL = new URL(ogImage.src, Astro.site ?? 'https://coreymylchreest.org').toString();
+const ogImageURL = new URL(ogImage.src, `${siteBase}/`).toString();
 
 const isCurrent = (href: string) => {
   if (href === '/') return currentPath === '/';
@@ -92,18 +114,35 @@ const isCurrent = (href: string) => {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta
+      name="robots"
+      content={
+        noindex
+          ? 'noindex, nofollow'
+          : 'index, follow, max-image-preview:large, max-snippet:-1'
+      }
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
-    <meta name="theme-color" content="#1E2A22" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content={SITE.shortName} />
+    <meta name="theme-color" content="#0D110F" />
     <link rel="canonical" href={canonicalURL.toString()} />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM Overview" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Corey Mylchreest Archive" />
+    <meta property="og:site_name" content={SITE.name} />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:image" content={ogImageURL} />
-    <meta property="og:image:alt" content="Portrait of Corey Mylchreest in a dark wool coat" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:image" content={ogImageURL} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL.toString()} />
@@ -111,6 +150,7 @@ const isCurrent = (href: string) => {
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <script is:inline>
+      document.documentElement.classList.add('js');
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.documentElement.classList.add('reveal-ready');
       }
@@ -118,6 +158,73 @@ const isCurrent = (href: string) => {
     <slot name="head" />
   </head>
   <body id="top">
+    <!-- Fixed Non-Scrollable Full-Bleed Photographic Stage -->
+    <div class="fixed-stage" data-tint={backdropTint} aria-hidden="true">
+      <div
+        class="fixed-stage-media"
+        style={`--stage-pos-desktop: ${backdropPositionDesktop}; --stage-pos-mobile: ${backdropPositionMobile};`}
+      >
+        {
+          backdropDesktop ? (
+            <>
+              <Picture
+                class="stage-img-mobile"
+                src={backdrop}
+                formats={['avif', 'webp']}
+                widths={[480, 768, 1080]}
+                sizes="100vw"
+                alt={backdropAlt}
+                loading="eager"
+                fetchpriority="high"
+              />
+              <Picture
+                class="stage-img-desktop"
+                src={backdropDesktop}
+                formats={['avif', 'webp']}
+                widths={[1024, 1440, 1920]}
+                sizes="100vw"
+                alt={backdropAlt}
+                loading="eager"
+                fetchpriority="high"
+              />
+            </>
+          ) : (
+            <Picture
+              src={backdrop}
+              formats={['avif', 'webp']}
+              widths={[640, 1080, 1600, 1920]}
+              sizes="100vw"
+              alt={backdropAlt}
+              loading="eager"
+              fetchpriority="high"
+            />
+          )
+        }
+        {
+          backdropVideo && (
+            <video
+              class="fixed-stage-video"
+              src={backdropVideo}
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+            />
+          )
+        }
+      </div>
+      <div class="fixed-stage-tint"></div>
+      <div class="fixed-stage-grain"></div>
+      <div class="fixed-stage-scrim"></div>
+      <div class="fixed-stage-depth"></div>
+      <div class="fixed-stage-vignette"></div>
+    </div>
+
+    <!-- Subtle 35mm Film Grain -->
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <!-- Burnished Gold Scroll Progress Hairline -->
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
     <a class="skip-link" href="#main-content">Skip to content</a>
 
@@ -125,7 +232,7 @@ const isCurrent = (href: string) => {
       <div class="container header-inner">
         <a class="brand-mark" href="/" aria-label="Corey Mylchreest Archive Home">
           <span class="brand-monogram">CM</span>
-          <span class="brand-label">Corey Mylchreest — Archive</span>
+          <span class="brand-label">Corey Mylchreest <em>Archive</em></span>
         </a>
 
         <div class="header-actions">
@@ -164,7 +271,7 @@ const isCurrent = (href: string) => {
       <div class="menu-top">
         <a class="brand-mark" href="/" tabindex="-1" aria-label="Corey Mylchreest Archive Home">
           <span class="brand-monogram">CM</span>
-          <span class="brand-label">Corey Mylchreest — Archive</span>
+          <span class="brand-label">Corey Mylchreest <em>Archive</em></span>
         </a>
         <button type="button" class="menu-close" id="menu-close">Close</button>
       </div>
@@ -179,7 +286,6 @@ const isCurrent = (href: string) => {
                 style={`--i: ${i};${item.photo ? ` --menu-photo: url(${roomBg.src});` : ''}`}
                 tabindex="-1"
               >
-                <span class="menu-num">{item.num} /</span>
                 <span class="menu-label">{item.label}</span>
                 {item.badge && <span class="menu-badge">MEMBERS ONLY</span>}
                 <span class="menu-arrow" aria-hidden="true">
@@ -196,38 +302,35 @@ const isCurrent = (href: string) => {
       <slot />
     </main>
 
+    <!-- Single-Image Atmospheric Filmic Footer -->
     <footer class="site-footer" aria-labelledby="footer-title">
-      <div class="footer-photo-strip" aria-hidden="true">
-        {
-          footerPhotos.map((photo) => (
-            <div class="footer-photo-cell">
-              <Picture
-                src={photo.src}
-                formats={['avif', 'webp']}
-                widths={[480, 760]}
-                sizes="(max-width: 767px) 50vw, 33.33vw"
-                alt=""
-                loading="lazy"
-                style={`object-position: ${photo.objectPosition};`}
-              />
-            </div>
-          ))
-        }
+      <div class="footer-backdrop" aria-hidden="true">
+        <Picture
+          src={footerPhoto}
+          formats={['avif', 'webp']}
+          widths={[768, 1200, 1600]}
+          sizes="100vw"
+          alt=""
+          loading="lazy"
+          style="object-position: 50% 45%;"
+        />
+        <div class="footer-scrim"></div>
       </div>
 
       <div class="container footer-body">
         <div class="footer-main">
           <div class="footer-brand">
-            <h2 class="footer-title" id="footer-title">Corey Mylchreest Archive</h2>
-            <p class="footer-statement">
-              An independent archive. Not affiliated with Corey Mylchreest or his representatives.
-            </p>
-            <p class="footer-year">© 2022–2026 Corey Mylchreest Archive</p>
+            <p class="eyebrow eyebrow--gold">End Reel · Archive</p>
+            <h2 class="footer-title" id="footer-title">
+              Corey Mylchreest <em>Archive</em>
+            </h2>
+            <p class="footer-statement">{SITE.disclaimer}</p>
+            <p class="footer-year">© 2022–2026 {SITE.name}</p>
             <a class="footer-back-to-top" href="#top">Back to top &uarr;</a>
           </div>
 
           <nav class="footer-col" aria-label="Footer navigation">
-            <h3 class="footer-heading">Navigation</h3>
+            <h3 class="footer-heading">Index</h3>
             <ul class="footer-links footer-links--two-col">
               {
                 footerNavigation.map((l) => (
@@ -243,17 +346,13 @@ const isCurrent = (href: string) => {
             <h3 class="footer-heading">Correspondence &amp; Legal</h3>
             <ul class="footer-links">
               <li>
-                <a href="mailto:management@coreymylchreestofficial.com">
-                  management@coreymylchreestofficial.com
-                </a>
+                <a href={`mailto:${SITE.email.management}`}>{SITE.email.management}</a>
               </li>
               <li>
-                <a href="mailto:community@coreymylchreestofficial.com">
-                  community@coreymylchreestofficial.com
-                </a>
+                <a href={`mailto:${SITE.email.community}`}>{SITE.email.community}</a>
               </li>
               {
-                externalLinks.map((l) => (
+                SITE.socials.map((l) => (
                   <li>
                     <a href={l.href} target="_blank" rel="noopener noreferrer">
                       {l.label}
@@ -271,61 +370,15 @@ const isCurrent = (href: string) => {
     </footer>
 
     <script>
-      import { onAuthStateChanged, type User } from 'firebase/auth';
-      import { collection, onSnapshot, type Unsubscribe } from 'firebase/firestore';
-      import { fetchTotalUnreadCount } from '../lib/chat';
-      import { auth, checkIsAdmin, db, getMemberByUid } from '../lib/firebase';
+      import { initMotion } from '../scripts/motion';
 
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const sections = Array.from(
-        document.querySelectorAll('main > section:not(.hero-section):not(.page-header)')
-      );
+      initMotion();
 
-      if (!prefersReducedMotion && 'IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('is-revealed');
-                observer.unobserve(entry.target);
-              }
-            }
-          },
-          { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
-        );
-
-        for (const section of sections) {
-          section.setAttribute('data-reveal', '');
-          const rect = section.getBoundingClientRect();
-          if (rect.top < window.innerHeight * 0.96) {
-            section.classList.add('is-revealed');
-          } else {
-            observer.observe(section);
-          }
-        }
-      }
-
-      const progressEl = document.getElementById('scroll-progress');
-      if (progressEl && !prefersReducedMotion) {
-        let ticking = false;
-        const updateProgress = () => {
-          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-          const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-          progressEl.style.transform = `scaleX(${ratio})`;
-          ticking = false;
-        };
-
-        updateProgress();
-        window.addEventListener(
-          'scroll',
-          () => {
-            if (!ticking) {
-              ticking = true;
-              window.requestAnimationFrame(updateProgress);
-            }
-          },
-          { passive: true }
-        );
+      // Register minimal Service Worker for PWA installability
+      if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
       }
 
       // Menu overlay
@@ -371,250 +424,250 @@ const isCurrent = (href: string) => {
         });
       }
 
-      // Conditional /admin + signed-in /club/room/chat nav links & live unread badge
-      const siteNav = document.querySelector<HTMLElement>('.site-nav');
-      const menuList = document.querySelector<HTMLUListElement>('.menu-list');
-      let navSyncGen = 0;
-      let activeNavUser: { id: string; isAdmin: boolean } | null = null;
-      let navUnsubs: Unsubscribe[] = [];
-      let navAdminMsgUnsubs = new Map<string, Unsubscribe>();
-
-      function cleanupNavListeners() {
-        for (const unsub of navUnsubs) {
-          unsub();
-        }
-        navUnsubs = [];
-        for (const unsub of navAdminMsgUnsubs.values()) {
-          unsub();
-        }
-        navAdminMsgUnsubs.clear();
-      }
-
-      function setChatNavRendered(canChat: boolean) {
-        if (!siteNav) return;
-        const isCurrentChat =
-          window.location.pathname === '/club/room/chat' ||
-          window.location.pathname.startsWith('/club/room/chat/');
-        const existing = siteNav.querySelector<HTMLAnchorElement>('[data-chat-nav]');
-        if (canChat && !existing) {
-          const link = document.createElement('a');
-          link.href = '/club/room/chat';
-          link.setAttribute('data-chat-nav', '');
-          if (isCurrentChat) link.setAttribute('aria-current', 'page');
-
-          const label = document.createElement('span');
-          label.textContent = 'Chat';
-          link.append(label);
-
-          const contactLink = siteNav.querySelector<HTMLAnchorElement>('a[href="/contact"]');
-          if (contactLink) {
-            siteNav.insertBefore(link, contactLink);
-          } else {
-            siteNav.append(link);
-          }
-        } else if (!canChat && existing) {
-          existing.remove();
-        }
-      }
-
-      function renderChatUnreadBadges(count: number) {
-        const chatLinks = Array.from(
-          document.querySelectorAll<HTMLAnchorElement>(
-            '.site-nav a[href="/club/room/chat"], .menu-list a[href="/club/room/chat"], .footer-links a[href="/club/room/chat"]'
-          )
-        );
-
-        for (const link of chatLinks) {
-          const existing = link.querySelector<HTMLElement>('[data-chat-unread]');
-          if (count <= 0) {
-            existing?.remove();
-            continue;
-          }
-
-          const label = count > 99 ? '99+' : String(count);
-          if (existing) {
-            existing.textContent = label;
-            existing.setAttribute('aria-label', `${count} unread`);
-            continue;
-          }
-
-          const badge = document.createElement('span');
-          badge.className = 'unread-badge';
-          badge.setAttribute('data-chat-unread', '');
-          badge.setAttribute('aria-label', `${count} unread`);
-          badge.textContent = label;
-
-          const arrow = link.querySelector('.menu-arrow');
-          if (arrow) {
-            link.insertBefore(badge, arrow);
-          } else {
-            link.append(badge);
-          }
-        }
-      }
-
-      function setAdminNavRendered(isAdmin: boolean) {
-        const isCurrentAdmin =
-          window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
-
-        if (siteNav) {
-          const existing = siteNav.querySelector<HTMLAnchorElement>('[data-admin-nav]');
-          if (isAdmin && !existing) {
-            const link = document.createElement('a');
-            link.href = '/admin';
-            link.textContent = 'Admin';
-            link.setAttribute('data-admin-nav', '');
-            if (isCurrentAdmin) link.setAttribute('aria-current', 'page');
-            siteNav.append(link);
-          } else if (!isAdmin && existing) {
-            existing.remove();
-          }
-        }
-
-        if (menuList) {
-          const existingItem = menuList.querySelector<HTMLLIElement>('[data-admin-menu-item]');
-          if (isAdmin && !existingItem) {
-            const li = document.createElement('li');
-            li.setAttribute('data-admin-menu-item', '');
-
-            const link = document.createElement('a');
-            link.className = 'menu-block';
-            link.href = '/admin';
-            link.style.setProperty('--i', '9');
-            link.tabIndex = overlay?.classList.contains('is-open') ? 0 : -1;
-            if (isCurrentAdmin) link.setAttribute('aria-current', 'page');
-
-            const num = document.createElement('span');
-            num.className = 'menu-num';
-            num.textContent = '10 /';
-
-            const label = document.createElement('span');
-            label.className = 'menu-label';
-            label.textContent = 'Admin';
-
-            const badge = document.createElement('span');
-            badge.className = 'menu-badge';
-            badge.textContent = 'ADMIN';
-
-            const arrow = document.createElement('span');
-            arrow.className = 'menu-arrow';
-            arrow.setAttribute('aria-hidden', 'true');
-            arrow.textContent = '↗';
-
-            link.append(num, label, badge, arrow);
-            li.append(link);
-            menuList.append(li);
-          } else if (!isAdmin && existingItem) {
-            existingItem.remove();
-          }
-        }
-      }
-
-      async function refreshUnreadBadges() {
-        if (!activeNavUser) {
-          renderChatUnreadBadges(0);
-          return;
-        }
-        const total = await fetchTotalUnreadCount(activeNavUser.id, activeNavUser.isAdmin);
-        renderChatUnreadBadges(total);
-      }
-
-      async function syncSessionNav(user: User | null) {
-        const gen = ++navSyncGen;
-
-        cleanupNavListeners();
-
-        if (!user) {
-          activeNavUser = null;
-          setAdminNavRendered(false);
-          setChatNavRendered(false);
-          renderChatUnreadBadges(0);
-          return;
-        }
-
-        const isAdmin = await checkIsAdmin(user.uid);
-
-        if (gen !== navSyncGen) return;
-
-        let canChat = isAdmin;
-        if (!isAdmin) {
+      // Lazy-load Firebase session nav ONLY on /club/*, /admin/*, or when a session hint exists
+      // (keeps public editorial pages fast & lightweight for Core Web Vitals / SEO).
+      const path = window.location.pathname;
+      const shouldLoadAuthNav =
+        path.startsWith('/club') ||
+        path.startsWith('/admin') ||
+        (() => {
           try {
-            const member = await getMemberByUid(user.uid);
-            if (gen !== navSyncGen) return;
-            canChat = member?.status === 'approved';
+            return window.localStorage.getItem('cm_has_session') === '1';
           } catch {
-            if (gen !== navSyncGen) return;
-            canChat = false;
+            return false;
           }
-        }
+        })();
 
-        setAdminNavRendered(isAdmin);
-        setChatNavRendered(canChat);
+      if (shouldLoadAuthNav) {
+        void (async () => {
+          const [{ onAuthStateChanged }, { collection, onSnapshot }, { fetchTotalUnreadCount }, fb] =
+            await Promise.all([
+              import('firebase/auth'),
+              import('firebase/firestore'),
+              import('../lib/chat'),
+              import('../lib/firebase'),
+            ]);
 
-        if (!canChat) {
-          activeNavUser = null;
-          renderChatUnreadBadges(0);
-          return;
-        }
+          const { auth, checkIsAdmin, clearHasSession, db, getMemberByUid, markHasSession } = fb;
+          const siteNav = document.querySelector<HTMLElement>('.site-nav');
+          const menuList = document.querySelector<HTMLUListElement>('.menu-list');
+          let navSyncGen = 0;
+          let activeNavUser: { id: string; isAdmin: boolean } | null = null;
+          let navUnsubs: Array<() => void> = [];
+          const navAdminMsgUnsubs = new Map<string, () => void>();
 
-        activeNavUser = { id: user.uid, isAdmin };
-        await refreshUnreadBadges();
+          function cleanupNavListeners() {
+            for (const unsub of navUnsubs) unsub();
+            navUnsubs = [];
+            for (const unsub of navAdminMsgUnsubs.values()) unsub();
+            navAdminMsgUnsubs.clear();
+          }
 
-        if (gen !== navSyncGen) return;
+          function setChatNavRendered(canChat: boolean) {
+            if (!siteNav) return;
+            const isCurrentChat =
+              window.location.pathname === '/club/room/chat' ||
+              window.location.pathname.startsWith('/club/room/chat/');
+            const existing = siteNav.querySelector<HTMLAnchorElement>('[data-chat-nav]');
+            if (canChat && !existing) {
+              const link = document.createElement('a');
+              link.href = '/club/room/chat';
+              link.setAttribute('data-chat-nav', '');
+              if (isCurrentChat) link.setAttribute('aria-current', 'page');
 
-        if (isAdmin) {
-          const convsUnsub = onSnapshot(
-            collection(db, 'conversations'),
-            (snap) => {
-              if (gen !== navSyncGen) return;
-              const currentIds = new Set<string>();
-              for (const convDoc of snap.docs) {
-                currentIds.add(convDoc.id);
-                if (!navAdminMsgUnsubs.has(convDoc.id)) {
-                  const msgUnsub = onSnapshot(
-                    collection(db, 'conversations', convDoc.id, 'messages'),
-                    () => {
-                      void refreshUnreadBadges();
-                    },
-                    () => {}
-                  );
-                  navAdminMsgUnsubs.set(convDoc.id, msgUnsub);
-                }
+              const label = document.createElement('span');
+              label.textContent = 'Chat';
+              link.append(label);
+
+              const contactLink = siteNav.querySelector<HTMLAnchorElement>('a[href="/contact"]');
+              if (contactLink) {
+                siteNav.insertBefore(link, contactLink);
+              } else {
+                siteNav.append(link);
               }
-              for (const existingId of Array.from(navAdminMsgUnsubs.keys())) {
-                if (!currentIds.has(existingId)) {
-                  navAdminMsgUnsubs.get(existingId)?.();
-                  navAdminMsgUnsubs.delete(existingId);
-                }
+            } else if (!canChat && existing) {
+              existing.remove();
+            }
+          }
+
+          function renderChatUnreadBadges(count: number) {
+            const chatLinks = Array.from(
+              document.querySelectorAll<HTMLAnchorElement>(
+                '.site-nav a[href="/club/room/chat"], .menu-list a[href="/club/room/chat"], .footer-links a[href="/club/room/chat"]'
+              )
+            );
+
+            for (const link of chatLinks) {
+              const existing = link.querySelector<HTMLElement>('[data-chat-unread]');
+              if (count <= 0) {
+                existing?.remove();
+                continue;
               }
-              void refreshUnreadBadges();
-            },
-            () => {}
-          );
-          navUnsubs.push(convsUnsub);
-        } else {
-          const msgsUnsub = onSnapshot(
-            collection(db, 'conversations', user.uid, 'messages'),
-            () => {
-              void refreshUnreadBadges();
-            },
-            () => {}
-          );
-          navUnsubs.push(msgsUnsub);
-        }
+              const label = count > 99 ? '99+' : String(count);
+              if (existing) {
+                existing.textContent = label;
+                existing.setAttribute('aria-label', `${count} unread`);
+                continue;
+              }
+              const badge = document.createElement('span');
+              badge.className = 'unread-badge';
+              badge.setAttribute('data-chat-unread', '');
+              badge.setAttribute('aria-label', `${count} unread`);
+              badge.textContent = label;
+
+              const arrow = link.querySelector('.menu-arrow');
+              if (arrow) link.insertBefore(badge, arrow);
+              else link.append(badge);
+            }
+          }
+
+          function setAdminNavRendered(isAdmin: boolean) {
+            const isCurrentAdmin =
+              window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
+
+            if (siteNav) {
+              const existing = siteNav.querySelector<HTMLAnchorElement>('[data-admin-nav]');
+              if (isAdmin && !existing) {
+                const link = document.createElement('a');
+                link.href = '/admin';
+                link.textContent = 'Admin';
+                link.setAttribute('data-admin-nav', '');
+                if (isCurrentAdmin) link.setAttribute('aria-current', 'page');
+                siteNav.append(link);
+              } else if (!isAdmin && existing) {
+                existing.remove();
+              }
+            }
+
+            if (menuList) {
+              const existingItem = menuList.querySelector<HTMLLIElement>('[data-admin-menu-item]');
+              if (isAdmin && !existingItem) {
+                const li = document.createElement('li');
+                li.setAttribute('data-admin-menu-item', '');
+
+                const link = document.createElement('a');
+                link.className = 'menu-block';
+                link.href = '/admin';
+                link.style.setProperty('--i', '9');
+                link.tabIndex = overlay?.classList.contains('is-open') ? 0 : -1;
+                if (isCurrentAdmin) link.setAttribute('aria-current', 'page');
+
+                const label = document.createElement('span');
+                label.className = 'menu-label';
+                label.textContent = 'Admin';
+
+                const badge = document.createElement('span');
+                badge.className = 'menu-badge';
+                badge.textContent = 'ADMIN';
+
+                const arrow = document.createElement('span');
+                arrow.className = 'menu-arrow';
+                arrow.setAttribute('aria-hidden', 'true');
+                arrow.textContent = '↗';
+
+                link.append(label, badge, arrow);
+                li.append(link);
+                menuList.append(li);
+              } else if (!isAdmin && existingItem) {
+                existingItem.remove();
+              }
+            }
+          }
+
+          async function refreshUnreadBadges() {
+            if (!activeNavUser) {
+              renderChatUnreadBadges(0);
+              return;
+            }
+            const total = await fetchTotalUnreadCount(activeNavUser.id, activeNavUser.isAdmin);
+            renderChatUnreadBadges(total);
+          }
+
+          async function syncSessionNav(user: import('firebase/auth').User | null) {
+            const gen = ++navSyncGen;
+            cleanupNavListeners();
+
+            if (!user) {
+              activeNavUser = null;
+              clearHasSession();
+              setAdminNavRendered(false);
+              setChatNavRendered(false);
+              renderChatUnreadBadges(0);
+              return;
+            }
+
+            markHasSession();
+            const isAdmin = await checkIsAdmin(user.uid);
+            if (gen !== navSyncGen) return;
+
+            let canChat = isAdmin;
+            if (!isAdmin) {
+              try {
+                const member = await getMemberByUid(user.uid);
+                if (gen !== navSyncGen) return;
+                canChat = member?.status === 'approved';
+              } catch {
+                if (gen !== navSyncGen) return;
+                canChat = false;
+              }
+            }
+
+            setAdminNavRendered(isAdmin);
+            setChatNavRendered(canChat);
+
+            if (!canChat) {
+              activeNavUser = null;
+              renderChatUnreadBadges(0);
+              return;
+            }
+
+            activeNavUser = { id: user.uid, isAdmin };
+            await refreshUnreadBadges();
+            if (gen !== navSyncGen) return;
+
+            if (isAdmin) {
+              const convsUnsub = onSnapshot(
+                collection(db, 'conversations'),
+                (snap) => {
+                  if (gen !== navSyncGen) return;
+                  const currentIds = new Set<string>();
+                  for (const convDoc of snap.docs) {
+                    currentIds.add(convDoc.id);
+                    if (!navAdminMsgUnsubs.has(convDoc.id)) {
+                      const msgUnsub = onSnapshot(
+                        collection(db, 'conversations', convDoc.id, 'messages'),
+                        () => void refreshUnreadBadges(),
+                        () => {}
+                      );
+                      navAdminMsgUnsubs.set(convDoc.id, msgUnsub);
+                    }
+                  }
+                  for (const existingId of Array.from(navAdminMsgUnsubs.keys())) {
+                    if (!currentIds.has(existingId)) {
+                      navAdminMsgUnsubs.get(existingId)?.();
+                      navAdminMsgUnsubs.delete(existingId);
+                    }
+                  }
+                  void refreshUnreadBadges();
+                },
+                () => {}
+              );
+              navUnsubs.push(convsUnsub);
+            } else {
+              const msgsUnsub = onSnapshot(
+                collection(db, 'conversations', user.uid, 'messages'),
+                () => void refreshUnreadBadges(),
+                () => {}
+              );
+              navUnsubs.push(msgsUnsub);
+            }
+          }
+
+          window.addEventListener('cm:chat-read-updated', () => void refreshUnreadBadges());
+          window.addEventListener('beforeunload', () => cleanupNavListeners());
+          onAuthStateChanged(auth, (user) => void syncSessionNav(user));
+        })();
       }
-
-      window.addEventListener('cm:chat-read-updated', () => {
-        void refreshUnreadBadges();
-      });
-
-      window.addEventListener('beforeunload', () => {
-        cleanupNavListeners();
-      });
-
-      onAuthStateChanged(auth, (user) => {
-        void syncSessionNav(user);
-      });
     </script>
   </body>
 </html>

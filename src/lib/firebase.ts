@@ -11,12 +11,21 @@ import {
 } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyCV-p2yNeL6004PeDEq8xz05bZyjmy0ccQ',
-  authDomain: 'corey-archive.firebaseapp.com',
-  projectId: 'corey-archive',
-  storageBucket: 'corey-archive.firebasestorage.app',
-  messagingSenderId: '137197438213',
-  appId: '1:137197438213:web:8b94b951cbb81d40c8636c',
+  apiKey:
+    import.meta.env.PUBLIC_FIREBASE_API_KEY ||
+    'AIzaSyCV-p2yNeL6004PeDEq8xz05bZyjmy0ccQ',
+  authDomain:
+    import.meta.env.PUBLIC_FIREBASE_AUTH_DOMAIN ||
+    'corey-archive.firebaseapp.com',
+  projectId: import.meta.env.PUBLIC_FIREBASE_PROJECT_ID || 'corey-archive',
+  storageBucket:
+    import.meta.env.PUBLIC_FIREBASE_STORAGE_BUCKET ||
+    'corey-archive.firebasestorage.app',
+  messagingSenderId:
+    import.meta.env.PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '137197438213',
+  appId:
+    import.meta.env.PUBLIC_FIREBASE_APP_ID ||
+    '1:137197438213:web:8b94b951cbb81d40c8636c',
 };
 
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -67,6 +76,31 @@ export type PendingJoinData = {
 
 export const EMAIL_FOR_SIGN_IN_KEY = 'cm_email_for_sign_in';
 export const PENDING_JOIN_KEY = 'cm_pending_join';
+export const SESSION_HINT_KEY = 'cm_has_session';
+
+export function markHasSession(): void {
+  try {
+    window.localStorage.setItem(SESSION_HINT_KEY, '1');
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+export function clearHasSession(): void {
+  try {
+    window.localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+export function hasSessionHint(): boolean {
+  try {
+    return window.localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function storeSignInEmail(email: string): void {
   try {
