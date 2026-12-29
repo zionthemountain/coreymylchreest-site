@@ -1,46 +1,52 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import workKingLear from '../assets/work-king-lear.jpg';
 ---
 
 <BaseLayout
   title="Privacy Policy — Corey Mylchreest Archive"
-  description="Static-site privacy notice for the Corey Mylchreest editorial archive."
+  description="Privacy notice for the Corey Mylchreest editorial archive and Members' Club."
+  backdrop={workKingLear}
+  backdropAlt="Historic London West End theatre stage viewed from the wings"
+  backdropPositionDesktop="50% 42%"
+  backdropPositionMobile="50% 45%"
+  backdropTint="noir"
 >
-  <section class="page-header">
-    <div class="container page-header-grid">
-      <div>
-        <p class="eyebrow">Legal / 01</p>
-        <h1 class="page-title" style="margin-top: 0.9rem;">Privacy Policy</h1>
-      </div>
-      <p class="page-intro">
-        This static publication operates without user accounts, advertising networks, or behavioral
-        tracking scripts.
-      </p>
-    </div>
-  </section>
+  <PageHero
+    kicker="Legal"
+    title="Privacy"
+    titleItalic="Policy"
+    lede="How this editorial monograph and Members’ Club handle correspondence, sessions, and community records."
+    frameCode="LEGAL"
+    accent="gold"
+    scrollTarget="#page-content"
+  />
 
-  <section class="section-rule" style="border-top: none;">
-    <div class="container prose">
+  <section id="page-content" class="curtain-band band--glass">
+    <div class="container prose" data-reveal="up">
       <p>
-        <strong>Zero Tracking &amp; Cookies.</strong> This website is delivered purely as static HTML,
-        CSS, and optimized image assets. It does not set advertising or analytics cookies, run
-        fingerprinting scripts, or maintain a user database.
+        <strong>Minimal Tracking.</strong> Public editorial pages are served as static HTML, CSS,
+        and optimized images without advertising networks or behavioral tracking scripts.
       </p>
       <p>
-        <strong>Server Access Logs.</strong> As with any standard web host or content delivery
-        network, transient technical metadata (such as IP address, browser user agent, and request
-        timestamp) may be processed temporarily by infrastructure providers strictly to serve pages
-        and protect against abuse.
+        <strong>Members’ Club &amp; Authentication.</strong> If you choose to apply for the
+        independent Members’ Club, Firebase Authentication and Cloud Firestore store your email
+        address, chosen display name, approval status, randomized card number, and messages you
+        explicitly send inside the Members’ Room or Chat.
+      </p>
+      <p>
+        <strong>Server Access Logs.</strong> Standard infrastructure logs (such as IP address, user
+        agent, and timestamp) may be processed temporarily by hosting providers strictly to deliver
+        pages and protect against abuse.
       </p>
       <p>
         <strong>External Links.</strong> Outbound references to Wikipedia, IMDb, Instagram, or
-        editorial publications are subject to the independent privacy policies of those respective
-        platforms.
+        representation agencies are governed by those platforms’ independent privacy policies.
       </p>
       <p>
-        <strong>Correspondence.</strong> If you choose to send an email to the archive editorial
-        address listed on the Contact page, your message and email address are used solely to respond
-        to your inquiry or apply a factual correction.
+        <strong>Correspondence.</strong> Emails sent to the archive addresses listed on the Contact
+        page are used solely to respond to your inquiry or apply factual corrections.
       </p>
     </div>
   </section>

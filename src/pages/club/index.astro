@@ -1,68 +1,173 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import MembershipCard from '../../components/MembershipCard.astro';
+import { SITE } from '../../data/site';
+import { buildFaqJsonLd, clubFaq } from '../../data/faq';
+import { buildBreadcrumbJsonLd } from '../../lib/seo';
+import gallery13 from '../../assets/gallery-13.jpg';
+
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
+const clubBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
+  { name: 'Home', path: '/' },
+  { name: 'The Club', path: '/club/' },
+]);
 ---
 
 <BaseLayout
-  title="The Club — Corey Mylchreest Archive"
-  description="Independent fan community membership card, Members’ Room, and member inbox for the Corey Mylchreest Archive."
+  title="Corey Mylchreest Members’ Club — Fan Community & Chat"
+  description="Join the independent Corey Mylchreest Archive Members’ Club for a numbered membership card, archive dispatches, and moderated community chat rooms."
+  backdrop={gallery13}
+  backdropAlt="Corey Mylchreest seated in a gilded throne chair surrounded by warm candlelight"
+  backdropPositionDesktop="50% 22%"
+  backdropPositionMobile="50% 24%"
+  backdropTint="crimson"
+  ogImage={gallery13}
+  ogImageAlt="Corey Mylchreest seated in a gilded throne chair on set"
 >
-  <div class="club-page">
-    <section class="club-hero page-header">
-      <div class="container">
-        <p class="eyebrow">06 / Independent Fan Community</p>
-        <h1 class="page-title">The Members’ Club</h1>
-        <p class="club-lede">
-          A quiet community corner of the archive with a numbered membership card, the Members’
-          Room, and the member inbox.
-        </p>
-      </div>
-    </section>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(clubBreadcrumbs)} />
+    <script type="application/ld+json" set:html={JSON.stringify(buildFaqJsonLd(clubFaq))} />
+  </Fragment>
 
-    <section class="container club-grid">
-      <div>
-        <div class="member-card membership-card" aria-label="Sample membership card">
-          <div class="member-card-top">
-            <span class="member-card-eyebrow">INDEPENDENT FAN COMMUNITY</span>
-            <span class="member-card-title">The Members’ Club</span>
-            <span class="member-card-rule" aria-hidden="true"></span>
-          </div>
+  <PageHero
+    kicker="Independent Fan Community"
+    title="The Members’"
+    titleItalic="Club"
+    lede="A quiet community sanctuary featuring a numbered foil membership card, curated archive dispatches, the Members’ Room, and a moderated multi-room Chat Salon."
+    frameCode="THE CLUB"
+    accent="crimson"
+    badge="MEMBERS ONLY"
+    ctaHref="/club/join/"
+    ctaLabel="Apply for Membership"
+    secondaryHref="/club/room/"
+    secondaryLabel="Members’ Room"
+  />
 
-          <div class="member-card-mid">
-            <span class="member-card-sublabel">MEMBERSHIP NUMBER</span>
-            <span class="member-card-number">CM 000000</span>
-          </div>
-
-          <div class="member-card-bottom">
-            <span class="member-card-foot">COMMUNITY MEMBERSHIP</span>
-            <span class="member-card-foot member-card-foot--sample">SAMPLE</span>
-          </div>
-
-          <span class="member-card-monogram" aria-hidden="true">CM</span>
-        </div>
+  <!-- Band 1: Forest Emerald — Interactive 3D Membership Card & Benefits -->
+  <section id="page-content" class="curtain-band band--forest">
+    <div class="container split-grid" style="align-items: center;">
+      <div data-reveal="up">
+        <MembershipCard holder="Archive Member" number="CM 482913" since="2026" isSample={true} />
 
         <p class="club-note">
-          Membership is for the independent fan community and does not imply personal access to
-          Corey Mylchreest or his management.
+          Move your pointer across the card on desktop to catch the foil sheen. Membership numbers
+          are assigned randomly (never in order) to preserve privacy.
         </p>
       </div>
 
-      <div id="join">
+      <div id="join" data-reveal="up">
         <p class="eyebrow">Community Access</p>
-        <h2 class="section-heading" style="margin-top: 0.65rem;">Join the Club</h2>
+        <h2 class="section-heading" style="margin-top: 0.65rem;">
+          Join the <em>Archive Club</em>
+        </h2>
         <ul class="club-list">
-          <li>A numbered community membership card, starting CM 000000</li>
-          <li>Access to the independent fan community Members’ Room</li>
-          <li>Access to the community member inbox and room discussions</li>
+          <li>A random numbered community card (CM 000001–999999), printable from your room</li>
+          <li>Curated screening notes and archive dispatches in the Members’ Room</li>
+          <li>Access to multi-room discussions in The Chat (18+ &amp; house rules required)</li>
+          <li>Private Direct Line to the archive moderation team</li>
         </ul>
         <div class="action-row">
-          <a class="btn btn--primary" href="/club/join">Join the club &rarr;</a>
-          <a class="btn" href="/club/room">Members’ Room &rarr;</a>
+          <a class="btn btn--primary" href="/club/join/">Apply for membership &rarr;</a>
+          <a class="btn" href="/club/room/">Members’ Room &rarr;</a>
         </div>
-        <p class="club-note">
-          Passwordless email sign-in. New community memberships are reviewed by an archive
-          administrator.
+        <p class="club-note">{SITE.disclaimer}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 2: Circles Overview -->
+  <section class="curtain-band band--obsidian">
+    <div class="container">
+      <div class="split-header" data-reveal="up">
+        <div>
+          <p class="eyebrow">Inside The Chat</p>
+          <h2 class="section-heading" style="margin-top: 0.65rem;">
+            Four Rooms, <em>One Sanctuary</em>
+          </h2>
+        </div>
+        <a class="btn btn--crimson" href="/club/room/chat/">Enter The Chat &rarr;</a>
+      </div>
+
+      <div class="circle-grid" data-reveal-stagger>
+        {
+          SITE.club.circles.map((circle) => (
+            <a
+              class={`circle-card ${circle.accent === 'crimson' ? 'circle-card--crimson' : ''}`}
+              href={`/club/room/chat/?room=${circle.id}`}
+            >
+              <p class="eyebrow">{circle.eyebrow}</p>
+              <h3 class="circle-card-title"># {circle.label}</h3>
+              <p class="circle-card-desc">{circle.description}</p>
+              <span class="circle-card-foot">
+                {circle.readOnlyForMembers ? 'Read-only updates' : 'Open member chat'} &rarr;
+              </span>
+            </a>
+          ))
+        }
+        <a class="circle-card" href="/club/room/chat/?room=dm">
+          <p class="eyebrow">Private Thread</p>
+          <h3 class="circle-card-title">Direct Line</h3>
+          <p class="circle-card-desc">
+            A private one-to-one message thread with the archive moderation team for questions and
+            notes.
+          </p>
+          <span class="circle-card-foot">Private &amp; moderated &rarr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 3: Velvet Crimson House Rules -->
+  <section class="curtain-band band--crimson">
+    <div class="container">
+      <div class="split-header" data-reveal="up">
+        <div>
+          <p class="eyebrow">Community Standards</p>
+          <h2 class="section-heading" style="margin-top: 0.65rem;">
+            House Rules &amp; <em>Safety</em>
+          </h2>
+        </div>
+        <p class="page-intro">
+          Built around manual approval, adult confirmation in live chat, privacy filtering, and
+          watermarked rooms.
         </p>
       </div>
-    </section>
-  </div>
+
+      <ol class="index-list" data-reveal-stagger>
+        {
+          SITE.club.houseRules.map((rule) => (
+            <li class="index-row">
+              <div class="rule-row">
+                <span class="index-medium">{rule.title}</span>
+                <span class="prose">{rule.detail}</span>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- Band 4: Club FAQ -->
+  <section class="curtain-band band--obsidian">
+    <div class="container split-grid">
+      <div data-reveal="up">
+        <p class="eyebrow">Membership FAQ</p>
+        <h2 class="section-heading" style="margin-top: 0.65rem;">
+          Questions <em>Answered</em>
+        </h2>
+      </div>
+      <div class="faq-list" data-reveal-stagger>
+        {
+          clubFaq.map((item) => (
+            <details class="faq-item">
+              <summary>{item.question}</summary>
+              <p class="faq-answer">{item.answer}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
 </BaseLayout>

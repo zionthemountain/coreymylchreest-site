@@ -12,8 +12,8 @@ synopsis: "In the opening chapter of the dark fantasy adaptation, Morpheus—Lor
 productionNote: "Mylchreest's television debut, appearing in the series premiere 'Sleep of the Just'."
 image: "../../assets/work-sandman.jpg"
 imageAlt: "Classical draped Greco-Roman marble sculpture inside a mist-filled stone gallery under side lighting"
-imageCaption: "Plate 06 — Classical stone gallery study in silver mist"
-externalImdb: "https://www.imdb.com/name/nm12107527/"
+imageCaption: "Classical stone gallery study in silver mist"
+externalImdb: "https://www.imdb.com/title/tt1751634/"
 ---
 
 Marking his first major television credit after graduating from RADA in 2020, Mylchreest appeared as Adonis in *Sleep of the Just*, the opening episode of *The Sandman*.

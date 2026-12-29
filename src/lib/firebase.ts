@@ -11,12 +11,21 @@ import {
 } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyCV-p2yNeL6004PeDEq8xz05bZyjmy0ccQ',
-  authDomain: 'corey-archive.firebaseapp.com',
-  projectId: 'corey-archive',
-  storageBucket: 'corey-archive.firebasestorage.app',
-  messagingSenderId: '137197438213',
-  appId: '1:137197438213:web:8b94b951cbb81d40c8636c',
+  apiKey:
+    import.meta.env.PUBLIC_FIREBASE_API_KEY ||
+    'AIzaSyCV-p2yNeL6004PeDEq8xz05bZyjmy0ccQ',
+  authDomain:
+    import.meta.env.PUBLIC_FIREBASE_AUTH_DOMAIN ||
+    'corey-archive.firebaseapp.com',
+  projectId: import.meta.env.PUBLIC_FIREBASE_PROJECT_ID || 'corey-archive',
+  storageBucket:
+    import.meta.env.PUBLIC_FIREBASE_STORAGE_BUCKET ||
+    'corey-archive.firebasestorage.app',
+  messagingSenderId:
+    import.meta.env.PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '137197438213',
+  appId:
+    import.meta.env.PUBLIC_FIREBASE_APP_ID ||
+    '1:137197438213:web:8b94b951cbb81d40c8636c',
 };
 
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -57,6 +66,10 @@ export type MessageDoc = {
   pinned?: boolean;
   image_url?: string | null;
   audio_url?: string | null;
+  author_name?: string;
+  author_uid?: string;
+  reply_to?: { id: string; author: string; snippet: string } | null;
+  reactions?: Record<string, string[]>;
 };
 
 export type PendingJoinData = {
@@ -67,6 +80,31 @@ export type PendingJoinData = {
 
 export const EMAIL_FOR_SIGN_IN_KEY = 'cm_email_for_sign_in';
 export const PENDING_JOIN_KEY = 'cm_pending_join';
+export const SESSION_HINT_KEY = 'cm_has_session';
+
+export function markHasSession(): void {
+  try {
+    window.localStorage.setItem(SESSION_HINT_KEY, '1');
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+export function clearHasSession(): void {
+  try {
+    window.localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+export function hasSessionHint(): boolean {
+  try {
+    return window.localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function storeSignInEmail(email: string): void {
   try {
@@ -201,7 +239,7 @@ export function mapMessageSnap(
 ): MessageDoc {
   const data = snap.data({ serverTimestamps: 'estimate' }) ?? {};
   const sender: MessageSender = data.sender === 'admin' ? 'admin' : 'member';
-  return {
+  const msg: MessageDoc = {
     id: snap.id,
     conversation_id: conversationId,
     sender,
@@ -211,6 +249,15 @@ export function mapMessageSnap(
     image_url: typeof data.image_url === 'string' ? data.image_url : null,
     audio_url: typeof data.audio_url === 'string' ? data.audio_url : null,
   };
+  if (typeof data.author_name === 'string') msg.author_name = data.author_name;
+  if (typeof data.author_uid === 'string') msg.author_uid = data.author_uid;
+  if (data.reply_to && typeof data.reply_to === 'object') {
+    msg.reply_to = data.reply_to as { id: string; author: string; snippet: string };
+  }
+  if (data.reactions && typeof data.reactions === 'object') {
+    msg.reactions = data.reactions as Record<string, string[]>;
+  }
+  return msg;
 }
 
 /**

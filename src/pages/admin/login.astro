@@ -1,24 +1,34 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import workKingLear from '../../assets/work-king-lear.jpg';
 ---
 
 <BaseLayout
   title="Admin Sign In — Corey Mylchreest Club"
   description="Administrator sign-in for the Corey Mylchreest club."
   noindex
+  backdrop={workKingLear}
+  backdropAlt="Historic London West End theatre stage viewed from the wings"
+  backdropPositionDesktop="50% 42%"
+  backdropPositionMobile="50% 45%"
+  backdropTint="noir"
 >
-  <div class="club-page">
-    <section class="club-hero page-header">
-      <div class="container">
-        <p class="eyebrow"><a href="/club">&larr; The Club</a></p>
-        <h1 class="page-title">Admin Sign In</h1>
-        <p class="club-lede">
-          Enter your administrator email address to receive a one-time sign-in link.
-        </p>
-      </div>
-    </section>
+  <PageHero
+    kicker="Restricted Access"
+    title="Admin"
+    titleItalic="Sign In"
+    lede="Enter your administrator email address to receive a one-time passwordless sign-in link."
+    frameCode="ADMIN · LOGIN"
+    accent="gold"
+    backHref="/club/"
+    backLabel="The Club"
+    scrollTarget="#page-content"
+    scrollLabel="Sign in"
+  />
 
-    <section class="container auth-wrap">
+  <section id="page-content" class="curtain-band band--glass">
+    <div class="container auth-wrap">
       <div class="auth-narrow">
         <div class="state-empty" id="admin-login-checking" role="status" aria-live="polite">
           Checking session…
@@ -26,8 +36,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
         <div class="auth-alert" id="admin-login-error" role="alert" aria-live="polite" hidden></div>
 
-        <div id="admin-login-form-panel" hidden>
-          <form class="editorial-form" id="admin-login-form" style="margin-top: 0;" novalidate>
+        <div class="auth-panel" id="admin-login-form-panel" hidden>
+          <p class="eyebrow">Administrator Access</p>
+          <form class="editorial-form" id="admin-login-form" style="margin-top: 1rem;" novalidate>
             <div class="form-field">
               <label for="admin-login-email">Email</label>
               <input
@@ -42,7 +53,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
             <div class="action-row">
               <button class="btn btn--primary" id="admin-login-submit" type="submit">
-                Sign in
+                Sign in &rarr;
               </button>
             </div>
           </form>
@@ -57,7 +68,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         >
           <p class="eyebrow">Magic link sent</p>
           <h2 class="section-heading" style="margin-top: 0.65rem;">
-            Check your inbox, we sent you a sign-in link.
+            Check your inbox — we sent you a sign-in link.
           </h2>
           <p class="club-note" id="admin-login-confirmation-detail" style="margin-top: 1rem;"></p>
           <div class="action-row">
@@ -75,15 +86,15 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
             out to switch accounts.
           </p>
           <div class="action-row">
-            <a class="btn btn--primary" href="/club/room">Go to Members’ Room &rarr;</a>
+            <a class="btn btn--primary" href="/club/room/">Go to Members’ Room &rarr;</a>
             <button class="btn btn--ghost btn--sm" id="admin-login-signout" type="button">
               Sign out
             </button>
           </div>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <script>
     import {
@@ -92,7 +103,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       signOut,
       type User,
     } from 'firebase/auth';
-    import { auth, checkIsAdmin, storeSignInEmail } from '../../lib/firebase';
+    import { auth, checkIsAdmin, clearHasSession, markHasSession, storeSignInEmail } from '../../lib/firebase';
 
     const checkingEl = document.getElementById('admin-login-checking');
     const formPanel = document.getElementById('admin-login-form-panel');
@@ -126,7 +137,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
     };
 
-    // Surface magic-link redirect errors if present
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const queryParams = new URLSearchParams(window.location.search);
     const urlError =
@@ -141,21 +151,17 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       const gen = ++authGeneration;
 
       if (!user) {
-        if (confirmPanel && !confirmPanel.hidden) {
-          return;
-        }
+        if (confirmPanel && !confirmPanel.hidden) return;
         showOnly(formPanel);
         return;
       }
 
       showOnly(checkingEl);
-
       const isAdmin = await checkIsAdmin(user.uid);
-
       if (gen !== authGeneration) return;
 
       if (isAdmin) {
-        window.location.replace('/admin');
+        window.location.replace('/admin/');
         return;
       }
 
@@ -167,7 +173,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       showError(null);
 
       const email = emailInput?.value.trim() ?? '';
-
       if (!email || !emailInput?.checkValidity()) {
         showError('Please enter a valid email address.');
         emailInput?.focus();
@@ -180,10 +185,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
 
       try {
+        markHasSession();
         storeSignInEmail(email);
-
         await sendSignInLinkToEmail(auth, email, {
-          url: window.location.origin + '/admin?finishSignIn=1',
+          url: window.location.origin + '/admin/?finishSignIn=1',
           handleCodeInApp: true,
         });
 
@@ -200,7 +205,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Sign in';
+          submitBtn.textContent = 'Sign in →';
         }
       }
     });
@@ -216,6 +221,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       signOutBtn.textContent = 'Signing out…';
       showError(null);
       try {
+        clearHasSession();
         await signOut(auth);
         showOnly(formPanel);
       } catch (err) {

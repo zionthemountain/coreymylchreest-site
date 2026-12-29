@@ -1,35 +1,48 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import gallery13 from '../../assets/gallery-13.jpg';
 ---
 
 <BaseLayout
   title="Join the Club — Corey Mylchreest Archive"
   description="Apply for a numbered membership card or sign in to the Corey Mylchreest Members’ Room."
   noindex
+  backdrop={gallery13}
+  backdropAlt="Corey Mylchreest seated in a gilded throne chair"
+  backdropPositionDesktop="50% 22%"
+  backdropPositionMobile="50% 24%"
+  backdropTint="crimson"
 >
-  <div class="club-page">
-    <section class="club-hero page-header">
-      <div class="container">
-        <p class="eyebrow"><a href="/club">&larr; The Club</a></p>
-        <h1 class="page-title">Join the Club</h1>
-        <p class="club-lede">
-          Enter your display name and email address to receive a one-time sign-up link. New
-          applications receive a numbered card and enter review automatically.
-        </p>
-      </div>
-    </section>
+  <PageHero
+    kicker="The Club · Passwordless Entry"
+    title="Join"
+    titleItalic="the Club"
+    lede="Enter your display name and email to receive a one-time sign-in link. New applications reserve a randomized card number and enter manual team review."
+    frameCode="APPLICATION"
+    accent="crimson"
+    backHref="/club/"
+    backLabel="The Club"
+    badge="REVIEW REQUIRED"
+    scrollTarget="#page-content"
+    scrollLabel="Application form"
+  />
 
-    <section class="container auth-wrap">
-      <div class="auth-narrow">
+  <section id="page-content" class="curtain-band band--glass">
+    <div class="container auth-wrap">
+      <div class="auth-narrow" data-reveal="up">
         <div class="auth-alert" id="join-session-banner" hidden>
           You already have an active session.{' '}
-          <a class="text-link" href="/club/room">Continue to Members’ Room &rarr;</a>
+          <a class="text-link" href="/club/room/">Continue to Members’ Room &rarr;</a>
         </div>
 
         <div class="auth-alert" id="join-error" role="alert" aria-live="polite" hidden></div>
 
-        <div id="join-form-panel">
-          <form class="editorial-form" id="join-form" style="margin-top: 0;" novalidate>
+        <div class="auth-panel" id="join-form-panel">
+          <p class="eyebrow">Reserve Your Card</p>
+          <h2 class="section-heading" style="margin-top: 0.55rem;">Membership Application</h2>
+
+          <form class="editorial-form" id="join-form" novalidate>
             <div class="form-field">
               <label for="join-display-name">Display name</label>
               <input
@@ -55,11 +68,19 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
               />
             </div>
 
-            <div class="action-row">
+            <label class="form-checkbox" for="join-rules-check">
+              <input id="join-rules-check" type="checkbox" required />
+              <span>
+                I understand this is an independent fan archive and agree to follow the Club house
+                rules. (Live chat requires confirming you are 18+.)
+              </span>
+            </label>
+
+            <div class="action-row" style="margin-top: 0.5rem;">
               <button class="btn btn--primary" id="join-submit" type="submit">
-                Send sign-up link
+                Send sign-up link &rarr;
               </button>
-              <a class="text-link" href="/club/room">Already signed in? Members’ Room &rarr;</a>
+              <a class="text-link" href="/club/room/">Already approved? Members’ Room &rarr;</a>
             </div>
           </form>
         </div>
@@ -67,7 +88,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         <div class="auth-panel" id="join-confirmation" role="status" aria-live="polite" hidden>
           <p class="eyebrow">Magic link sent</p>
           <h2 class="section-heading" style="margin-top: 0.65rem;">
-            Check your inbox, we sent you a sign-up link.
+            Check your inbox — we sent you a sign-up link.
           </h2>
           <p class="club-note" id="join-confirmation-detail" style="margin-top: 1rem;"></p>
           <div class="action-row">
@@ -77,8 +98,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           </div>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <script>
     import { onAuthStateChanged, sendSignInLinkToEmail } from 'firebase/auth';
@@ -87,6 +108,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       auth,
       db,
       generateCardNo,
+      markHasSession,
       storePendingJoin,
       storeSignInEmail,
     } from '../../lib/firebase';
@@ -95,6 +117,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     const form = document.getElementById('join-form') as HTMLFormElement | null;
     const nameInput = document.getElementById('join-display-name') as HTMLInputElement | null;
     const emailInput = document.getElementById('join-email') as HTMLInputElement | null;
+    const rulesCheck = document.getElementById('join-rules-check') as HTMLInputElement | null;
     const submitBtn = document.getElementById('join-submit') as HTMLButtonElement | null;
     const errorBox = document.getElementById('join-error');
     const confirmPanel = document.getElementById('join-confirmation');
@@ -138,6 +161,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         return;
       }
 
+      if (rulesCheck && !rulesCheck.checked) {
+        showError('Please acknowledge the independent archive notice and house rules.');
+        rulesCheck.focus();
+        return;
+      }
+
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Sending…';
@@ -148,8 +177,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         storeSignInEmail(email);
         storePendingJoin({ email, display_name, card_no });
 
-        // If the user already has a Firebase session for this email and no member doc yet, create it now;
-        // otherwise it will be created upon signInWithEmailLink on /club/room?finishSignIn=1 once uid is known.
         const currentUser = auth.currentUser;
         if (
           currentUser &&
@@ -169,14 +196,15 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
               });
             }
           } catch {
-            // Will be retried after completing email-link sign-in on /club/room
+            // Will be retried after completing email-link sign-in on /club/room/
           }
         }
 
         await sendSignInLinkToEmail(auth, email, {
-          url: window.location.origin + '/club/room?finishSignIn=1',
+          url: window.location.origin + '/club/room/?finishSignIn=1',
           handleCodeInApp: true,
         });
+        markHasSession();
 
         if (formPanel && confirmPanel) {
           formPanel.hidden = true;
@@ -194,7 +222,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Send sign-up link';
+          submitBtn.textContent = 'Send sign-up link →';
         }
       }
     });

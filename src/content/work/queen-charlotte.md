@@ -23,7 +23,7 @@ stills:
   - src: "../../assets/gallery-12.jpg"
     alt: "Corey Mylchreest behind the scenes in embroidered Regency waistcoat and coat"
     caption: "Costume fitting — state waistcoat"
-externalImdb: "https://www.imdb.com/name/nm12107527/"
+externalImdb: "https://www.imdb.com/title/tt14661396/"
 ---
 
 Written by Shonda Rhimes and directed by Tom Verica, *Queen Charlotte: A Bridgerton Story* examines the young King George III long before the mythology of his later reign. Rather than treating the monarch as an emblem, the series stays close to the quiet friction between royal duty, astronomical curiosity, and private isolation.

@@ -20,7 +20,7 @@ stills:
   - src: "../../assets/gallery-08.jpg"
     alt: "Sofia Carson and Corey Mylchreest looking toward each other during My Oxford Year press"
     caption: "My Oxford Year — conversation portrait"
-externalImdb: "https://www.imdb.com/name/nm12107527/"
+externalImdb: "https://www.imdb.com/title/tt32641187/"
 ---
 
 Adapted from Julia Whelan's novel and directed by Iain Morris, *My Oxford Year* moves Corey Mylchreest into contemporary romantic drama without abandoning literary texture. As Jamie Davenport, an Oxford tutor fluent in Victorian verse and brisk deflection, the role hinges on tonal shifts between dry humour and quiet candour.

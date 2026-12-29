@@ -1,125 +1,128 @@
 ---
+import { Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ZoomSlideshow from '../components/ZoomSlideshow.astro';
-import gallery04 from '../assets/gallery-04.jpg';
-import gallery09 from '../assets/gallery-09.jpg';
-import gallery10 from '../assets/gallery-10.jpg';
+import PageHero from '../components/PageHero.astro';
+import { SITE } from '../data/site';
+import { buildBreadcrumbJsonLd } from '../lib/seo';
+import gallery05 from '../assets/gallery-05.jpg';
+import gallery07 from '../assets/gallery-07.jpg';
+
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
+const pressBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
+  { name: 'Home', path: '/' },
+  { name: 'Press', path: '/press/' },
+]);
 
 const pressEntries = [
   {
-    index: '01',
     publication: 'Shondaland',
     year: '2023',
     subject: 'Queen Charlotte & West End Return',
     note: "In an extended interview following Queen Charlotte's premiere, Mylchreest detailed building King George III around quiet interior tension, botanical precision, and physical restraint—before revealing he recorded his self-tape audition for Edmund in Kenneth Branagh's King Lear from a Los Angeles hotel room during press rounds.",
   },
   {
-    index: '02',
     publication: 'Man About Town',
     year: '2024–2025',
     subject: 'Stage Discipline & Screen Transition',
     note: "Cover feature and long-form editorial profile examining his transition from Wyndham's Theatre in London's West End to contemporary screen drama across Hostage and Agatha Christie's Seven Dials.",
   },
   {
-    index: '03',
     publication: 'El País',
     year: '2023',
     subject: 'International Reception',
     note: 'Feature conversation addressing the global cultural response to Queen Charlotte: A Bridgerton Story and the craft required to balance royal ceremony with private vulnerability.',
   },
   {
-    index: '04',
     publication: 'Air Mail',
     year: '2025',
     subject: 'Hostage & Contemporary Drama',
     note: "Dispatch highlighting Isabelle Sieb's limited series alongside Julie Delpy, noting Mylchreest's shift toward spare, modern British political thriller storytelling.",
   },
 ];
-
-const pressSlides = [
-  {
-    src: gallery09,
-    widths: [640, 960, 1200],
-    alt: 'Corey Mylchreest seated in a London lounge wearing a rust suede overshirt',
-    eyebrow: 'Editorial Sitting',
-    caption: 'London press interviews · 2024–2025',
-    objectPosition: '50% 22%',
-  },
-  {
-    src: gallery10,
-    widths: [640, 960, 1200],
-    alt: 'Corey Mylchreest in black tailoring at an evening press photocall',
-    eyebrow: 'Photocall',
-    caption: 'London evening premiere',
-    objectPosition: '50% 20%',
-  },
-  {
-    src: gallery04,
-    widths: [640, 960, 1170],
-    alt: 'Corey Mylchreest seated on timber floorboards in angled sunlight',
-    eyebrow: 'Magazine Profile',
-    caption: 'Natural daylight sitting',
-    objectPosition: '50% 28%',
-  },
-];
 ---
 
 <BaseLayout
-  title="Press — Corey Mylchreest Archive"
-  description="Selected interviews, editorial profiles, and critical notices documenting Corey Mylchreest's career."
+  title="Corey Mylchreest Press — Interviews & Editorial Profiles"
+  description="Selected interviews, editorial features, and press notes covering Corey Mylchreest across Queen Charlotte, King Lear, Hostage, and Seven Dials."
+  backdrop={gallery05}
+  backdropAlt="Corey Mylchreest smiling in a black henley against a deep red velvet curtain"
+  backdropPositionDesktop="50% 16%"
+  backdropPositionMobile="50% 22%"
+  backdropTint="crimson"
+  ogImage={gallery05}
+  ogImageAlt="Corey Mylchreest press portrait against a red velvet curtain"
 >
-  <section class="wallpaper-band" aria-label="Press Editorial Header">
-    <div class="wallpaper-backdrop">
-      <ZoomSlideshow
-        slides={pressSlides}
-        intervalMs={5000}
-        variant="full"
-        sizes="100vw"
-        showControls={false}
-        ariaLabel="Editorial press portraits slideshow"
-      />
-    </div>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(pressBreadcrumbs)} />
+  </Fragment>
+  <PageHero
+    kicker="Press & Dispatches"
+    title="Press"
+    titleItalic="& Notes"
+    lede="Published interviews, editorial profiles, and critical dispatches across theatre, television, and feature film."
+    frameCode="PRESS"
+    accent="crimson"
+    ctaHref="#page-content"
+    ctaLabel="Read Dispatches"
+    secondaryHref="/contact/"
+    secondaryLabel="Press Enquiries"
+  />
 
-    <div class="wallpaper-content">
-      <div class="container">
-        <div class="wallpaper-panel">
-          <p class="eyebrow">04 / Press</p>
-          <h1 class="page-title" style="margin-top: 0.75rem;">Press &amp; Notes</h1>
-          <p style="margin: 1rem 0 0;">
-            Published interviews, editorial profiles, and critical dispatches across theatre,
-            television, and feature film.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section-rule section-rule--no-border">
+  <section id="page-content" class="curtain-band band--obsidian">
     <div class="container">
-      <ol class="index-list">
+      <ol class="index-list" data-reveal-stagger>
         {
           pressEntries.map((entry) => (
             <li class="index-row" style="padding-block: 2.5rem;">
               <div class="split-grid" style="align-items: start;">
-                <div class="sticky-label" style="display: flex; align-items: baseline; gap: 1.5rem;">
-                  <span class="index-num">{entry.index}</span>
-                  <div>
-                    <h2 class="section-heading" style="font-size: clamp(1.75rem, 3vw, 2.5rem);">
-                      {entry.publication}
-                    </h2>
-                    <p class="eyebrow" style="margin-top: 0.45rem;">
-                      {entry.year} · {entry.subject}
-                    </p>
-                  </div>
+                <div>
+                  <h2 class="section-heading" style="font-size: clamp(1.75rem, 3vw, 2.5rem);">
+                    {entry.publication}
+                  </h2>
+                  <p class="eyebrow eyebrow--crimson" style="margin-top: 0.45rem;">
+                    {entry.year} · {entry.subject}
+                  </p>
                 </div>
-                <p class="prose">
-                  {entry.note}
-                </p>
+                <p class="prose">{entry.note}</p>
               </div>
             </li>
           ))
         }
       </ol>
+    </div>
+  </section>
+
+  <section class="curtain-band band--crimson">
+    <div class="container split-grid" style="align-items: center;">
+      <div class="plate-frame plate-frame--portrait" style="max-width: 24rem;" data-reveal="curtain">
+        <Picture
+          src={gallery07}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          widths={[480, 760]}
+          sizes="(max-width: 900px) 100vw, 24rem"
+          quality={78}
+          alt="Sofia Carson and Corey Mylchreest seated side by side for My Oxford Year press portraits"
+          loading="lazy"
+          style="object-position: 50% 22%;"
+        />
+      </div>
+
+      <div data-reveal="up">
+        <p class="eyebrow">Press &amp; Representation</p>
+        <h2 class="section-heading" style="margin-top: 0.7rem;">
+          Press Kit &amp; <em>Agency Directory</em>
+        </h2>
+        <p class="page-intro" style="margin-top: 1rem;">
+          Journalists, editors, and festival programmers seeking official press materials or
+          interview requests should write directly to UK or US representation listed on the Contact
+          page.
+        </p>
+        <div class="action-row">
+          <a class="btn btn--primary" href="/contact/">Go to Contact &rarr;</a>
+          <a class="btn btn--glass" href="/gallery/">View Portraits &rarr;</a>
+        </div>
+      </div>
     </div>
   </section>
 </BaseLayout>

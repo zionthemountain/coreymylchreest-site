@@ -1,25 +1,29 @@
 # Corey Mylchreest — Editorial Archive
 
-> Editorial monograph and career archive documenting the screen and stage work of British actor Corey Mylchreest.
+> Independent editorial monograph and career archive documenting the screen and stage work of British actor Corey Mylchreest (born 8 May 1998, Leytonstone, London; RADA BA Acting, 2020).
 
-## Site Overview
+For complete biographical facts, full filmography, chronology, and FAQs, see [llms-full.txt](https://www.coreymylchreestofficial.com/llms-full.txt).
 
-- [Home](https://www.coreymylchreestofficial.com/): Editorial overview, hero portrait, selected credits, and biographical summary.
-- [About](https://www.coreymylchreestofficial.com/about): Biography, training at the Royal Academy of Dramatic Art (RADA), and career timeline.
-- [Work Index](https://www.coreymylchreestofficial.com/work): Complete catalog of television, film, stage, and short film appearances.
-- [Gallery](https://www.coreymylchreestofficial.com/gallery): Full-screen zooming portrait slideshows across editorial sittings and film sets.
-- [Press](https://www.coreymylchreestofficial.com/press): Selected interviews, profiles, and editorial coverage.
-- [Contact](https://www.coreymylchreestofficial.com/contact): Representation links and archive correspondence form.
-- [Privacy Policy](https://www.coreymylchreestofficial.com/privacy): Static-site privacy notice and zero-tracking policy.
-- [Terms of Use](https://www.coreymylchreestofficial.com/terms): Editorial attribution and archival usage terms.
+## Site Pages
+
+- [Home](https://www.coreymylchreestofficial.com/): Editorial overview, career highlights, selected works index, and biographical summary.
+- [About](https://www.coreymylchreestofficial.com/about/): Biography, Royal Academy of Dramatic Art (RADA) training, career chronology, and FAQs.
+- [The Work](https://www.coreymylchreestofficial.com/work/): Complete filmography, television roles, short films, and West End stage credits.
+- [Gallery](https://www.coreymylchreestofficial.com/gallery/): Curated editorial portrait exhibition with full-screen lightbox viewing.
+- [Press](https://www.coreymylchreestofficial.com/press/): Published interviews, editorial profiles, and critical notes.
+- [The Club](https://www.coreymylchreestofficial.com/club/): Independent fan community overview, house rules, and membership FAQs.
+- [Contact](https://www.coreymylchreestofficial.com/contact/): UK and US representation directory (Independent Talent Group, WME) and editorial archive correspondence.
+- [Privacy Policy](https://www.coreymylchreestofficial.com/privacy/): Privacy notice covering public browsing and optional Members' Club accounts.
+- [Terms of Use](https://www.coreymylchreestofficial.com/terms/): Editorial attribution, archival standards, and community conduct notice.
 
 ## Selected Works
 
-- [Queen Charlotte: A Bridgerton Story (2023)](https://www.coreymylchreestofficial.com/work/queen-charlotte): Lead role as Young King George III (Netflix).
-- [King Lear (2023–2024)](https://www.coreymylchreestofficial.com/work/king-lear): Stage role as Edmund in Kenneth Branagh's West End production at Wyndham's Theatre.
-- [My Oxford Year (2025)](https://www.coreymylchreestofficial.com/work/my-oxford-year): Lead role as Jamie Davenport in the Netflix feature film.
-- [Agatha Christie's Seven Dials (2026)](https://www.coreymylchreestofficial.com/work/seven-dials): Television adaptation of Agatha Christie's mystery novel.
-- [The Sandman (2022)](https://www.coreymylchreestofficial.com/work/the-sandman): Television debut as Adonis.
+- [Queen Charlotte: A Bridgerton Story (2023)](https://www.coreymylchreestofficial.com/work/queen-charlotte/): Lead role as Young King George III (Netflix / Shondaland).
+- [King Lear (2023–2024)](https://www.coreymylchreestofficial.com/work/king-lear/): West End stage debut as Edmund in Kenneth Branagh's production at Wyndham's Theatre.
+- [My Oxford Year (2025)](https://www.coreymylchreestofficial.com/work/my-oxford-year/): Lead role as Jamie Davenport in the Netflix feature film.
+- [Hostage (2025)](https://www.coreymylchreestofficial.com/work/hostage/): Political thriller limited series created by Matt Charman; Matheo Lewis (Netflix).
+- [Agatha Christie's Seven Dials (2026)](https://www.coreymylchreestofficial.com/work/seven-dials/): Ensemble role as Gerry Wade in Chris Chibnall's limited series.
+- [The Sandman (2022)](https://www.coreymylchreestofficial.com/work/the-sandman/): Television debut as Adonis in episode 1, "Sleep of the Just".
 
 ## External References
 

@@ -1,0 +1,74 @@
+---
+import { Picture } from 'astro:assets';
+import portrait from '../assets/gallery-01.jpg';
+
+interface Props {
+  holder: string;
+  number: string;
+  since: string;
+  isSample?: boolean;
+  cardId?: string;
+  numberId?: string;
+  holderId?: string;
+  sinceId?: string;
+  isAnimated?: boolean;
+}
+
+const {
+  holder,
+  number,
+  since,
+  isSample = false,
+  cardId,
+  numberId,
+  holderId,
+  sinceId,
+  isAnimated = false,
+} = Astro.props;
+---
+
+<div
+  class:list={['member-card', { 'member-card--animated': isAnimated }]}
+  id={cardId}
+  data-card
+  role="img"
+  aria-label={`Membership card for ${holder}, number ${number}, member since ${since}`}
+>
+  <div class="member-card__face" aria-hidden="true">
+    <Picture
+      src={portrait}
+      formats={['avif', 'webp']}
+      fallbackFormat="webp"
+      widths={[400, 720]}
+      sizes="(max-width: 600px) 60vw, 320px"
+      quality={80}
+      alt=""
+      class="member-card__portrait"
+      loading="lazy"
+      decoding="async"
+    />
+    <span class="member-card__veil"></span>
+    <span class="member-card__grain"></span>
+    <span class="member-card__glare"></span>
+
+    <span class="member-card__mark">CM<i></i></span>
+
+    <div class="member-card__head">
+      <strong class="member-card__name">Corey Mylchreest</strong>
+      <span>The Members’ Club</span>
+      <span class="member-card__title">{isSample ? 'Sample card' : 'Membership card'}</span>
+    </div>
+
+    <div class="member-card__foot">
+      <div>
+        <small>Card no.</small>
+        <b class="member-card__number" id={numberId}>{number}</b>
+        <span class="member-card__holder" id={holderId}>{holder}</span>
+      </div>
+      <div class="member-card__since">
+        <small>Member since</small>
+        <b id={sinceId}>{since}</b>
+      </div>
+    </div>
+  </div>
+</div>

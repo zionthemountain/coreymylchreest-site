@@ -1,59 +1,67 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import workKingLear from '../../assets/work-king-lear.jpg';
 ---
 
 <BaseLayout
   title="Admin — Corey Mylchreest Club"
   description="Membership administration for the Corey Mylchreest club."
   noindex
+  backdrop={workKingLear}
+  backdropAlt="Historic London West End theatre stage viewed from the wings"
+  backdropPositionDesktop="50% 42%"
+  backdropPositionMobile="50% 45%"
+  backdropTint="noir"
 >
-  <div class="club-page">
-    <section class="club-hero page-header">
-      <div class="container">
-        <p class="eyebrow"><a href="/club/room">&larr; Members’ Room</a></p>
-        <h1 class="page-title">Admin</h1>
-        <p class="club-lede">
-          Review pending club applications and manage approved memberships.
-        </p>
-      </div>
-    </section>
+  <PageHero
+    kicker="Administration Console"
+    title="Club"
+    titleItalic="Admin"
+    lede="Review pending club applications, approve new members, and manage active membership cards."
+    frameCode="ADMIN · RESTRICTED"
+    accent="gold"
+    backHref="/club/room/"
+    backLabel="Members’ Room"
+    badge="ADMIN ONLY"
+    scrollTarget="#page-content"
+    scrollLabel="Open console"
+  />
 
+  <section id="page-content" class="curtain-band band--glass">
     <!-- Initial access check loading state -->
-    <section class="container auth-wrap" id="admin-checking">
+    <div class="container auth-wrap" id="admin-checking">
       <div class="state-empty" role="status" aria-live="polite">
         Verifying administrator access…
       </div>
-    </section>
+    </div>
 
-    <!-- Main admin dashboard (revealed only after admins table check passes) -->
+    <!-- Main admin dashboard -->
     <div class="container" id="admin-dashboard" hidden>
-      <div style="padding-top: clamp(2rem, 4vw, 3rem);">
-        <div class="room-toolbar" style="margin-bottom: 0;">
-          <p class="room-identity" id="admin-identity"></p>
-          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
-            <button class="btn btn--ghost btn--sm" id="admin-refresh" type="button">
-              Refresh list
-            </button>
-            <button class="btn btn--sm" id="admin-signout" type="button">Sign out</button>
-          </div>
-        </div>
-
-        <div
-          class="auth-alert"
-          id="admin-alert"
-          role="alert"
-          aria-live="polite"
-          style="margin-top: 1.5rem;"
-          hidden
-        >
+      <div class="room-toolbar" style="margin-bottom: 0;">
+        <p class="room-identity" id="admin-identity"></p>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+          <button class="btn btn--ghost btn--sm" id="admin-refresh" type="button">
+            Refresh list
+          </button>
+          <button class="btn btn--sm" id="admin-signout" type="button">Sign out</button>
         </div>
       </div>
 
-      <!-- Pending members -->
+      <div
+        class="auth-alert"
+        id="admin-alert"
+        role="alert"
+        aria-live="polite"
+        style="margin-top: 1.5rem;"
+        hidden
+      >
+      </div>
+
       <section class="admin-section" aria-labelledby="pending-heading">
         <div class="admin-section-head">
           <div>
-            <p class="eyebrow">01 / Queue</p>
+            <p class="eyebrow">Queue</p>
             <h2 class="section-heading" id="pending-heading" style="margin-top: 0.5rem;">
               Pending Applications
             </h2>
@@ -66,11 +74,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         <div class="admin-card-grid" id="pending-list" hidden></div>
       </section>
 
-      <!-- Approved members -->
       <section class="admin-section" aria-labelledby="approved-heading">
         <div class="admin-section-head">
           <div>
-            <p class="eyebrow">02 / Roster</p>
+            <p class="eyebrow">Roster</p>
             <h2 class="section-heading" id="approved-heading" style="margin-top: 0.5rem;">
               Approved Members
             </h2>
@@ -82,8 +89,24 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         <div class="state-empty" id="approved-empty" hidden>No approved members yet.</div>
         <div class="admin-card-grid" id="approved-list" hidden></div>
       </section>
+
+      <section class="admin-section" aria-labelledby="reports-heading">
+        <div class="admin-section-head">
+          <div>
+            <p class="eyebrow">Moderation</p>
+            <h2 class="section-heading" id="reports-heading" style="margin-top: 0.5rem;">
+              Reported Messages
+            </h2>
+          </div>
+          <p class="admin-count" id="reports-count">0 open</p>
+        </div>
+
+        <div class="state-empty" id="reports-loading" hidden>Loading reports…</div>
+        <div class="state-empty" id="reports-empty" hidden>No reported messages awaiting review.</div>
+        <div class="admin-card-grid" id="reports-list" hidden></div>
+      </section>
     </div>
-  </div>
+  </section>
 
   <script>
     import {
@@ -98,17 +121,22 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       deleteDoc,
       doc,
       getDocs,
+      orderBy,
+      query,
       updateDoc,
     } from 'firebase/firestore';
     import {
       auth,
       checkIsAdmin,
+      clearHasSession,
       clearSignInEmail,
       db,
       formatCardNo,
       formatJoinDate,
       mapMemberSnap,
+      markHasSession,
       readSignInEmail,
+      timestampToIso,
       type MemberDoc,
       type MemberStatus,
     } from '../../lib/firebase';
@@ -130,14 +158,19 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     const approvedEmptyEl = document.getElementById('approved-empty');
     const approvedListEl = document.getElementById('approved-list');
 
+    const reportsCountEl = document.getElementById('reports-count');
+    const reportsLoadingEl = document.getElementById('reports-loading');
+    const reportsEmptyEl = document.getElementById('reports-empty');
+    const reportsListEl = document.getElementById('reports-list');
+
     let currentAdminId: string | null = null;
     let authGeneration = 0;
 
     const redirectToLogin = (errorMsg?: string) => {
       if (errorMsg) {
-        window.location.replace(`/admin/login?error_description=${encodeURIComponent(errorMsg)}`);
+        window.location.replace(`/admin/login/?error_description=${encodeURIComponent(errorMsg)}`);
       } else {
-        window.location.replace('/admin/login');
+        window.location.replace('/admin/login/');
       }
     };
 
@@ -245,43 +278,51 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     function buildMemberCard(member: MemberDoc, mode: 'pending' | 'approved'): HTMLElement {
       const card = document.createElement('article');
       card.className =
-        mode === 'approved' ? 'card admin-card admin-card--approved' : 'card admin-card';
+        mode === 'approved' ? 'admin-card admin-card--approved' : 'admin-card';
 
       const bodyWrap = document.createElement('div');
 
       const top = document.createElement('div');
-      top.className = 'admin-card-top';
+      top.style.display = 'flex';
+      top.style.justifyContent = 'space-between';
+      top.style.gap = '0.75rem';
+      top.style.alignItems = 'baseline';
 
       const nameEl = document.createElement('h3');
-      nameEl.className = 'admin-card-name';
+      nameEl.style.fontFamily = 'var(--font-display)';
+      nameEl.style.fontSize = '1.35rem';
       nameEl.textContent = member.display_name?.trim() || 'Unnamed member';
 
       const noEl = document.createElement('span');
-      noEl.className = 'admin-card-no';
+      noEl.className = 'eyebrow';
       noEl.textContent = formatCardNo(member.card_no);
 
       top.append(nameEl, noEl);
 
       const meta = document.createElement('div');
-      meta.className = 'admin-card-meta';
+      meta.style.marginTop = '0.45rem';
+      meta.style.fontSize = '0.84rem';
+      meta.style.color = 'var(--stone)';
+      meta.style.display = 'grid';
+      meta.style.gap = '0.2rem';
 
       const emailLine = document.createElement('span');
       emailLine.textContent = member.email || 'No email on record';
 
       const dateLine = document.createElement('span');
-      dateLine.className = 'admin-card-date';
       dateLine.textContent = `Signed up ${formatJoinDate(member.joined_at)}`;
 
       meta.append(emailLine, dateLine);
       bodyWrap.append(top, meta);
 
       const actions = document.createElement('div');
-      actions.className = 'admin-card-actions';
+      actions.style.display = 'flex';
+      actions.style.gap = '0.5rem';
 
       if (mode === 'pending') {
         const approveBtn = document.createElement('button');
         approveBtn.type = 'button';
-        approveBtn.className = 'btn btn--sm';
+        approveBtn.className = 'btn btn--primary btn--sm';
         approveBtn.textContent = 'Approve';
 
         const rejectBtn = document.createElement('button');
@@ -379,6 +420,75 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         approvedEmptyEl.hidden = approvedRows.length > 0;
         approvedListEl.hidden = approvedRows.length === 0;
       }
+
+      await loadReports();
+    }
+
+    async function loadReports() {
+      if (!reportsLoadingEl || !reportsEmptyEl || !reportsListEl || !reportsCountEl) return;
+      reportsLoadingEl.hidden = false;
+      reportsEmptyEl.hidden = true;
+      reportsListEl.hidden = true;
+
+      try {
+        const q = query(collection(db, 'reports'), orderBy('created_at', 'desc'));
+        const snaps = await getDocs(q);
+        reportsLoadingEl.hidden = true;
+        reportsCountEl.textContent = `${snaps.size} open`;
+
+        if (snaps.empty) {
+          reportsEmptyEl.hidden = false;
+          return;
+        }
+
+        const cards = snaps.docs.map((d) => {
+          const data = d.data() ?? {};
+          const card = document.createElement('article');
+          card.className = 'admin-card';
+
+          const scopeEl = document.createElement('span');
+          scopeEl.className = 'eyebrow eyebrow--crimson';
+          scopeEl.textContent = `Room: ${typeof data.scope === 'string' ? data.scope : 'unknown'}`;
+
+          const snipEl = document.createElement('p');
+          snipEl.style.fontSize = '0.92rem';
+          snipEl.style.color = 'var(--cream)';
+          snipEl.textContent = typeof data.snippet === 'string' ? data.snippet : '(No message text)';
+
+          const dateEl = document.createElement('span');
+          dateEl.style.fontSize = '0.78rem';
+          dateEl.style.color = 'var(--stone)';
+          dateEl.textContent = `Reported ${formatJoinDate(timestampToIso(data.created_at))}`;
+
+          const dismissBtn = document.createElement('button');
+          dismissBtn.type = 'button';
+          dismissBtn.className = 'btn btn--ghost btn--sm';
+          dismissBtn.textContent = 'Dismiss report';
+          dismissBtn.addEventListener('click', async () => {
+            dismissBtn.disabled = true;
+            dismissBtn.textContent = 'Dismissing…';
+            try {
+              await deleteDoc(doc(db, 'reports', d.id));
+              await loadReports();
+            } catch (err) {
+              setAlert(err instanceof Error ? err.message : 'Unable to dismiss report.');
+              dismissBtn.disabled = false;
+              dismissBtn.textContent = 'Dismiss report';
+            }
+          });
+
+          card.append(scopeEl, snipEl, dateEl, dismissBtn);
+          return card;
+        });
+
+        reportsListEl.replaceChildren(...cards);
+        reportsListEl.hidden = false;
+      } catch {
+        reportsLoadingEl.hidden = true;
+        reportsCountEl.textContent = '0 open';
+        reportsEmptyEl.textContent = 'Deploy firestore.rules to view live reported messages.';
+        reportsEmptyEl.hidden = false;
+      }
     }
 
     async function verifyAndLoad(user: User | null) {
@@ -390,7 +500,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
 
       const isAdmin = await checkIsAdmin(user.uid);
-
       if (gen !== authGeneration) return;
 
       if (!isAdmin) {
@@ -399,6 +508,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
 
       currentAdminId = user.uid;
+      markHasSession();
       if (identityEl) {
         const label = user.displayName?.trim() || user.email || 'Admin';
         identityEl.textContent = `Administrator · ${label}`;
@@ -410,15 +520,14 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       await loadMembers();
     }
 
-    refreshBtn?.addEventListener('click', () => {
-      void loadMembers();
-    });
+    refreshBtn?.addEventListener('click', () => void loadMembers());
 
     signOutBtn?.addEventListener('click', async () => {
       signOutBtn.disabled = true;
       signOutBtn.textContent = 'Signing out…';
       setAlert(null);
       try {
+        clearHasSession();
         await signOut(auth);
         redirectToLogin();
       } catch (err) {

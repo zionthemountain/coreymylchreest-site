@@ -1,47 +1,39 @@
 ---
 import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ZoomSlideshow from '../../components/ZoomSlideshow.astro';
-import gallery07 from '../../assets/gallery-07.jpg';
+import PageHero from '../../components/PageHero.astro';
+import { SITE } from '../../data/site';
+import { buildBreadcrumbJsonLd, buildWorkCollectionJsonLd } from '../../lib/seo';
 import gallery11 from '../../assets/gallery-11.jpg';
-import gallery13 from '../../assets/gallery-13.jpg';
 
 const works = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
+const workCollectionJsonLd = buildWorkCollectionJsonLd(
+  siteUrl,
+  works.map((w) => ({
+    id: w.id,
+    title: w.data.title,
+    year: w.data.year,
+    medium: w.data.medium,
+    role: w.data.role,
+    synopsis: w.data.synopsis,
+    directorOrCreator: w.data.directorOrCreator,
+    networkOrVenue: w.data.networkOrVenue,
+    externalImdb: w.data.externalImdb,
+  }))
+);
+const workBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
+  { name: 'Home', path: '/' },
+  { name: 'The Work', path: '/work/' },
+]);
 
 const additionalCredits = [
-  { year: '2025', title: 'Hostage', role: 'Matheo Lewis · dir. Isabelle Sieb', medium: 'Television' },
   { year: '2022', title: 'Elevator Pitch', role: 'John', medium: 'Short Film' },
   { year: '2021', title: 'Mars', role: 'Leon', medium: 'Short Film' },
   { year: '2020', title: 'The Unraveling', role: 'Henry', medium: 'Short Film' },
   { year: '2020', title: 'Romeo & Juliet', role: 'Tybalt', medium: 'Stage' },
   { year: '2020', title: "A Midsummer Night's Dream", role: 'Demetrius', medium: 'Stage' },
-];
-
-const workSlides = [
-  {
-    src: gallery11,
-    widths: [640, 960, 1170],
-    alt: 'Corey Mylchreest as Young King George III in Queen Charlotte',
-    eyebrow: 'Television · 2023',
-    caption: 'Queen Charlotte: A Bridgerton Story',
-    objectPosition: '50% 35%',
-  },
-  {
-    src: gallery07,
-    widths: [640, 960, 1080],
-    alt: 'Sofia Carson and Corey Mylchreest in My Oxford Year press portraits',
-    eyebrow: 'Feature Film · 2025',
-    caption: 'My Oxford Year',
-    objectPosition: '50% 35%',
-  },
-  {
-    src: gallery13,
-    widths: [640, 960, 1080],
-    alt: 'Corey Mylchreest seated in a gilded throne chair on the Queen Charlotte set',
-    eyebrow: 'Behind the Scenes',
-    caption: 'On location with the production unit',
-    objectPosition: '50% 35%',
-  },
 ];
 
 const marqueeCredits = [
@@ -56,36 +48,34 @@ const marqueeCredits = [
 ---
 
 <BaseLayout
-  title="The Work — Corey Mylchreest Archive"
-  description="Complete filmography, television appearances, and stage credits for British actor Corey Mylchreest."
+  title="Corey Mylchreest Filmography — TV, Film & West End Stage"
+  description="Complete list of Corey Mylchreest movies, TV series, short films, and stage credits including Queen Charlotte, King Lear, My Oxford Year, and Seven Dials."
+  backdrop={gallery11}
+  backdropAlt="Corey Mylchreest as Young King George III in an embroidered Regency coat"
+  backdropPositionDesktop="50% 14%"
+  backdropPositionMobile="50% 8%"
+  backdropTint="gold"
+  ogImage={gallery11}
+  ogImageAlt="Corey Mylchreest as Young King George III"
 >
-  <section class="wallpaper-band" aria-label="Work Exhibition Header">
-    <div class="wallpaper-backdrop">
-      <ZoomSlideshow
-        slides={workSlides}
-        intervalMs={4500}
-        variant="full"
-        sizes="100vw"
-        showControls={false}
-        ariaLabel="Selected production stills slideshow"
-      />
-    </div>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(workCollectionJsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(workBreadcrumbs)} />
+  </Fragment>
+  <PageHero
+    kicker="Filmography & Stage Catalog"
+    title="The"
+    titleItalic="Work"
+    lede="Documented screen and stage performances across Netflix dramas, London’s West End, independent short films, and open-air Shakespeare."
+    frameCode="CATALOG"
+    accent="gold"
+    ctaHref="#page-content"
+    ctaLabel="Browse Monographs"
+    secondaryHref="/press/"
+    secondaryLabel="Press & Notes"
+  />
 
-    <div class="wallpaper-content">
-      <div class="container">
-        <div class="wallpaper-panel">
-          <p class="eyebrow">02 / Catalog</p>
-          <h1 class="page-title" style="margin-top: 0.75rem;">The Work</h1>
-          <p style="margin: 1rem 0 0;">
-            Documented screen and stage performances across Netflix dramas, London’s West End,
-            independent short films, and open-air Shakespeare.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. Single Slow Credit Marquee (60s linear infinite, pauses on hover) -->
+  <!-- Crimson & Gold Credit Marquee -->
   <div class="credit-marquee" aria-label="Credit highlights ticker">
     <div class="credit-marquee-track">
       <div class="credit-marquee-group">
@@ -93,14 +83,12 @@ const marqueeCredits = [
           marqueeCredits.map((item) => (
             <>
               <span>{item}</span>
-              <span class="credit-marquee-sep" aria-hidden="true">
-                ·
-              </span>
+              <span class="credit-marquee-sep" aria-hidden="true">·</span>
             </>
           ))
         }
       </div>
-      <div class="credit-marquee-group credit-marquee-group--dup" aria-hidden="true">
+      <div class="credit-marquee-group" aria-hidden="true">
         {
           marqueeCredits.map((item) => (
             <>
@@ -113,34 +101,61 @@ const marqueeCredits = [
     </div>
   </div>
 
-  <section class="section-rule section-rule--no-border">
+  <!-- Band 1: Visual Widescreen Monograph Grid -->
+  <section id="page-content" class="curtain-band band--obsidian">
     <div class="container">
-      <p class="eyebrow" style="margin-bottom: 1.25rem;">Primary Monograph Entries</p>
-      <ol class="index-list">
+      <div class="split-header" data-reveal="up">
+        <div>
+          <p class="eyebrow">Primary Monograph Entries</p>
+          <h2 class="section-heading" style="margin-top: 0.65rem;">
+            Featured <em>Productions</em>
+          </h2>
+        </div>
+        <p class="page-intro">
+          Select any plate to inspect full production notes, credits, and stills.
+        </p>
+      </div>
+
+      <div class="work-card-grid" data-reveal-stagger>
         {
           works.map((entry, idx) => (
-            <li class="index-row">
-              <a class="index-row-link" href={`/work/${entry.id}`}>
-                <span class="index-num">{String(idx + 1).padStart(2, '0')}</span>
-                <span class="index-title">{entry.data.title}</span>
-                <span class="index-role">{entry.data.role}</span>
-                <span class="index-medium">{entry.data.medium}</span>
-                <span class="index-year">{entry.data.year}</span>
-              </a>
-            </li>
+            <a class="work-card" href={`/work/${entry.id}/`}>
+              <div class="work-card-media">
+                <Picture
+                  src={entry.data.image}
+                  formats={['avif', 'webp']}
+                  fallbackFormat="webp"
+                  widths={[480, 800, 1200]}
+                  sizes={idx === 0 ? '100vw' : '(max-width: 820px) 100vw, 48vw'}
+                  quality={78}
+                  alt={entry.data.imageAlt}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                />
+                <span class="work-card-tag">{entry.data.medium} · {entry.data.year}</span>
+              </div>
+              <div class="work-card-body">
+                <span class="work-card-meta">
+                  {entry.data.role}
+                </span>
+                <h3 class="work-card-title">{entry.data.title}</h3>
+                <p class="work-card-synopsis">{entry.data.synopsis}</p>
+                <span class="work-card-foot">Open dossier &rarr;</span>
+              </div>
+            </a>
           ))
         }
-      </ol>
+      </div>
     </div>
   </section>
 
-  <section class="section-rule section-tinted">
+  <!-- Band 2: Velvet Crimson Early & Ensemble Credits -->
+  <section class="curtain-band band--crimson">
     <div class="container">
-      <div class="split-grid" style="margin-bottom: 2.25rem;">
-        <div class="sticky-label">
+      <div class="split-header" data-reveal="up">
+        <div>
           <p class="eyebrow">Early &amp; Ensemble Register</p>
-          <h2 class="section-heading" style="margin-top: 0.75rem;">
-            Short Films &amp; Open-Air Stage
+          <h2 class="section-heading" style="margin-top: 0.65rem;">
+            Short Films &amp; <em>Open-Air Stage</em>
           </h2>
         </div>
         <p class="page-intro">
@@ -149,12 +164,11 @@ const marqueeCredits = [
         </p>
       </div>
 
-      <ol class="index-list">
+      <ol class="index-list" data-reveal-stagger>
         {
-          additionalCredits.map((credit, idx) => (
+          additionalCredits.map((credit) => (
             <li class="index-row">
               <div class="index-row-link">
-                <span class="index-num">{String(works.length + idx + 1).padStart(2, '0')}</span>
                 <span class="index-title">{credit.title}</span>
                 <span class="index-role">{credit.role}</span>
                 <span class="index-medium">{credit.medium}</span>

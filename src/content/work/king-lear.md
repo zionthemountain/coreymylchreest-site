@@ -12,7 +12,7 @@ synopsis: "Kenneth Branagh's stripped-back staging of William Shakespeare's trag
 productionNote: "West End debut; Mylchreest taped his initial audition while completing press rounds in Los Angeles."
 image: "../../assets/work-king-lear.jpg"
 imageAlt: "Historic London West End theatre stage viewed from the wings under a single shaft of overhead light"
-imageCaption: "Plate 02 — West End wings and timber stage study"
+imageCaption: "West End wings and timber stage study"
 ---
 
 Immediately following his international screen breakthrough in *Queen Charlotte*, Mylchreest returned to classical theatre for his West End debut at Wyndham's Theatre under Kenneth Branagh's direction.

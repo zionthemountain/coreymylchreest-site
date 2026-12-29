@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /club/room/
+Disallow: /club/join/
 
 Sitemap: https://www.coreymylchreestofficial.com/sitemap-index.xml

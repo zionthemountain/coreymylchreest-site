@@ -1,6 +1,9 @@
 ---
-import { Picture } from 'astro:assets';
+import { getImage, Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import { SITE } from '../data/site';
+import { buildBreadcrumbJsonLd, buildGalleryJsonLd } from '../lib/seo';
 import heroPortrait from '../assets/hero-portrait.jpg';
 import aboutPortrait from '../assets/about.jpg';
 import gallery01 from '../assets/gallery-01.jpg';
@@ -16,7 +19,7 @@ import gallery11 from '../assets/gallery-11.jpg';
 import gallery12 from '../assets/gallery-12.jpg';
 import gallery13 from '../assets/gallery-13.jpg';
 
-const plates = [
+const rawPlates = [
   {
     src: gallery09,
     widths: [480, 800, 1200],
@@ -24,17 +27,17 @@ const plates = [
   },
   {
     src: gallery01,
-    widths: [480, 760, 957],
+    widths: [480, 760],
     alt: 'Corey Mylchreest resting his head on his arm in a textured knit cardigan',
   },
   {
     src: gallery11,
-    widths: [480, 800, 1170],
+    widths: [480, 800, 1200],
     alt: 'Corey Mylchreest as Young King George III in an embroidered Regency coat',
   },
   {
     src: gallery04,
-    widths: [480, 800, 1170],
+    widths: [480, 800, 1200],
     alt: 'Corey Mylchreest seated on timber floorboards in angled afternoon sunlight',
   },
   {
@@ -88,43 +91,197 @@ const plates = [
     alt: 'Corey Mylchreest behind the scenes in an embroidered Regency waistcoat',
   },
 ];
+
+// Build full-resolution URLs for the interactive cinema lightbox
+const plates = await Promise.all(
+  rawPlates.map(async (plate, i) => {
+    const full = await getImage({
+      src: plate.src,
+      width: Math.min(plate.src.width, 1400),
+      format: 'webp',
+      quality: 86,
+    });
+    return {
+      ...plate,
+      index: i,
+      fullSrc: full.src,
+    };
+  })
+);
+
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
+const galleryJsonLd = buildGalleryJsonLd(
+  siteUrl,
+  plates.map((p) => ({
+    url: new URL(p.fullSrc, `${siteUrl}/`).toString(),
+    caption: p.alt,
+  }))
+);
+const galleryBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
+  { name: 'Home', path: '/' },
+  { name: 'Gallery', path: '/gallery/' },
+]);
 ---
 
 <BaseLayout
-  title="Gallery — Corey Mylchreest Archive"
-  description="Photographic archive of editorial sittings, studio portraits, press circuits, and production stills featuring Corey Mylchreest."
+  title="Corey Mylchreest Photo Gallery — Portraits & Stills"
+  description="Curated photo gallery of British actor Corey Mylchreest: editorial portraits, monochrome studio sittings, press arrivals, and behind-the-scenes stills."
+  backdrop={gallery10}
+  backdropAlt="Corey Mylchreest in black evening tailoring in front of botanical florals"
+  backdropPositionDesktop="50% 14%"
+  backdropPositionMobile="50% 18%"
+  backdropTint="forest"
+  ogImage={gallery10}
+  ogImageAlt="Corey Mylchreest in black evening tailoring at a London press photocall"
 >
-  <section class="page-header">
-    <div class="container page-header-grid">
-      <div>
-        <p class="eyebrow">03 / Exhibition</p>
-        <h1 class="page-title" style="margin-top: 0.85rem;">Gallery</h1>
-      </div>
-      <p class="page-intro">
-        Editorial sittings, monochrome studio studies, press arrivals, and behind-the-scenes
-        production stills.
-      </p>
-    </div>
-  </section>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(galleryJsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(galleryBreadcrumbs)} />
+  </Fragment>
+  <PageHero
+    kicker="Photography Exhibition"
+    title="Portrait"
+    titleItalic="Gallery"
+    lede="Curated plates spanning editorial sittings, monochrome studio studies, press arrivals, and behind-the-scenes production stills."
+    frameCode="EXHIBITION"
+    accent="forest"
+    ctaHref="#page-content"
+    ctaLabel="Open Exhibition"
+  />
 
-  <section class="masonry-section" aria-label="Portrait masonry gallery">
+  <section id="page-content" class="curtain-band band--obsidian" aria-label="Portrait masonry gallery">
     <div class="container">
-      <div class="masonry-gallery">
+      <div class="split-header" data-reveal="up">
+        <div>
+          <p class="eyebrow">Exhibition Contact Sheet</p>
+          <h2 class="section-heading" style="margin-top: 0.65rem;">
+            Editorial <em>Archive</em>
+          </h2>
+        </div>
+        <p class="page-intro">
+          Select any photograph to open it in the full-screen darkroom lightbox.
+        </p>
+      </div>
+
+      <div class="masonry-gallery" data-reveal-stagger>
         {
-          plates.map((plate, index) => (
-            <div class="masonry-item">
+          plates.map((plate) => (
+            <button
+              type="button"
+              class="masonry-item"
+              data-lightbox-trigger
+              data-full-src={plate.fullSrc}
+              data-caption={plate.alt}
+              aria-label={`View photograph: ${plate.alt}`}
+            >
               <Picture
                 src={plate.src}
                 formats={['avif', 'webp']}
+                fallbackFormat="webp"
                 widths={plate.widths}
-                sizes="(max-width: 959px) 50vw, 33vw"
+                sizes="(max-width: 560px) 100vw, (max-width: 960px) 50vw, 33vw"
+                quality={78}
                 alt={plate.alt}
-                loading={index < 3 ? 'eager' : 'lazy'}
+                loading={plate.index < 3 ? 'eager' : 'lazy'}
               />
-            </div>
+              <span class="masonry-overlay" aria-hidden="true">
+                <span class="masonry-expand">Expand +</span>
+              </span>
+            </button>
           ))
         }
       </div>
     </div>
   </section>
+
+  <!-- Full-Screen Darkroom Lightbox -->
+  <div
+    class="lightbox-dialog"
+    id="gallery-lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Photograph viewer"
+    hidden
+  >
+    <div class="lightbox-top">
+      <span class="eyebrow eyebrow--gold">Exhibition</span>
+      <button type="button" class="btn" id="lightbox-close">Close &times;</button>
+    </div>
+
+    <div class="lightbox-stage">
+      <img class="lightbox-img" id="lightbox-img" alt="" />
+    </div>
+
+    <div class="lightbox-controls">
+      <button type="button" class="lightbox-nav lightbox-nav--prev" id="lightbox-prev" aria-label="Previous photograph">
+        &larr;
+      </button>
+      <span class="lightbox-counter" id="lightbox-counter" aria-live="polite">1 / {plates.length}</span>
+      <button type="button" class="lightbox-nav lightbox-nav--next" id="lightbox-next" aria-label="Next photograph">
+        &rarr;
+      </button>
+    </div>
+
+    <p class="lightbox-caption" id="lightbox-caption"></p>
+  </div>
+
+  <script>
+    const triggers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-lightbox-trigger]'));
+    const dialog = document.getElementById('gallery-lightbox');
+    if (dialog && dialog.parentElement !== document.body) {
+      document.body.appendChild(dialog);
+    }
+    const imgEl = document.getElementById('lightbox-img') as HTMLImageElement | null;
+    const captionEl = document.getElementById('lightbox-caption');
+    const counterEl = document.getElementById('lightbox-counter');
+    const closeBtn = document.getElementById('lightbox-close');
+    const prevBtn = document.getElementById('lightbox-prev');
+    const nextBtn = document.getElementById('lightbox-next');
+
+    let currentIdx = 0;
+
+    function showSlide(idx: number) {
+      if (triggers.length === 0 || !imgEl) return;
+      currentIdx = (idx + triggers.length) % triggers.length;
+      const btn = triggers[currentIdx];
+      imgEl.src = btn.dataset.fullSrc || '';
+      imgEl.alt = btn.dataset.caption || '';
+      if (captionEl) captionEl.textContent = btn.dataset.caption || '';
+      if (counterEl) counterEl.textContent = `${currentIdx + 1} / ${triggers.length}`;
+    }
+
+    function openLightbox(idx: number) {
+      if (!dialog) return;
+      showSlide(idx);
+      dialog.hidden = false;
+      document.body.classList.add('lightbox-open');
+      closeBtn?.focus();
+    }
+
+    function closeLightbox() {
+      if (!dialog) return;
+      dialog.hidden = true;
+      document.body.classList.remove('lightbox-open');
+      triggers[currentIdx]?.focus();
+    }
+
+    triggers.forEach((btn, idx) => {
+      btn.addEventListener('click', () => openLightbox(idx));
+    });
+
+    closeBtn?.addEventListener('click', closeLightbox);
+    prevBtn?.addEventListener('click', () => showSlide(currentIdx - 1));
+    nextBtn?.addEventListener('click', () => showSlide(currentIdx + 1));
+
+    dialog?.addEventListener('click', (e) => {
+      if (e.target === dialog) closeLightbox();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!dialog || dialog.hidden) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') showSlide(currentIdx - 1);
+      if (e.key === 'ArrowRight') showSlide(currentIdx + 1);
+    });
+  </script>
 </BaseLayout>

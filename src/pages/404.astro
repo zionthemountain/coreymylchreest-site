@@ -1,38 +1,29 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import workKingLear from '../assets/work-king-lear.jpg';
 ---
 
 <BaseLayout
   title="Page Not Found — Corey Mylchreest Archive"
   description="The requested page could not be found in the Corey Mylchreest Archive."
   noindex
+  backdrop={workKingLear}
+  backdropAlt="Historic London West End theatre stage viewed from the wings"
+  backdropPositionDesktop="50% 42%"
+  backdropPositionMobile="50% 45%"
+  backdropTint="noir"
 >
-  <section class="page-header">
-    <div class="container page-header-grid">
-      <div>
-        <p class="eyebrow">404 / Archive Notice</p>
-        <h1 class="page-title" style="margin-top: 0.85rem;">Page Not Found</h1>
-      </div>
-      <p class="page-intro">
-        The entry or address you requested could not be located or may have moved within the
-        archive.
-      </p>
-    </div>
-  </section>
-
-  <section class="section-rule section-rule--no-border">
-    <div class="container">
-      <div class="prose">
-        <p>
-          Return to the editorial index, browse documented screen and stage credits, or explore the
-          portrait gallery.
-        </p>
-      </div>
-      <div class="action-row">
-        <a class="btn btn--primary" href="/">Return to the archive &rarr;</a>
-        <a class="btn" href="/work">Browse The Work &rarr;</a>
-        <a class="btn" href="/gallery">View Gallery &rarr;</a>
-      </div>
-    </div>
-  </section>
+  <PageHero
+    kicker="404 / Missing Reel"
+    title="Page"
+    titleItalic="Not Found"
+    lede="The entry or address you requested could not be located or may have moved within the archive."
+    frameCode="404 · ARCHIVE"
+    accent="crimson"
+    ctaHref="/"
+    ctaLabel="Return Home"
+    secondaryHref="/work/"
+    secondaryLabel="Browse The Work"
+  />
 </BaseLayout>

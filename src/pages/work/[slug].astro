@@ -1,8 +1,11 @@
 ---
 import { getCollection, render } from 'astro:content';
-import { Picture } from 'astro:assets';
+import { getImage, Picture } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
 import ZoomSlideshow from '../../components/ZoomSlideshow.astro';
+import { SITE } from '../../data/site';
+import { buildBreadcrumbJsonLd, buildWorkDetailJsonLd } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const entries = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
@@ -25,142 +28,169 @@ const stillSlides = data.stills?.map((still) => ({
   alt: still.alt,
   caption: still.caption,
   eyebrow: `${data.title} · ${data.year}`,
-  widths: [480, 820, 1170],
+  widths: [480, 800],
 }));
+const siteUrl = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
+const detailOg = await getImage({ src: data.image, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const detailImageUrl = new URL(detailOg.src, `${siteUrl}/`).toString();
+const workDetailJsonLd = buildWorkDetailJsonLd(
+  siteUrl,
+  {
+    id: entry.id,
+    title: data.title,
+    year: data.year,
+    medium: data.medium,
+    role: data.role,
+    synopsis: data.synopsis,
+    directorOrCreator: data.directorOrCreator,
+    networkOrVenue: data.networkOrVenue,
+    externalImdb: data.externalImdb,
+  },
+  detailImageUrl
+);
+const workDetailBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
+  { name: 'Home', path: '/' },
+  { name: 'The Work', path: '/work/' },
+  { name: data.title, path: `/work/${entry.id}/` },
+]);
+
+const fullTitle = `${data.title} (${data.year}) — Corey Mylchreest as ${data.role}`;
+const pageTitle = fullTitle.length <= 65 ? fullTitle : `${data.title} (${data.year}) — Corey Mylchreest`;
+const rawDescription = `${data.synopsis} Credits, production notes, and stills documenting Corey Mylchreest as ${data.role}.`;
+const metaDescription =
+  rawDescription.length <= 160
+    ? rawDescription
+    : `${rawDescription.slice(0, 159).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '')}…`;
 ---
 
 <BaseLayout
-  title={`${data.title} (${data.year}) — Corey Mylchreest Archive`}
-  description={data.synopsis}
+  title={pageTitle}
+  description={metaDescription}
+  backdrop={data.image}
+  backdropAlt={data.imageAlt}
+  backdropPositionDesktop="50% 42%"
+  backdropPositionMobile="50% 45%"
+  backdropTint="noir"
+  ogImage={data.image}
+  ogImageAlt={data.imageAlt}
 >
-  <section class="page-header">
-    <div class="container">
-      <p class="eyebrow" style="margin-bottom: 1.25rem;">
-        <a href="/work">&larr; The Work</a> · {data.medium} · {data.year}
-      </p>
-      <div class="page-header-grid">
-        <h1 class="page-title">{data.title}</h1>
-        <p class="page-intro">{data.synopsis}</p>
-      </div>
-    </div>
-  </section>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(workDetailJsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(workDetailBreadcrumbs)} />
+  </Fragment>
+  <PageHero
+    kicker={`${data.medium} · ${data.year} · ${data.role}`}
+    title={data.title}
+    lede={data.synopsis}
+    frameCode={data.medium.toUpperCase()}
+    accent="gold"
+    backHref="/work/"
+    backLabel="The Work"
+    scrollTarget="#page-content"
+    scrollLabel="Read dossier"
+  />
 
-  <section class="container split-grid-ruled">
-    <div class="split-col-left">
-      <div class="sticky-label">
-        <p class="eyebrow">Production Record</p>
-      <dl class="meta-table" style="margin-top: 1.5rem;">
-        <div class="meta-row">
-          <dt>Role</dt>
-          <dd>{data.role}</dd>
+  <section id="page-content" class="curtain-band band--glass">
+    <div class="container split-grid">
+      <div class="sticky-col" data-reveal="up">
+        <p class="eyebrow" style="margin-bottom: 1rem;">Production Record</p>
+        <dl class="meta-table">
+          <div class="meta-row">
+            <dt>Role</dt>
+            <dd>{data.role}</dd>
+          </div>
+          <div class="meta-row">
+            <dt>Year</dt>
+            <dd>{data.year}</dd>
+          </div>
+          <div class="meta-row">
+            <dt>Medium</dt>
+            <dd>{data.medium}</dd>
+          </div>
+          <div class="meta-row">
+            <dt>Direction</dt>
+            <dd>{data.directorOrCreator}</dd>
+          </div>
+          <div class="meta-row">
+            <dt>Release / Venue</dt>
+            <dd>{data.networkOrVenue}</dd>
+          </div>
+          <div class="meta-row">
+            <dt>Status</dt>
+            <dd>{data.status}</dd>
+          </div>
+          {
+            data.externalImdb && (
+              <div class="meta-row">
+                <dt>Reference</dt>
+                <dd>
+                  <a
+                    class="text-link"
+                    href={data.externalImdb}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    IMDb Credit &rarr;
+                  </a>
+                </dd>
+              </div>
+            )
+          }
+        </dl>
+
+        <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--surface-line);">
+          <p class="eyebrow">Editorial Note</p>
+          <p class="muted" style="margin-top: 0.65rem; font-size: 0.92rem;">
+            {data.productionNote}
+          </p>
         </div>
-        <div class="meta-row">
-          <dt>Year</dt>
-          <dd>{data.year}</dd>
+
+        <div style="margin-top: 1.75rem;">
+          <div class="plate-frame plate-frame--landscape" style="max-width: 18rem;">
+            <Picture
+              src={data.image}
+              formats={['avif', 'webp']}
+              fallbackFormat="webp"
+              widths={[280, 560]}
+              sizes="280px"
+              quality={78}
+              alt={data.imageAlt}
+              loading="lazy"
+            />
+          </div>
+          <p class="plate-caption">{data.imageCaption}</p>
         </div>
-        <div class="meta-row">
-          <dt>Medium</dt>
-          <dd>{data.medium}</dd>
-        </div>
-        <div class="meta-row">
-          <dt>Direction</dt>
-          <dd>{data.directorOrCreator}</dd>
-        </div>
-        <div class="meta-row">
-          <dt>Release / Venue</dt>
-          <dd>{data.networkOrVenue}</dd>
-        </div>
-        <div class="meta-row">
-          <dt>Status</dt>
-          <dd>{data.status}</dd>
-        </div>
+      </div>
+
+      <div data-reveal="up">
         {
-          data.externalImdb && (
-            <div class="meta-row">
-              <dt>Reference</dt>
-              <dd>
-                <a
-                  class="text-link"
-                  href={data.externalImdb}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  IMDb Credit &rarr;
-                </a>
-              </dd>
+          stillSlides && stillSlides.length > 0 && (
+            <div style="margin-bottom: 2.5rem;">
+              <ZoomSlideshow
+                slides={stillSlides}
+                intervalMs={4800}
+                variant="work"
+                sizes="(max-width: 900px) 100vw, 52vw"
+                ariaLabel={`${data.title} production stills`}
+              />
             </div>
           )
         }
-      </dl>
 
-      <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--rule);">
-        <p class="eyebrow">Editorial Note</p>
-        <p class="muted" style="margin: 0.65rem 0 0; font-size: 0.9rem; line-height: 1.65;">
-          {data.productionNote}
-        </p>
-      </div>
-
-      <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--rule);">
-        <div class="plate-frame work-thumb">
-          <Picture
-            src={data.image}
-            formats={['avif', 'webp']}
-            widths={[240, 480]}
-            sizes="240px"
-            alt={data.imageAlt}
-            loading="eager"
-          />
+        <div class="prose">
+          <Content />
         </div>
-        <p class="plate-caption" style="margin: 0.65rem 0 0; max-width: 240px;">
-          <span>{data.imageCaption}</span>
-        </p>
-      </div>
-      </div>
-    </div>
 
-    <div class="split-col-right">
-      {
-        stillSlides && stillSlides.length > 0 && (
-          <div style="margin-bottom: 2.5rem;">
-            <ZoomSlideshow
-              slides={stillSlides}
-              intervalMs={4500}
-              variant="work"
-              sizes="(max-width: 960px) 100vw, 52vw"
-              ariaLabel={`${data.title} production stills`}
-            />
+        <div
+          style="margin-top: 3rem; padding-top: 1.75rem; border-top: 1px solid var(--surface-line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;"
+        >
+          <div>
+            {prev && <a class="btn" href={`/work/${prev.id}/`}>&larr; {prev.data.title}</a>}
           </div>
-        )
-      }
-
-      <div class="prose">
-        <Content />
-      </div>
-    </div>
-  </section>
-
-  <section class="section-rule" style="border-top: none; padding-block: 2.5rem;">
-    <div
-      class="container"
-      style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem;"
-    >
-      <div>
-        {
-          prev && (
-            <a class="text-link" href={`/work/${prev.id}`}>
-              &larr; {prev.data.title}
-            </a>
-          )
-        }
-      </div>
-      <div>
-        {
-          next && (
-            <a class="text-link" href={`/work/${next.id}`}>
-              {next.data.title} &rarr;
-            </a>
-          )
-        }
+          <div>
+            {next && <a class="btn btn--primary" href={`/work/${next.id}/`}>{next.data.title} &rarr;</a>}
+          </div>
+        </div>
       </div>
     </div>
   </section>
