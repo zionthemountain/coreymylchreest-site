@@ -22,7 +22,7 @@ const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${sit
   description="Editorial archive of British actor Corey Mylchreest: RADA training, Queen Charlotte, King Lear, My Oxford Year, Hostage, Seven Dials, photos, and biography."
   backdrop={heroPortrait}
   backdropAlt="Corey Mylchreest outdoors in a dark wool coat — winter portrait study"
-  backdropPositionDesktop="50% 14%"
+  backdropPositionDesktop="50% 10%"
   backdropPositionMobile="50% 20%"
   backdropTint="forest"
 >
@@ -35,11 +35,11 @@ const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${sit
     title="Corey"
     titleItalic="Mylchreest"
     lede="British actor across classical West End theatre, television drama, and feature film — collected in a living editorial monograph."
-    frameCode="LONDON · MONOGRAPH"
+    frameCode="MONOGRAPH"
     accent="forest"
-    ctaHref="/work"
+    ctaHref="/work/"
     ctaLabel="Explore the Work"
-    secondaryHref="/club"
+    secondaryHref="/club/"
     secondaryLabel="Enter the Club"
     scrollTarget="#page-content"
   />
@@ -56,8 +56,8 @@ const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${sit
           </p>
         </div>
         <div class="action-row" style="margin-top: 0; justify-content: flex-start;">
-          <a class="btn btn--primary" href="/about">Read biography &rarr;</a>
-          <a class="btn" href="/gallery">Open gallery &rarr;</a>
+          <a class="btn btn--primary" href="/about/">Read biography &rarr;</a>
+          <a class="btn" href="/gallery/">Open gallery &rarr;</a>
         </div>
       </div>
 
@@ -84,14 +84,14 @@ const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${sit
             Screen &amp; <em>Stage Index</em>
           </h2>
         </div>
-        <a class="btn" href="/work">Full filmography &rarr;</a>
+        <a class="btn" href="/work/">Full filmography &rarr;</a>
       </div>
 
       <ol class="index-list" data-reveal-stagger>
         {
           selectedWorks.map((entry) => (
             <li class="index-row">
-              <a class="index-row-link index-row-link--with-thumb" href={`/work/${entry.id}`}>
+              <a class="index-row-link index-row-link--with-thumb" href={`/work/${entry.id}/`}>
                 <span class="index-thumb" aria-hidden="true">
                   <Picture
                     src={entry.data.image}
@@ -130,8 +130,8 @@ const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${sit
             private Direct Line.
           </p>
           <div class="action-row">
-            <a class="btn btn--primary" href="/club">Explore the Club &rarr;</a>
-            <a class="btn btn--crimson" href="/club/room/chat">Enter The Chat &rarr;</a>
+            <a class="btn btn--primary" href="/club/">Explore the Club &rarr;</a>
+            <a class="btn btn--crimson" href="/club/room/chat/">Enter The Chat &rarr;</a>
           </div>
         </div>
 
@@ -191,8 +191,8 @@ const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${sit
           Chibnall’s adaptation of <em>Agatha Christie’s Seven Dials</em>.
         </p>
         <div class="action-row">
-          <a class="btn btn--primary" href="/about">Full biography &amp; register &rarr;</a>
-          <a class="btn" href="/press">Press &amp; notes &rarr;</a>
+          <a class="btn btn--primary" href="/about/">Full biography &amp; register &rarr;</a>
+          <a class="btn" href="/press/">Press &amp; notes &rarr;</a>
         </div>
       </div>
     </div>

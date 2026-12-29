@@ -158,6 +158,15 @@ export function buildWorkDetailJsonLd(
     sameAs: SITE.socials.map((s) => s.href),
   };
 
+  const directorName = work.directorOrCreator
+    .split('·')[0]
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .trim();
+  const titleImdbUrl =
+    work.externalImdb && work.externalImdb.includes('/title/')
+      ? work.externalImdb
+      : undefined;
+
   if (work.medium === 'Stage') {
     return {
       '@context': 'https://schema.org',
@@ -170,7 +179,7 @@ export function buildWorkDetailJsonLd(
         '@type': 'PerformingArtsTheater',
         name: work.networkOrVenue,
       },
-      director: { '@type': 'Person', name: work.directorOrCreator },
+      director: { '@type': 'Person', name: directorName },
       actor: actorObj,
       startDate: `${work.year}`,
     };
@@ -185,9 +194,9 @@ export function buildWorkDetailJsonLd(
       datePublished: `${work.year}`,
       url: pageUrl,
       image: imageUrl,
-      director: { '@type': 'Person', name: work.directorOrCreator },
+      director: { '@type': 'Person', name: directorName },
       actor: actorObj,
-      sameAs: work.externalImdb ? [work.externalImdb] : undefined,
+      sameAs: titleImdbUrl ? [titleImdbUrl] : undefined,
     };
   }
 
@@ -200,7 +209,7 @@ export function buildWorkDetailJsonLd(
     url: pageUrl,
     image: imageUrl,
     actor: actorObj,
-    sameAs: work.externalImdb ? [work.externalImdb] : undefined,
+    sameAs: titleImdbUrl ? [titleImdbUrl] : undefined,
   };
 }
 

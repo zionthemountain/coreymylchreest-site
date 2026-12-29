@@ -21,7 +21,7 @@ import workKingLear from '../../assets/work-king-lear.jpg';
     lede="Review pending club applications, approve new members, and manage active membership cards."
     frameCode="ADMIN · RESTRICTED"
     accent="gold"
-    backHref="/club/room"
+    backHref="/club/room/"
     backLabel="Members’ Room"
     badge="ADMIN ONLY"
     scrollTarget="#page-content"
@@ -168,9 +168,9 @@ import workKingLear from '../../assets/work-king-lear.jpg';
 
     const redirectToLogin = (errorMsg?: string) => {
       if (errorMsg) {
-        window.location.replace(`/admin/login?error_description=${encodeURIComponent(errorMsg)}`);
+        window.location.replace(`/admin/login/?error_description=${encodeURIComponent(errorMsg)}`);
       } else {
-        window.location.replace('/admin/login');
+        window.location.replace('/admin/login/');
       }
     };
 

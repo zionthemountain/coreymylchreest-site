@@ -53,11 +53,19 @@ const workDetailBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
   { name: 'The Work', path: '/work/' },
   { name: data.title, path: `/work/${entry.id}/` },
 ]);
+
+const fullTitle = `${data.title} (${data.year}) — Corey Mylchreest as ${data.role}`;
+const pageTitle = fullTitle.length <= 65 ? fullTitle : `${data.title} (${data.year}) — Corey Mylchreest`;
+const rawDescription = `${data.synopsis} Credits, production notes, and stills documenting Corey Mylchreest as ${data.role}.`;
+const metaDescription =
+  rawDescription.length <= 160
+    ? rawDescription
+    : `${rawDescription.slice(0, 159).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '')}…`;
 ---
 
 <BaseLayout
-  title={`${data.title} (${data.year}) — Corey Mylchreest as ${data.role}`}
-  description={`${data.synopsis} Credits, production notes, and stills documenting Corey Mylchreest as ${data.role}.`.slice(0, 160)}
+  title={pageTitle}
+  description={metaDescription}
   backdrop={data.image}
   backdropAlt={data.imageAlt}
   backdropPositionDesktop="50% 42%"
@@ -76,7 +84,7 @@ const workDetailBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
     lede={data.synopsis}
     frameCode={data.medium.toUpperCase()}
     accent="gold"
-    backHref="/work"
+    backHref="/work/"
     backLabel="The Work"
     scrollTarget="#page-content"
     scrollLabel="Read dossier"
@@ -175,10 +183,10 @@ const workDetailBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
           style="margin-top: 3rem; padding-top: 1.75rem; border-top: 1px solid var(--surface-line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;"
         >
           <div>
-            {prev && <a class="btn" href={`/work/${prev.id}`}>&larr; {prev.data.title}</a>}
+            {prev && <a class="btn" href={`/work/${prev.id}/`}>&larr; {prev.data.title}</a>}
           </div>
           <div>
-            {next && <a class="btn btn--primary" href={`/work/${next.id}`}>{next.data.title} &rarr;</a>}
+            {next && <a class="btn btn--primary" href={`/work/${next.id}/`}>{next.data.title} &rarr;</a>}
           </div>
         </div>
       </div>

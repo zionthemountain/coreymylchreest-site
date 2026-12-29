@@ -7,13 +7,13 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   description="Redirecting to administration console."
   noindex
 >
-  <meta slot="head" http-equiv="refresh" content="0;url=/admin" />
+  <meta slot="head" http-equiv="refresh" content="0;url=/admin/" />
   <section class="container auth-wrap">
     <div class="state-empty">
-      <a class="text-link" href="/admin">Continue to Admin &rarr;</a>
+      <a class="text-link" href="/admin/">Continue to Admin &rarr;</a>
     </div>
   </section>
   <script>
-    window.location.replace('/admin');
+    window.location.replace('/admin/');
   </script>
 </BaseLayout>

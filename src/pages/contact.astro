@@ -110,6 +110,8 @@ const contactBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
           action={`mailto:${SITE.email.community}`}
           method="post"
           enctype="text/plain"
+          data-management-email={SITE.email.management}
+          data-community-email={SITE.email.community}
         >
           <div class="form-field">
             <label for="contact-name">Name</label>
@@ -166,10 +168,24 @@ const contactBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
         form.reportValidity();
         return;
       }
+      const data = new FormData(form);
+      const name = String(data.get('name') ?? '').trim();
+      const email = String(data.get('email') ?? '').trim();
+      const topic = String(data.get('topic') ?? 'Fan Mail').trim();
+      const message = String(data.get('message') ?? '').trim();
+
+      const managementEmail = form.dataset.managementEmail || 'management@coreymylchreestofficial.com';
+      const communityEmail = form.dataset.communityEmail || 'community@coreymylchreestofficial.com';
+      const recipient = topic === 'Press' || topic === 'Booking' ? managementEmail : communityEmail;
+
+      const subject = `[${topic}] Enquiry from ${name}`;
+      const body = `Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${message}`;
+      const mailtoUrl = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
       if (status) {
-        status.textContent =
-          'Your enquiry has been prepared. For official press and booking requests, please also contact Independent Talent Group or WME directly via the directory links.';
+        status.textContent = `Opening your email client to send this ${topic.toLowerCase()} enquiry to ${recipient}. For official press and booking requests, please also contact Independent Talent Group or WME directly.`;
       }
+      window.location.href = mailtoUrl;
     });
   </script>
 </BaseLayout>

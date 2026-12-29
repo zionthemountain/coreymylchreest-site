@@ -22,7 +22,7 @@ import gallery04 from '../../../assets/gallery-04.jpg';
     lede="Your numbered foil membership card, curated archive dispatches, and direct doorway into every room of The Chat."
     frameCode="SANCTUARY"
     accent="forest"
-    backHref="/club"
+    backHref="/club/"
     backLabel="The Club"
     badge="MEMBERS ONLY"
     scrollTarget="#page-content"
@@ -46,7 +46,7 @@ import gallery04 from '../../../assets/gallery-04.jpg';
       <div class="room-toolbar" id="room-toolbar" hidden>
         <p class="room-identity" id="room-identity"></p>
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
-          <a class="text-link" id="room-admin-shortcut" href="/admin" hidden>Admin &rarr;</a>
+          <a class="text-link" id="room-admin-shortcut" href="/admin/" hidden>Admin &rarr;</a>
           <button class="btn btn--sm" id="room-signout" type="button">Sign out</button>
         </div>
       </div>
@@ -65,7 +65,7 @@ import gallery04 from '../../../assets/gallery-04.jpg';
           Members’ Room and multi-room Chat Salon.
         </p>
         <div class="action-row">
-          <a class="btn btn--primary" href="/club/join">Join or sign in &rarr;</a>
+          <a class="btn btn--primary" href="/club/join/">Join or sign in &rarr;</a>
           <button class="btn btn--crimson" id="room-demo-btn" type="button" hidden>
             Preview Members’ Room (Local Demo)
           </button>
@@ -134,11 +134,11 @@ import gallery04 from '../../../assets/gallery-04.jpg';
               <button class="btn btn--ghost btn--sm" id="room-leave-btn" type="button" hidden>
                 Leave Club &amp; Delete Profile
               </button>
-              <span class="badge-members" id="room-age-badge">18+ CHAT ELIGIBLE</span>
+              <span class="badge-members" id="room-age-badge">18+ REQUIRED FOR CHAT</span>
             </div>
           </div>
 
-          <div>
+          <div id="room-welcome-col">
             <p class="eyebrow">Inside the Sanctuary</p>
             <h2 class="section-heading" style="margin-top: 0.65rem;" id="room-welcome-heading">
               Welcome Back
@@ -148,16 +148,16 @@ import gallery04 from '../../../assets/gallery-04.jpg';
               privately on your Direct Line.
             </p>
             <div class="action-row">
-              <a class="btn btn--primary" id="room-chat-cta" href="/club/room/chat">
+              <a class="btn btn--primary" id="room-chat-cta" href="/club/room/chat/">
                 Enter The Chat &rarr;
               </a>
-              <a class="btn" href="/gallery">Browse Gallery &rarr;</a>
+              <a class="btn" href="/gallery/">Browse Gallery &rarr;</a>
             </div>
           </div>
         </div>
 
         <!-- Chat Circles Launcher -->
-        <div style="margin-top: clamp(3rem, 6vw, 4.5rem); padding-top: 2.5rem; border-top: 1px solid var(--line-dark);">
+        <div id="room-circles-section" style="margin-top: clamp(3rem, 6vw, 4.5rem); padding-top: 2.5rem; border-top: 1px solid var(--line-dark);">
           <div class="split-header" style="margin-bottom: 1.75rem;">
             <div>
               <p class="eyebrow">Live Community Circles</p>
@@ -173,7 +173,7 @@ import gallery04 from '../../../assets/gallery-04.jpg';
                 <a
                   class={`circle-card ${circle.accent === 'crimson' ? 'circle-card--crimson' : ''}`}
                   data-room-link={circle.id}
-                  href={`/club/room/chat?room=${circle.id}`}
+                  href={`/club/room/chat/?room=${circle.id}`}
                 >
                   <p class="eyebrow">{circle.eyebrow}</p>
                   <h3 class="circle-card-title"># {circle.label}</h3>
@@ -187,7 +187,7 @@ import gallery04 from '../../../assets/gallery-04.jpg';
             <a
               class="circle-card"
               data-room-link="dm"
-              href="/club/room/chat?room=dm"
+              href="/club/room/chat/?room=dm"
             >
               <p class="eyebrow">Private Thread</p>
               <h3 class="circle-card-title">Direct Line</h3>
@@ -200,7 +200,7 @@ import gallery04 from '../../../assets/gallery-04.jpg';
         </div>
 
         <!-- Curated Member Dispatches -->
-        <div style="margin-top: clamp(3rem, 6vw, 4.5rem); padding-top: 2.5rem; border-top: 1px solid var(--line-dark);">
+        <div id="room-dispatches-section" style="margin-top: clamp(3rem, 6vw, 4.5rem); padding-top: 2.5rem; border-top: 1px solid var(--line-dark);">
           <div class="split-header" style="margin-bottom: 1.75rem;">
             <div>
               <p class="eyebrow">Archive Reading Room</p>
@@ -233,6 +233,7 @@ import gallery04 from '../../../assets/gallery-04.jpg';
 
   <script>
     import {
+      deleteUser,
       isSignInWithEmailLink,
       onAuthStateChanged,
       signInWithEmailLink,
@@ -307,13 +308,13 @@ import gallery04 from '../../../assets/gallery-04.jpg';
 
     const updateRoomLinks = (isDemo: boolean) => {
       if (chatCta) {
-        chatCta.href = isDemo ? '/club/room/chat?demo=1' : '/club/room/chat';
+        chatCta.href = isDemo ? '/club/room/chat/?demo=1' : '/club/room/chat/';
       }
       for (const a of roomLinks) {
         const roomId = a.dataset.roomLink || 'salon';
         a.href = isDemo
-          ? `/club/room/chat?room=${roomId}&demo=1`
-          : `/club/room/chat?room=${roomId}`;
+          ? `/club/room/chat/?room=${roomId}&demo=1`
+          : `/club/room/chat/?room=${roomId}`;
       }
     };
 
@@ -356,11 +357,25 @@ import gallery04 from '../../../assets/gallery-04.jpg';
       leaveBtn.textContent = 'Removing profile…';
       setAlert(null);
       try {
+        try {
+          window.localStorage.removeItem(`cm_chat_18plus_${user.uid}`);
+        } catch {
+          // Ignore storage errors
+        }
+        try {
+          await deleteDoc(doc(db, 'conversations', user.uid));
+        } catch {
+          // Best-effort cleanup; default rules restrict DM deletion to admins
+        }
         await deleteDoc(doc(db, 'members', user.uid));
         clearHasSession();
         clearPendingJoin();
         clearSignInEmail();
-        await signOut(auth);
+        try {
+          await deleteUser(user);
+        } catch {
+          await signOut(auth);
+        }
       } catch (err) {
         setAlert(err instanceof Error ? err.message : 'Unable to remove profile.');
         leaveBtn.disabled = false;
@@ -447,6 +462,10 @@ import gallery04 from '../../../assets/gallery-04.jpg';
       if (demoActive && !user) {
         renderDemoRoom();
         return;
+      }
+
+      if (user) {
+        demoActive = false;
       }
 
       if (demoBanner) demoBanner.hidden = true;

@@ -131,7 +131,7 @@ export const SITE = {
         title: 'From Kew Gardens to Wyndham’s Theatre',
         excerpt:
           'Comparing the vocal stillness of Young King George III in Queen Charlotte with Edmund’s brisk soliloquies in Kenneth Branagh’s King Lear.',
-        href: '/work/king-lear',
+        href: '/work/king-lear/',
         ctaLabel: 'Read King Lear dossier',
       },
       {
@@ -141,7 +141,7 @@ export const SITE = {
         title: 'My Oxford Year — Location Study',
         excerpt:
           'Shot across Oxfordshire’s historic limestone quadrangles and cloisters, pairing contemporary romantic drama with literary verse.',
-        href: '/work/my-oxford-year',
+        href: '/work/my-oxford-year/',
         ctaLabel: 'View My Oxford Year',
       },
       {
@@ -151,7 +151,7 @@ export const SITE = {
         title: 'Agatha Christie’s Seven Dials (2026)',
         excerpt:
           'Chris Chibnall’s interwar country-house adaptation brings Gerry Wade into a crisp British ensemble mystery.',
-        href: '/work/seven-dials',
+        href: '/work/seven-dials/',
         ctaLabel: 'Open production record',
       },
     ] satisfies MemberDispatch[],

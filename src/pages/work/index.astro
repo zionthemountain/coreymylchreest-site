@@ -72,7 +72,7 @@ const marqueeCredits = [
     accent="gold"
     ctaHref="#page-content"
     ctaLabel="Browse Monographs"
-    secondaryHref="/press"
+    secondaryHref="/press/"
     secondaryLabel="Press & Notes"
   />
 
@@ -120,7 +120,7 @@ const marqueeCredits = [
       <div class="work-card-grid" data-reveal-stagger>
         {
           works.map((entry, idx) => (
-            <a class="work-card" href={`/work/${entry.id}`}>
+            <a class="work-card" href={`/work/${entry.id}/`}>
               <div class="work-card-media">
                 <Picture
                   src={entry.data.image}

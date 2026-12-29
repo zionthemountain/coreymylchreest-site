@@ -66,6 +66,10 @@ export type MessageDoc = {
   pinned?: boolean;
   image_url?: string | null;
   audio_url?: string | null;
+  author_name?: string;
+  author_uid?: string;
+  reply_to?: { id: string; author: string; snippet: string } | null;
+  reactions?: Record<string, string[]>;
 };
 
 export type PendingJoinData = {
@@ -235,7 +239,7 @@ export function mapMessageSnap(
 ): MessageDoc {
   const data = snap.data({ serverTimestamps: 'estimate' }) ?? {};
   const sender: MessageSender = data.sender === 'admin' ? 'admin' : 'member';
-  return {
+  const msg: MessageDoc = {
     id: snap.id,
     conversation_id: conversationId,
     sender,
@@ -245,6 +249,15 @@ export function mapMessageSnap(
     image_url: typeof data.image_url === 'string' ? data.image_url : null,
     audio_url: typeof data.audio_url === 'string' ? data.audio_url : null,
   };
+  if (typeof data.author_name === 'string') msg.author_name = data.author_name;
+  if (typeof data.author_uid === 'string') msg.author_uid = data.author_uid;
+  if (data.reply_to && typeof data.reply_to === 'object') {
+    msg.reply_to = data.reply_to as { id: string; author: string; snippet: string };
+  }
+  if (data.reactions && typeof data.reactions === 'object') {
+    msg.reactions = data.reactions as Record<string, string[]>;
+  }
+  return msg;
 }
 
 /**

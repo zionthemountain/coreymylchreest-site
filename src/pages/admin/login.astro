@@ -21,7 +21,7 @@ import workKingLear from '../../assets/work-king-lear.jpg';
     lede="Enter your administrator email address to receive a one-time passwordless sign-in link."
     frameCode="ADMIN · LOGIN"
     accent="gold"
-    backHref="/club"
+    backHref="/club/"
     backLabel="The Club"
     scrollTarget="#page-content"
     scrollLabel="Sign in"
@@ -86,7 +86,7 @@ import workKingLear from '../../assets/work-king-lear.jpg';
             out to switch accounts.
           </p>
           <div class="action-row">
-            <a class="btn btn--primary" href="/club/room">Go to Members’ Room &rarr;</a>
+            <a class="btn btn--primary" href="/club/room/">Go to Members’ Room &rarr;</a>
             <button class="btn btn--ghost btn--sm" id="admin-login-signout" type="button">
               Sign out
             </button>
@@ -161,7 +161,7 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       if (gen !== authGeneration) return;
 
       if (isAdmin) {
-        window.location.replace('/admin');
+        window.location.replace('/admin/');
         return;
       }
 
@@ -188,7 +188,7 @@ import workKingLear from '../../assets/work-king-lear.jpg';
         markHasSession();
         storeSignInEmail(email);
         await sendSignInLinkToEmail(auth, email, {
-          url: window.location.origin + '/admin?finishSignIn=1',
+          url: window.location.origin + '/admin/?finishSignIn=1',
           handleCodeInApp: true,
         });
 

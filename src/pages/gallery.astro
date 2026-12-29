@@ -203,14 +203,18 @@ const galleryBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
   >
     <div class="lightbox-top">
       <span class="eyebrow eyebrow--gold">Exhibition</span>
-      <button type="button" class="btn btn--sm" id="lightbox-close">Close &times;</button>
+      <button type="button" class="btn" id="lightbox-close">Close &times;</button>
     </div>
 
     <div class="lightbox-stage">
+      <img class="lightbox-img" id="lightbox-img" alt="" />
+    </div>
+
+    <div class="lightbox-controls">
       <button type="button" class="lightbox-nav lightbox-nav--prev" id="lightbox-prev" aria-label="Previous photograph">
         &larr;
       </button>
-      <img class="lightbox-img" id="lightbox-img" src="" alt="" />
+      <span class="lightbox-counter" id="lightbox-counter" aria-live="polite">1 / {plates.length}</span>
       <button type="button" class="lightbox-nav lightbox-nav--next" id="lightbox-next" aria-label="Next photograph">
         &rarr;
       </button>
@@ -227,6 +231,7 @@ const galleryBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
     }
     const imgEl = document.getElementById('lightbox-img') as HTMLImageElement | null;
     const captionEl = document.getElementById('lightbox-caption');
+    const counterEl = document.getElementById('lightbox-counter');
     const closeBtn = document.getElementById('lightbox-close');
     const prevBtn = document.getElementById('lightbox-prev');
     const nextBtn = document.getElementById('lightbox-next');
@@ -240,6 +245,7 @@ const galleryBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
       imgEl.src = btn.dataset.fullSrc || '';
       imgEl.alt = btn.dataset.caption || '';
       if (captionEl) captionEl.textContent = btn.dataset.caption || '';
+      if (counterEl) counterEl.textContent = `${currentIdx + 1} / ${triggers.length}`;
     }
 
     function openLightbox(idx: number) {

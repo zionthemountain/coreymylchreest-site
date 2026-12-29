@@ -37,9 +37,9 @@ const clubBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
     frameCode="THE CLUB"
     accent="crimson"
     badge="MEMBERS ONLY"
-    ctaHref="/club/join"
+    ctaHref="/club/join/"
     ctaLabel="Apply for Membership"
-    secondaryHref="/club/room"
+    secondaryHref="/club/room/"
     secondaryLabel="Members’ Room"
   />
 
@@ -85,8 +85,8 @@ const clubBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
           <li>Private Direct Line to the archive moderation team</li>
         </ul>
         <div class="action-row">
-          <a class="btn btn--primary" href="/club/join">Apply for membership &rarr;</a>
-          <a class="btn" href="/club/room">Members’ Room &rarr;</a>
+          <a class="btn btn--primary" href="/club/join/">Apply for membership &rarr;</a>
+          <a class="btn" href="/club/room/">Members’ Room &rarr;</a>
         </div>
         <p class="club-note">{SITE.disclaimer}</p>
       </div>
@@ -103,7 +103,7 @@ const clubBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
             Four Rooms, <em>One Sanctuary</em>
           </h2>
         </div>
-        <a class="btn btn--crimson" href="/club/room/chat">Enter The Chat &rarr;</a>
+        <a class="btn btn--crimson" href="/club/room/chat/">Enter The Chat &rarr;</a>
       </div>
 
       <div class="circle-grid" data-reveal-stagger>
@@ -111,7 +111,7 @@ const clubBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
           SITE.club.circles.map((circle) => (
             <a
               class={`circle-card ${circle.accent === 'crimson' ? 'circle-card--crimson' : ''}`}
-              href={`/club/room/chat?room=${circle.id}`}
+              href={`/club/room/chat/?room=${circle.id}`}
             >
               <p class="eyebrow">{circle.eyebrow}</p>
               <h3 class="circle-card-title"># {circle.label}</h3>
@@ -122,7 +122,7 @@ const clubBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
             </a>
           ))
         }
-        <a class="circle-card" href="/club/room/chat?room=dm">
+        <a class="circle-card" href="/club/room/chat/?room=dm">
           <p class="eyebrow">Private Thread</p>
           <h3 class="circle-card-title">Direct Line</h3>
           <p class="circle-card-desc">

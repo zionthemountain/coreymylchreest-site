@@ -58,37 +58,37 @@ const currentPath = rawPath;
 
 const navLinks = [
   { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
-  { href: '/work', label: 'The Work' },
-  { href: '/gallery', label: 'Gallery' },
-  { href: '/press', label: 'Press' },
-  { href: '/club', label: 'Club' },
-  { href: '/contact', label: 'Contact' },
+  { href: '/about/', label: 'About' },
+  { href: '/work/', label: 'The Work' },
+  { href: '/gallery/', label: 'Gallery' },
+  { href: '/press/', label: 'Press' },
+  { href: '/club/', label: 'Club' },
+  { href: '/contact/', label: 'Contact' },
 ];
 
 const menuBlocks = [
   { href: '/', label: 'Home', badge: false, photo: false },
-  { href: '/about', label: 'About', badge: false, photo: false },
-  { href: '/work', label: 'The Work', badge: false, photo: false },
-  { href: '/gallery', label: 'Gallery', badge: false, photo: false },
-  { href: '/press', label: 'Press', badge: false, photo: false },
-  { href: '/club', label: 'The Club', badge: false, photo: false },
-  { href: '/club/room', label: 'Members’ Room', badge: true, photo: true },
-  { href: '/club/room/chat', label: 'The Chat', badge: true, photo: false },
-  { href: '/contact', label: 'Contact', badge: false, photo: false },
+  { href: '/about/', label: 'About', badge: false, photo: false },
+  { href: '/work/', label: 'The Work', badge: false, photo: false },
+  { href: '/gallery/', label: 'Gallery', badge: false, photo: false },
+  { href: '/press/', label: 'Press', badge: false, photo: false },
+  { href: '/club/', label: 'The Club', badge: false, photo: false },
+  { href: '/club/room/', label: 'Members’ Room', badge: true, photo: true },
+  { href: '/club/room/chat/', label: 'The Chat', badge: true, photo: false },
+  { href: '/contact/', label: 'Contact', badge: false, photo: false },
 ];
 
 const footerNavigation = [
   { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
-  { href: '/work', label: 'The Work' },
-  { href: '/gallery', label: 'Gallery' },
-  { href: '/press', label: 'Press' },
-  { href: '/club', label: 'The Club' },
-  { href: '/club/room', label: 'Members’ Room' },
-  { href: '/club/room/chat', label: 'The Chat' },
-  { href: '/contact', label: 'Contact' },
-  { href: '/admin/login', label: 'Admin' },
+  { href: '/about/', label: 'About' },
+  { href: '/work/', label: 'The Work' },
+  { href: '/gallery/', label: 'Gallery' },
+  { href: '/press/', label: 'Press' },
+  { href: '/club/', label: 'The Club' },
+  { href: '/club/room/', label: 'Members’ Room' },
+  { href: '/club/room/chat/', label: 'The Chat' },
+  { href: '/contact/', label: 'Contact' },
+  { href: '/admin/login/', label: 'Admin' },
 ];
 
 const roomBg = await getImage({ src: roomPhoto, width: 1000, format: 'webp', quality: 62 });
@@ -103,7 +103,8 @@ const ogImageURL = new URL(ogImage.src, `${siteBase}/`).toString();
 
 const isCurrent = (href: string) => {
   if (href === '/') return currentPath === '/';
-  return currentPath === href || currentPath.startsWith(`${href}/`);
+  const base = href.replace(/\/$/, '');
+  return currentPath === base || currentPath === `${base}/` || currentPath.startsWith(`${base}/`);
 };
 ---
 
@@ -131,7 +132,7 @@ const isCurrent = (href: string) => {
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content={SITE.shortName} />
     <meta name="theme-color" content="#0D110F" />
-    <link rel="canonical" href={canonicalURL.toString()} />
+    {!noindex && <link rel="canonical" href={canonicalURL.toString()} />}
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM Overview" />
     <meta property="og:type" content="website" />
@@ -361,8 +362,8 @@ const isCurrent = (href: string) => {
                   </li>
                 ))
               }
-              <li><a href="/privacy">Privacy Policy</a></li>
-              <li><a href="/terms">Terms of Use</a></li>
+              <li><a href="/privacy/">Privacy Policy</a></li>
+              <li><a href="/terms/">Terms of Use</a></li>
             </ul>
           </div>
         </div>
@@ -471,7 +472,7 @@ const isCurrent = (href: string) => {
             const existing = siteNav.querySelector<HTMLAnchorElement>('[data-chat-nav]');
             if (canChat && !existing) {
               const link = document.createElement('a');
-              link.href = '/club/room/chat';
+              link.href = '/club/room/chat/';
               link.setAttribute('data-chat-nav', '');
               if (isCurrentChat) link.setAttribute('aria-current', 'page');
 
@@ -479,7 +480,7 @@ const isCurrent = (href: string) => {
               label.textContent = 'Chat';
               link.append(label);
 
-              const contactLink = siteNav.querySelector<HTMLAnchorElement>('a[href="/contact"]');
+              const contactLink = siteNav.querySelector<HTMLAnchorElement>('a[href="/contact/"]');
               if (contactLink) {
                 siteNav.insertBefore(link, contactLink);
               } else {
@@ -493,7 +494,7 @@ const isCurrent = (href: string) => {
           function renderChatUnreadBadges(count: number) {
             const chatLinks = Array.from(
               document.querySelectorAll<HTMLAnchorElement>(
-                '.site-nav a[href="/club/room/chat"], .menu-list a[href="/club/room/chat"], .footer-links a[href="/club/room/chat"]'
+                '.site-nav a[href="/club/room/chat/"], .menu-list a[href="/club/room/chat/"], .footer-links a[href="/club/room/chat/"]'
               )
             );
 
@@ -529,7 +530,7 @@ const isCurrent = (href: string) => {
               const existing = siteNav.querySelector<HTMLAnchorElement>('[data-admin-nav]');
               if (isAdmin && !existing) {
                 const link = document.createElement('a');
-                link.href = '/admin';
+                link.href = '/admin/';
                 link.textContent = 'Admin';
                 link.setAttribute('data-admin-nav', '');
                 if (isCurrentAdmin) link.setAttribute('aria-current', 'page');
@@ -547,7 +548,7 @@ const isCurrent = (href: string) => {
 
                 const link = document.createElement('a');
                 link.className = 'menu-block';
-                link.href = '/admin';
+                link.href = '/admin/';
                 link.style.setProperty('--i', '9');
                 link.tabIndex = overlay?.classList.contains('is-open') ? 0 : -1;
                 if (isCurrentAdmin) link.setAttribute('aria-current', 'page');

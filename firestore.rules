@@ -50,7 +50,11 @@ service cloud.firestore {
           || (isApprovedMember()
               && request.auth.uid == memberUid
               && request.resource.data.sender == 'member');
-        allow update, delete: if isAdmin();
+        allow update: if isAdmin()
+          || (isApprovedMember()
+              && request.auth.uid == memberUid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']));
+        allow delete: if isAdmin();
       }
     }
 

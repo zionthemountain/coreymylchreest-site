@@ -46,12 +46,24 @@ export function initMotion(): void {
         }
       }
     },
-    { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
+    { threshold: 0.08, rootMargin: '0px 0px 0px 0px' }
   );
+
+  const sweepReveals = () => {
+    const vh = window.innerHeight;
+    for (const el of revealTargets) {
+      if (el.classList.contains('is-revealed')) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < vh) {
+        el.classList.add('is-revealed');
+        observer.unobserve(el);
+      }
+    }
+  };
 
   for (const el of revealTargets) {
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.94 && rect.bottom > 0) {
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
       el.classList.add('is-revealed');
     } else {
       observer.observe(el);
@@ -61,6 +73,7 @@ export function initMotion(): void {
   // Scroll-linked backdrop, hero drift, header glass state, and parallax plates
   const parallaxEls = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
   let ticking = false;
+  let revealSweepTimer: number | undefined;
 
   const updateOnScroll = () => {
     const scrollY = window.scrollY;
@@ -102,9 +115,14 @@ export function initMotion(): void {
         ticking = true;
         window.requestAnimationFrame(updateOnScroll);
       }
+      if (revealSweepTimer !== undefined) {
+        window.clearTimeout(revealSweepTimer);
+      }
+      revealSweepTimer = window.setTimeout(sweepReveals, 150);
     },
     { passive: true }
   );
+  window.addEventListener('scrollend', sweepReveals, { passive: true });
 
   // Subtle 3D tilt + specular foil sheen on membership cards (fine pointers only)
   const finePointer = window.matchMedia('(pointer: fine)').matches;

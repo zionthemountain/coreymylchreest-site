@@ -21,7 +21,7 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
     lede="Group circles across Announcements, The Salon, and Stage & Screen — alongside your private Direct Line with the archive moderation team."
     frameCode="CHAT SALON · 18+"
     accent="crimson"
-    backHref="/club/room"
+    backHref="/club/room/"
     backLabel="Members’ Room"
     badge="MEMBERS ONLY"
     scrollTarget="#chat-workspace"
@@ -57,7 +57,7 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
           the local preview sandbox to test every room immediately.
         </p>
         <div class="action-row">
-          <a class="btn btn--primary" href="/club/join">Join or sign in &rarr;</a>
+          <a class="btn btn--primary" href="/club/join/">Join or sign in &rarr;</a>
           <button class="btn btn--crimson" id="chat-demo-btn" type="button" hidden>
             Preview Chat Salon (Local Demo)
           </button>
@@ -98,7 +98,7 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
           Your inbox unlocks automatically as soon as your membership card is approved.
         </p>
         <div class="action-row">
-          <a class="btn" href="/club/room">Back to Members’ Room &rarr;</a>
+          <a class="btn" href="/club/room/">Back to Members’ Room &rarr;</a>
         </div>
       </div>
 
@@ -218,8 +218,11 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
     import { onAuthStateChanged, type User } from 'firebase/auth';
     import {
       addDoc,
+      arrayRemove,
+      arrayUnion,
       collection,
       doc,
+      FieldPath,
       onSnapshot,
       orderBy,
       query,
@@ -340,6 +343,12 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
     let searchTerm = '';
     let pendingReply: ReplyPreview | null = null;
     let openMenuMsgId: string | null = null;
+    let forceScrollNext = true;
+
+    function isNearBottom(): boolean {
+      if (!streamEl) return true;
+      return streamEl.scrollHeight - streamEl.scrollTop - streamEl.clientHeight < 120;
+    }
 
     // In-memory demo store
     const demoRoomStore: Record<string, UiMessage[]> = {
@@ -537,10 +546,12 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
 
     async function toggleReaction(msg: UiMessage, emoji: string) {
       if (!currentUserId || msg._optimistic) return;
+      const prevReactions: Record<string, string[]> = { ...(msg.reactions || {}) };
       const nextReactions: Record<string, string[]> = { ...(msg.reactions || {}) };
       const list = [...(nextReactions[emoji] || [])];
       const idx = list.indexOf(currentUserId);
-      if (idx >= 0) {
+      const isMine = idx >= 0;
+      if (isMine) {
         list.splice(idx, 1);
       } else {
         list.push(currentUserId);
@@ -560,9 +571,19 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
           activeMode.kind === 'room'
             ? doc(db, 'rooms', activeMode.room.id, 'messages', msg.id)
             : doc(db, 'conversations', activeMode.convId, 'messages', msg.id);
-        await updateDoc(path, { reactions: nextReactions });
-      } catch {
-        // Silently keep local visual feedback if room reaction write rules aren't deployed yet
+        await updateDoc(
+          path,
+          new FieldPath('reactions', emoji),
+          isMine ? arrayRemove(currentUserId) : arrayUnion(currentUserId)
+        );
+      } catch (err) {
+        msg.reactions = prevReactions;
+        renderThreadMessages(false);
+        setAlert(
+          err instanceof Error
+            ? `Unable to save reaction: ${err.message}`
+            : 'Unable to save reaction. Please check Firestore rules.'
+        );
       }
     }
 
@@ -903,10 +924,12 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
 
       if (demoMode) {
         activeMessages = [...(demoRoomStore[room.id] || [])];
+        forceScrollNext = false;
         renderThreadMessages(true);
         return;
       }
 
+      forceScrollNext = true;
       const q = query(
         collection(db, 'rooms', room.id, 'messages'),
         orderBy('created_at', 'asc')
@@ -925,7 +948,9 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
               _optimistic: d.metadata.hasPendingWrites ? 'sending' : undefined,
             };
           });
-          renderThreadMessages(true);
+          const shouldScroll = forceScrollNext || isNearBottom();
+          forceScrollNext = false;
+          renderThreadMessages(shouldScroll);
         },
         () => {
           // Graceful fallback if Firestore rules for `rooms/*` aren't deployed yet
@@ -957,10 +982,12 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
 
       if (demoMode) {
         activeMessages = [...demoDmStore];
+        forceScrollNext = false;
         renderThreadMessages(true);
         return;
       }
 
+      forceScrollNext = true;
       activeDmMember = currentMember;
       memberConvUnsub?.();
       memberConvUnsub = onSnapshot(doc(db, 'conversations', currentUserId), (snap) => {
@@ -979,7 +1006,9 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
             ...mapMessageSnap(d, currentUserId!),
             _optimistic: d.metadata.hasPendingWrites ? 'sending' : undefined,
           }));
-          renderThreadMessages(true);
+          const shouldScroll = forceScrollNext || isNearBottom();
+          forceScrollNext = false;
+          renderThreadMessages(shouldScroll);
 
           if (currentUserId && activeMessages.length > 0 && document.visibilityState === 'visible') {
             const unread = countUnreadForConversation(
@@ -1150,7 +1179,21 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
                 dmMessagesByConv.set(conv.id, msgs);
                 if (activeMode.kind === 'dm' && activeMode.convId === conv.id) {
                   activeMessages = [...msgs];
-                  renderThreadMessages(true);
+                  const shouldScroll = forceScrollNext || isNearBottom();
+                  forceScrollNext = false;
+                  renderThreadMessages(shouldScroll);
+                  if (currentUserId && msgs.length > 0 && document.visibilityState === 'visible') {
+                    const unread = countUnreadForConversation(
+                      conv.id,
+                      msgs,
+                      currentUserId,
+                      true,
+                      dmConversations.get(conv.id)?.admin_last_read
+                    );
+                    if (unread > 0) {
+                      markConversationRead(conv.id, currentUserId, true);
+                    }
+                  }
                 }
                 rebuildAdminSummaries();
               });
@@ -1281,8 +1324,13 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
       }
 
       setAlert(null);
+      if (searchInput && searchTerm) {
+        searchInput.value = '';
+        searchTerm = '';
+      }
       const replyCopy = pendingReply ? { ...pendingReply } : null;
       setPendingReply(null);
+      forceScrollNext = true;
       composerInput.value = '';
       composerInput.focus();
 
@@ -1347,7 +1395,11 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
 
         await addDoc(collection(db, 'conversations', targetConvId, 'messages'), {
           sender,
+          author_name: authorName,
+          author_uid: currentUserId,
           body,
+          reply_to: replyCopy,
+          reactions: {},
           created_at: serverTimestamp(),
         });
 
@@ -1367,6 +1419,10 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
       if (demoMode && !user) {
         startDemoChat();
         return;
+      }
+
+      if (user) {
+        demoMode = false;
       }
 
       if (demoBanner) demoBanner.hidden = true;

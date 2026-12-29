@@ -100,7 +100,7 @@ Ensure these published addresses actually deliver to monitored inboxes (e.g., Go
 - `community@coreymylchreestofficial.com`
 
 ### Optional Upgrade: Server-Side `/api/contact` with Resend + Turnstile
-Currently, the `/contact/` form prepares/validates enquiries on the client and links directly to UK/US representation (`Independent Talent Group`, `WME`) and the `mailto:` addresses above. If you later want real server-side email submission + auto-replies + bot protection:
+Currently, the `/contact/` form validates enquiries on the client and launches a prefilled `mailto:` email routed to `management@` (Press/Booking) or `community@` (other topics), alongside direct links to UK/US representation (`Independent Talent Group`, `WME`). If you later want real server-side email submission + auto-replies + bot protection:
 1. Add an Astro server adapter (`@astrojs/vercel` or `@astrojs/cloudflare`) in `astro.config.mjs`.
 2. Verify your domain DNS (SPF/DKIM/DMARC) in **Resend** and create a **Full access** `RESEND_API_KEY`.
 3. Create a free **Cloudflare Turnstile** widget to get `PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
@@ -139,7 +139,7 @@ To actually index and rank in search engines:
   2. Sign in at `/admin/login` → approve the test member.
   3. Open `/club/room` → verify card displays, print card works, and `/club/room/chat` opens.
   4. Send a message in `# The Salon` and `Direct Line`, test reporting a message, verify report appears in `/admin`, dismiss it.
-  5. Test **Leave Club & Delete Profile** → verify the test profile is deleted cleanly from Firestore.
+  5. Test **Leave Club & Delete Profile** → verify `members/{uid}` is deleted, `cm_chat_18plus_${uid}` is cleared, `conversations/{uid}` deletion is attempted best-effort (admin-only under default rules), and Firebase Auth `deleteUser` is attempted (falling back cleanly to `signOut` if recent re-authentication is required).
 - [ ] **PWA Install Test:** Open the live site on iOS Safari (**Share → Add to Home Screen**) and Android Chrome (**Install app**) and confirm the custom `CM` icon and standalone view work properly.
 - [ ] **Security Headers Check:** Inspect response headers on the live URL (or via securityheaders.com) and confirm zero CSP errors in browser DevTools Console.
 - [ ] **Optional Video Reels:** No `.mp4`/`.webm` video files are currently in the repo. To add looping muted background videos later, drop compressed H.264 `.mp4` files into `public/video/` and pass `backdropVideo="/video/your-clip.mp4"` to `<BaseLayout>`.
