@@ -47,8 +47,10 @@ const {
           <Picture
             src={slide.src}
             formats={['avif', 'webp']}
+            fallbackFormat="webp"
             widths={slide.widths}
             sizes={sizes}
+            quality={78}
             alt={slide.alt}
             loading={idx === 0 ? 'eager' : 'lazy'}
             style={slide.objectPosition ? `object-position: ${slide.objectPosition};` : undefined}

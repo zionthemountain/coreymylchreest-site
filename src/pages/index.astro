@@ -10,7 +10,7 @@ import gallery04 from '../assets/gallery-04.jpg';
 import gallery13 from '../assets/gallery-13.jpg';
 
 const works = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
-const selectedWorks = works.slice(0, 5);
+const selectedWorks = works.slice(0, 6);
 
 const siteUrl = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
 const homeOg = await getImage({ src: heroPortrait, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
@@ -96,8 +96,10 @@ const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${sit
                   <Picture
                     src={entry.data.image}
                     formats={['avif', 'webp']}
+                    fallbackFormat="webp"
                     widths={[180, 320]}
                     sizes="90px"
+                    quality={78}
                     alt=""
                     loading="lazy"
                   />
@@ -139,8 +141,10 @@ const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${sit
           <Picture
             src={gallery13}
             formats={['avif', 'webp']}
-            widths={[480, 760, 1080]}
+            fallbackFormat="webp"
+            widths={[480, 800]}
             sizes="(max-width: 880px) 100vw, 42vw"
+            quality={78}
             alt="Corey Mylchreest seated in a gilded throne chair surrounded by crew on set"
             loading="lazy"
             style="object-position: 50% 24%;"
@@ -158,8 +162,10 @@ const homeGraphJsonLd = buildHomeGraphJsonLd(siteUrl, new URL(homeOg.src, `${sit
           <Picture
             src={gallery04}
             formats={['avif', 'webp']}
-            widths={[480, 760, 1170]}
+            fallbackFormat="webp"
+            widths={[480, 760]}
             sizes="(max-width: 900px) 100vw, 24rem"
+            quality={78}
             alt="Corey Mylchreest seated on timber floorboards in angled afternoon daylight"
             loading="lazy"
             style="object-position: 50% 22%;"

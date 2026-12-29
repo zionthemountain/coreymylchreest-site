@@ -13,7 +13,7 @@ productionNote: "Period mystery ensemble adaptation scripted by Chris Chibnall f
 image: "../../assets/work-seven-dials.jpg"
 imageAlt: "Interwar English country manor drawing room with oak paneling, cut-crystal decanter, and leather-bound book"
 imageCaption: "Interwar country manor drawing room study"
-externalImdb: "https://www.imdb.com/name/nm12107527/"
+externalImdb: "https://www.imdb.com/title/tt31974288/"
 ---
 
 Adapted by Chris Chibnall from Agatha Christie's 1929 novel *The Seven Dials Mystery*, the series returns to interwar country-house intrigue with crisp period detail and brisk ensemble interplay.

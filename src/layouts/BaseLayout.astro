@@ -8,6 +8,9 @@ import '@fontsource/instrument-serif/latin-400-italic.css';
 import '@fontsource/manrope/latin-400.css';
 import '@fontsource/manrope/latin-500.css';
 import '@fontsource/manrope/latin-600.css';
+import cormorantLightUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff2?url';
+import instrumentItalicUrl from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url';
+import manropeRegularUrl from '@fontsource/manrope/files/manrope-latin-400-normal.woff2?url';
 import '../styles/global.css';
 import { getImage, Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -123,6 +126,9 @@ const isCurrent = (href: string) => {
           : 'index, follow, max-image-preview:large, max-snippet:-1'
       }
     />
+    <link rel="preload" as="font" type="font/woff2" href={cormorantLightUrl} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={instrumentItalicUrl} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={manropeRegularUrl} crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -172,8 +178,10 @@ const isCurrent = (href: string) => {
                 class="stage-img-mobile"
                 src={backdrop}
                 formats={['avif', 'webp']}
-                widths={[480, 768, 1080]}
+                fallbackFormat="webp"
+                widths={[640, 1080, 1440]}
                 sizes="100vw"
+                quality={78}
                 alt={backdropAlt}
                 loading="eager"
                 fetchpriority="high"
@@ -182,8 +190,10 @@ const isCurrent = (href: string) => {
                 class="stage-img-desktop"
                 src={backdropDesktop}
                 formats={['avif', 'webp']}
-                widths={[1024, 1440, 1920]}
+                fallbackFormat="webp"
+                widths={[640, 1080, 1440]}
                 sizes="100vw"
+                quality={78}
                 alt={backdropAlt}
                 loading="eager"
                 fetchpriority="high"
@@ -193,8 +203,10 @@ const isCurrent = (href: string) => {
             <Picture
               src={backdrop}
               formats={['avif', 'webp']}
-              widths={[640, 1080, 1600, 1920]}
+              fallbackFormat="webp"
+              widths={[640, 1080, 1440]}
               sizes="100vw"
+              quality={78}
               alt={backdropAlt}
               loading="eager"
               fetchpriority="high"
@@ -309,8 +321,10 @@ const isCurrent = (href: string) => {
         <Picture
           src={footerPhoto}
           formats={['avif', 'webp']}
-          widths={[768, 1200, 1600]}
+          fallbackFormat="webp"
+          widths={[640, 1080, 1440]}
           sizes="100vw"
+          quality={78}
           alt=""
           loading="lazy"
           style="object-position: 50% 45%;"

@@ -100,8 +100,10 @@ const milestones = [
           <Picture
             src={gallery06}
             formats={['avif', 'webp']}
-            widths={[480, 760, 1080]}
+            fallbackFormat="webp"
+            widths={[480, 760]}
             sizes="(max-width: 900px) 100vw, 24rem"
+            quality={78}
             alt="Corey Mylchreest laughing in front of a deep red velvet curtain"
             loading="lazy"
             style="object-position: 50% 22%;"

@@ -124,23 +124,27 @@ export function initMotion(): void {
   );
   window.addEventListener('scrollend', sweepReveals, { passive: true });
 
-  // Subtle 3D tilt + specular foil sheen on membership cards (fine pointers only)
+  // Subtle 3D tilt + specular foil glare on membership cards (fine pointers only)
   const finePointer = window.matchMedia('(pointer: fine)').matches;
   if (finePointer) {
-    const cards = Array.from(document.querySelectorAll<HTMLElement>('.member-card'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-card]'));
     for (const card of cards) {
       card.addEventListener('pointermove', (event) => {
         const rect = card.getBoundingClientRect();
         const x = (event.clientX - rect.left) / rect.width;
         const y = (event.clientY - rect.top) / rect.height;
-        const rotY = (x - 0.5) * 9;
-        const rotX = (0.5 - y) * 7;
-        card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
-        card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
-        card.style.transform = `perspective(900px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+        const tiltY = (x - 0.5) * 12;
+        const tiltX = (0.5 - y) * 12;
+        card.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
+        card.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
+        card.style.setProperty('--glare-x', `${(x * 100).toFixed(1)}%`);
+        card.style.setProperty('--glare-y', `${(y * 100).toFixed(1)}%`);
       });
       card.addEventListener('pointerleave', () => {
-        card.style.transform = '';
+        card.style.removeProperty('--tilt-x');
+        card.style.removeProperty('--tilt-y');
+        card.style.removeProperty('--glare-x');
+        card.style.removeProperty('--glare-y');
       });
     }
   }

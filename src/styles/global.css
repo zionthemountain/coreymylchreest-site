@@ -2278,117 +2278,251 @@ body.lightbox-open .film-grain {
 /* ==========================================================================
    CLUB, INTERACTIVE 3D MEMBERSHIP CARD & ROOMS
    ========================================================================== */
-.member-card,
-.membership-card {
-  position: relative;
-  isolation: isolate;
+.member-card {
+  container-type: inline-size;
   width: 100%;
-  max-width: 400px;
-  aspect-ratio: 1.586;
-  min-height: 228px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 1.4rem 1.55rem;
+  max-width: 560px;
+  aspect-ratio: 85.6 / 54;
+  perspective: 1400px;
+}
+
+.member-card__face {
+  font-size: calc(100cqw / 42.8);
+  position: relative;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background:
-    radial-gradient(circle at var(--mx, 78%) var(--my, 20%), rgba(229, 200, 145, 0.26) 0%, transparent 48%),
-    linear-gradient(135deg, #172B21 0%, #1F392C 44%, #3D1217 100%);
+  border-radius: 1.5em;
+  background: linear-gradient(125deg, #0B0F0D 0%, #15281E 48%, #471016 100%);
   color: var(--cream);
-  border: 1px solid var(--gold);
-  border-radius: 8px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  transition: transform 220ms ease-out;
+  box-shadow:
+    0 2em 5em rgba(0, 0, 0, 0.48),
+    0 0 3em rgba(214, 173, 102, 0.14);
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.25s var(--ease-cinema);
   will-change: transform;
 }
 
-.membership-card::before {
+.member-card__face::after {
   content: '';
   position: absolute;
-  inset: 7px;
-  border: 1px solid rgba(214, 173, 102, 0.34);
-  border-radius: 4px;
+  inset: 0.6em;
+  border: 1px solid rgba(214, 173, 102, 0.30);
+  border-radius: 1.05em;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.member-card__face > picture,
+.member-card__portrait {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 56%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 62% 22%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 58%);
+  mask-image: linear-gradient(to right, transparent, #000 58%);
   pointer-events: none;
   z-index: 0;
 }
 
-.member-card-top,
-.member-card-mid,
-.member-card-bottom {
-  position: relative;
+.member-card__face > picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 22%;
+  display: block;
+}
+
+.member-card__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(11, 15, 13, 0.88) 0%, rgba(11, 15, 13, 0.34) 36%, transparent 62%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.member-card__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  pointer-events: none;
   z-index: 2;
 }
 
-.member-card-eyebrow,
-.member-card-sublabel,
-.member-card-foot {
-  font-size: 0.64rem;
+.member-card__glare {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--glare-x, 30%) var(--glare-y, 20%),
+    rgba(229, 200, 145, 0.28),
+    transparent 44%
+  );
+  pointer-events: none;
+  z-index: 3;
+}
+
+.member-card__mark {
+  position: absolute;
+  top: 1.9em;
+  right: 2.1em;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-family: var(--font-display);
+  font-size: 1.3em;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: var(--gold-soft);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.72);
+}
+
+.member-card__mark i {
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0.7em rgba(214, 173, 102, 0.65);
+}
+
+.member-card__head {
+  position: absolute;
+  top: 2.15em;
+  left: 2.35em;
+  right: 36%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.member-card__name {
+  font-family: var(--font-display);
+  font-size: 2.55em;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  max-width: 7.4em;
+  background: linear-gradient(120deg, #F5EFE4 0%, #E5C891 65%, #D6AD66 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.member-card__head > span {
+  font-family: var(--font-sans);
+  font-size: 0.86em;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(245, 239, 228, 0.82);
+}
+
+.member-card__title {
+  color: var(--gold) !important;
+  font-size: 0.72em !important;
+  margin-top: 0.18em;
+}
+
+.member-card__foot {
+  position: absolute;
+  left: 2.35em;
+  right: 2.35em;
+  bottom: 2em;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5em;
+}
+
+.member-card__foot > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.member-card__foot small {
+  font-family: var(--font-sans);
+  font-size: 0.68em;
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: rgba(214, 173, 102, 0.82);
+  margin-bottom: 0.24em;
 }
 
-.member-card-title {
-  display: block;
-  margin-top: 0.4rem;
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 4.2vw, 1.9rem);
-  line-height: 1.08;
-  color: var(--cream);
-}
-
-.member-card-rule {
-  display: block;
-  width: 100%;
-  height: 1px;
-  margin-top: 0.7rem;
-  background: linear-gradient(90deg, var(--gold) 0%, rgba(214, 173, 102, 0.16) 100%);
-}
-
-.member-card-sublabel {
-  display: block;
-}
-
-.member-card-number {
-  display: block;
-  margin-top: 0.3rem;
+.member-card__number {
   font-family: var(--font-sans);
-  font-size: clamp(1.25rem, 4.2vw, 1.62rem);
-  font-weight: 500;
-  letter-spacing: 0.22em;
+  font-size: 1.38em;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--cream);
+  line-height: 1.15;
 }
 
-.member-card-bottom {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
+.member-card__holder {
+  margin-top: 0.3em;
+  font-family: var(--font-sans);
+  font-size: 0.86em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(245, 239, 228, 0.84);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 20em;
 }
 
-.member-card-foot--sample {
+.member-card__since {
+  text-align: right;
+  flex-shrink: 0;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.72);
+}
+
+.member-card__since b {
+  font-family: var(--font-sans);
+  font-size: 1.05em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--gold-soft);
 }
 
-.member-card-monogram {
-  position: absolute;
-  right: 1rem;
-  top: 50%;
-  transform: translateY(-48%);
-  width: 7.4rem;
-  height: 7.4rem;
-  border-radius: 50%;
-  border: 1px solid rgba(229, 200, 145, 0.14);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-size: 3.35rem;
-  color: rgba(229, 200, 145, 0.12);
-  pointer-events: none;
-  z-index: 1;
+@keyframes card-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotateX(10deg) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .member-card--animated .member-card__face {
+    animation: card-arrive 880ms var(--ease-cinema) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .member-card__face {
+    animation: none;
+    transform: none;
+    transition: none;
+  }
 }
 
 .club-list {
@@ -3409,9 +3543,21 @@ body.lightbox-open .film-grain {
     color: #000000;
   }
   .member-card {
-    box-shadow: none;
+    max-width: 480px;
     break-inside: avoid;
     margin: 2rem auto;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .member-card__face {
+    box-shadow: none;
+    transform: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .member-card__portrait,
+  .member-card__veil,
+  .member-card__name {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

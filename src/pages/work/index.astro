@@ -29,7 +29,6 @@ const workBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
 ]);
 
 const additionalCredits = [
-  { year: '2025', title: 'Hostage', role: 'Matheo Lewis · dir. Isabelle Sieb', medium: 'Television' },
   { year: '2022', title: 'Elevator Pitch', role: 'John', medium: 'Short Film' },
   { year: '2021', title: 'Mars', role: 'Leon', medium: 'Short Film' },
   { year: '2020', title: 'The Unraveling', role: 'Henry', medium: 'Short Film' },
@@ -125,8 +124,10 @@ const marqueeCredits = [
                 <Picture
                   src={entry.data.image}
                   formats={['avif', 'webp']}
-                  widths={[640, 1080, 1400]}
+                  fallbackFormat="webp"
+                  widths={[480, 800, 1200]}
                   sizes={idx === 0 ? '100vw' : '(max-width: 820px) 100vw, 48vw'}
+                  quality={78}
                   alt={entry.data.imageAlt}
                   loading={idx === 0 ? 'eager' : 'lazy'}
                 />

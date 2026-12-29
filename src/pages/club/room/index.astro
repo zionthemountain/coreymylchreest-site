@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHero from '../../../components/PageHero.astro';
+import MembershipCard from '../../../components/MembershipCard.astro';
 import { SITE } from '../../../data/site';
 import gallery04 from '../../../assets/gallery-04.jpg';
 ---
@@ -103,29 +104,15 @@ import gallery04 from '../../../assets/gallery-04.jpg';
       <div id="room-approved" hidden>
         <div class="split-grid" style="align-items: center;">
           <div>
-            <div
-              class="member-card membership-card"
-              id="room-member-card"
-              aria-label="Your membership card"
-            >
-              <div class="member-card-top">
-                <span class="member-card-eyebrow">INDEPENDENT FAN COMMUNITY</span>
-                <span class="member-card-title">The Members’ Club</span>
-                <span class="member-card-rule" aria-hidden="true"></span>
-              </div>
-
-              <div class="member-card-mid">
-                <span class="member-card-sublabel">MEMBERSHIP NUMBER</span>
-                <span class="member-card-number" id="room-card-number">CM 000000</span>
-              </div>
-
-              <div class="member-card-bottom">
-                <span class="member-card-foot" id="room-card-meta">COMMUNITY MEMBERSHIP</span>
-                <span class="member-card-foot member-card-foot--sample">ACTIVE</span>
-              </div>
-
-              <span class="member-card-monogram" aria-hidden="true">CM</span>
-            </div>
+            <MembershipCard
+              cardId="room-member-card"
+              numberId="room-card-number"
+              holderId="room-card-holder"
+              sinceId="room-card-since"
+              holder="Archive Member"
+              number="CM 000000"
+              since="2026"
+            />
 
             <div class="action-row" style="margin-top: 1.25rem;">
               <button class="btn btn--sm" id="room-print-card" type="button">
@@ -281,9 +268,18 @@ import gallery04 from '../../../assets/gallery-04.jpg';
     const pendingNoEl = document.getElementById('room-pending-number');
     const rejectedEl = document.getElementById('room-rejected');
     const approvedEl = document.getElementById('room-approved');
+    const cardEl = document.getElementById('room-member-card');
     const cardNoEl = document.getElementById('room-card-number');
-    const cardMetaEl = document.getElementById('room-card-meta');
+    const cardHolderEl = document.getElementById('room-card-holder');
+    const cardSinceEl = document.getElementById('room-card-since');
     const welcomeEl = document.getElementById('room-welcome-heading');
+
+    const updateCardAria = (holder: string, number: string, since: string) => {
+      cardEl?.setAttribute(
+        'aria-label',
+        `Membership card for ${holder}, number ${number}, member since ${since}`
+      );
+    };
 
     const panels = [loadingEl, guestEl, pendingEl, rejectedEl, approvedEl];
     let demoActive =
@@ -324,9 +320,9 @@ import gallery04 from '../../../assets/gallery-04.jpg';
       if (toolbar) toolbar.hidden = true;
       if (adminShortcut) adminShortcut.hidden = true;
       if (cardNoEl) cardNoEl.textContent = DEMO_MEMBER.card_no;
-      if (cardMetaEl) {
-        cardMetaEl.textContent = `${DEMO_MEMBER.display_name} · Preview Card`;
-      }
+      if (cardHolderEl) cardHolderEl.textContent = DEMO_MEMBER.display_name || 'Archive Guest';
+      if (cardSinceEl) cardSinceEl.textContent = 'Preview';
+      updateCardAria(DEMO_MEMBER.display_name || 'Archive Guest', DEMO_MEMBER.card_no, 'Preview');
       if (welcomeEl) welcomeEl.textContent = `Welcome, ${DEMO_MEMBER.display_name}`;
       updateRoomLinks(true);
       showOnly(approvedEl);
@@ -515,7 +511,9 @@ import gallery04 from '../../../assets/gallery-04.jpg';
           identityEl.textContent = `Administrator · ${user.email || fallbackName}`;
         }
         if (cardNoEl) cardNoEl.textContent = 'ADMIN';
-        if (cardMetaEl) cardMetaEl.textContent = 'ADMINISTRATOR ACCESS';
+        if (cardHolderEl) cardHolderEl.textContent = 'Administrator';
+        if (cardSinceEl) cardSinceEl.textContent = 'Admin';
+        updateCardAria('Administrator', 'ADMIN', 'Admin');
         if (welcomeEl) welcomeEl.textContent = 'Welcome Back';
         showOnly(approvedEl);
         return;
@@ -537,11 +535,11 @@ import gallery04 from '../../../assets/gallery-04.jpg';
       if (isAdmin || member.status === 'approved') {
         if (leaveBtn) leaveBtn.hidden = isAdmin;
         if (cardNoEl) cardNoEl.textContent = formattedNo;
-        if (cardMetaEl) {
-          const joined = formatJoinDate(member.joined_at);
-          cardMetaEl.textContent =
-            joined !== '—' ? `${displayName} · Joined ${joined}` : displayName;
-        }
+        const joined = formatJoinDate(member.joined_at);
+        const sinceLabel = joined !== '—' ? joined : 'Active';
+        if (cardHolderEl) cardHolderEl.textContent = displayName;
+        if (cardSinceEl) cardSinceEl.textContent = sinceLabel;
+        updateCardAria(displayName, formattedNo, sinceLabel);
         if (welcomeEl) {
           welcomeEl.textContent = member.display_name?.trim()
             ? `Welcome, ${member.display_name.trim()}`

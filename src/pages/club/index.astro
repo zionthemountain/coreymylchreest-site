@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
+import MembershipCard from '../../components/MembershipCard.astro';
 import { SITE } from '../../data/site';
 import { buildFaqJsonLd, clubFaq } from '../../data/faq';
 import { buildBreadcrumbJsonLd } from '../../lib/seo';
@@ -47,25 +48,7 @@ const clubBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
   <section id="page-content" class="curtain-band band--forest">
     <div class="container split-grid" style="align-items: center;">
       <div data-reveal="up">
-        <div class="member-card membership-card" aria-label="Sample membership card">
-          <div class="member-card-top">
-            <span class="member-card-eyebrow">INDEPENDENT FAN COMMUNITY</span>
-            <span class="member-card-title">The Members’ Club</span>
-            <span class="member-card-rule" aria-hidden="true"></span>
-          </div>
-
-          <div class="member-card-mid">
-            <span class="member-card-sublabel">MEMBERSHIP NUMBER</span>
-            <span class="member-card-number">CM 482913</span>
-          </div>
-
-          <div class="member-card-bottom">
-            <span class="member-card-foot">COMMUNITY MEMBERSHIP</span>
-            <span class="member-card-foot member-card-foot--sample">SAMPLE</span>
-          </div>
-
-          <span class="member-card-monogram" aria-hidden="true">CM</span>
-        </div>
+        <MembershipCard holder="Archive Member" number="CM 482913" since="2026" isSample={true} />
 
         <p class="club-note">
           Move your pointer across the card on desktop to catch the foil sheen. Membership numbers

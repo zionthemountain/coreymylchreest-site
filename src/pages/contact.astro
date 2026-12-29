@@ -148,8 +148,10 @@ const contactBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
           <Picture
             src={gallery01}
             formats={['avif', 'webp']}
+            fallbackFormat="webp"
             widths={[480, 760]}
             sizes="(max-width: 900px) 100vw, 24rem"
+            quality={78}
             alt="Corey Mylchreest resting his head on his arm in a lilac and charcoal knit cardigan"
             loading="lazy"
             style="object-position: 50% 28%;"

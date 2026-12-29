@@ -28,7 +28,7 @@ const stillSlides = data.stills?.map((still) => ({
   alt: still.alt,
   caption: still.caption,
   eyebrow: `${data.title} · ${data.year}`,
-  widths: [480, 820, 1170],
+  widths: [480, 800],
 }));
 const siteUrl = (Astro.site ?? new URL(SITE.url)).toString().replace(/\/$/, '');
 const detailOg = await getImage({ src: data.image, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
@@ -150,8 +150,10 @@ const metaDescription =
             <Picture
               src={data.image}
               formats={['avif', 'webp']}
+              fallbackFormat="webp"
               widths={[280, 560]}
               sizes="280px"
+              quality={78}
               alt={data.imageAlt}
               loading="lazy"
             />

@@ -98,8 +98,10 @@ const pressEntries = [
         <Picture
           src={gallery07}
           formats={['avif', 'webp']}
-          widths={[480, 760, 1080]}
+          fallbackFormat="webp"
+          widths={[480, 760]}
           sizes="(max-width: 900px) 100vw, 24rem"
+          quality={78}
           alt="Sofia Carson and Corey Mylchreest seated side by side for My Oxford Year press portraits"
           loading="lazy"
           style="object-position: 50% 22%;"

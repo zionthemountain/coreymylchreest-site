@@ -27,17 +27,17 @@ const rawPlates = [
   },
   {
     src: gallery01,
-    widths: [480, 760, 957],
+    widths: [480, 760],
     alt: 'Corey Mylchreest resting his head on his arm in a textured knit cardigan',
   },
   {
     src: gallery11,
-    widths: [480, 800, 1170],
+    widths: [480, 800, 1200],
     alt: 'Corey Mylchreest as Young King George III in an embroidered Regency coat',
   },
   {
     src: gallery04,
-    widths: [480, 800, 1170],
+    widths: [480, 800, 1200],
     alt: 'Corey Mylchreest seated on timber floorboards in angled afternoon sunlight',
   },
   {
@@ -177,8 +177,10 @@ const galleryBreadcrumbs = buildBreadcrumbJsonLd(siteUrl, [
               <Picture
                 src={plate.src}
                 formats={['avif', 'webp']}
+                fallbackFormat="webp"
                 widths={plate.widths}
                 sizes="(max-width: 560px) 100vw, (max-width: 960px) 50vw, 33vw"
+                quality={78}
                 alt={plate.alt}
                 loading={plate.index < 3 ? 'eager' : 'lazy'}
               />
