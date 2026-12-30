@@ -1,7 +1,6 @@
 ---
 import { getImage } from 'astro:assets';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import PageHero from '../../../components/PageHero.astro';
 import adminPortrait from '../../../assets/hero-portrait.jpg';
 import workSevenDials from '../../../assets/work-seven-dials.jpg';
 
@@ -23,213 +22,1548 @@ const adminAvatar = await getImage({
   backdropPositionMobile="50% 45%"
   backdropTint="noir"
 >
-  <PageHero
-    kicker="Members Only · Live Salon"
-    title="The"
-    titleItalic="Chat"
-    lede="Group circles across Announcements, The Salon, and Stage & Screen — alongside your private Direct Line with the archive moderation team."
-    frameCode="CHAT SALON · 18+"
-    accent="crimson"
-    backHref="/club/room/"
-    backLabel="Members’ Room"
-    badge="MEMBERS ONLY"
-    scrollTarget="#chat-workspace"
-    scrollLabel="Open salon"
-  />
-
-  <section id="chat-workspace" class="curtain-band band--glass">
-    <div class="container auth-wrap">
-      <!-- Local Preview Mode Banner -->
-      <div class="demo-banner" id="chat-demo-banner" hidden>
-        <span>
-          <strong>LOCAL PREVIEW MODE</strong> — Interactive in-browser sandbox using sample member
-          messages. Nothing is sent to Firebase.
-        </span>
-        <button class="btn btn--sm" id="chat-demo-exit" type="button">Exit preview</button>
+  <section id="chat-workspace" class="chat-day-app" aria-label="Club Chat">
+    <!-- Top App Header (visible on gates, desktop sidebar view, and mobile list view) -->
+    <header class="chat-app-header" id="chat-app-header">
+      <div class="chat-header-left">
+        <a class="chat-header-back" href="/club/room/" aria-label="Back to Members’ Room">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          <span>Back</span>
+        </a>
       </div>
 
-      <div class="auth-alert" id="chat-alert" role="alert" aria-live="polite" hidden></div>
+      <h1 class="chat-header-title" id="chat-app-title">Chats</h1>
 
-      <!-- Loading state -->
-      <div class="state-empty" id="chat-loading" role="status" aria-live="polite">
-        Loading Chat Salon…
+      <div class="chat-header-right">
+        <div class="chat-new-wrap">
+          <button
+            type="button"
+            class="chat-plus-btn"
+            id="chat-new-btn"
+            aria-label="New chat or switch room"
+            aria-expanded="false"
+            aria-controls="chat-new-menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <div class="chat-popover" id="chat-new-menu" role="menu" hidden>
+            <p class="chat-popover-label">Start or jump to</p>
+            <button type="button" class="chat-popover-item" role="menuitem" data-quick-target="dm">
+              Direct Line · Corey Mylchreest
+            </button>
+            <button type="button" class="chat-popover-item" role="menuitem" data-quick-target="salon">
+              # The Salon
+            </button>
+            <button type="button" class="chat-popover-item" role="menuitem" data-quick-target="stage-screen">
+              # Stage &amp; Screen
+            </button>
+            <button type="button" class="chat-popover-item" role="menuitem" data-quick-target="announcements">
+              ✦ Announcements
+            </button>
+          </div>
+        </div>
       </div>
+    </header>
 
-      <!-- Signed-out prompt + Local Preview option -->
-      <div class="auth-panel auth-narrow" id="chat-guest" hidden>
-        <p class="eyebrow">Authentication</p>
-        <h2 class="section-heading" style="margin-top: 0.65rem;">
-          Sign In to Open The Chat
-        </h2>
-        <p class="club-note" style="margin-top: 0.9rem;">
-          Sign in with your approved membership email to read and post in club circles, or launch
-          the local preview sandbox to test every room immediately.
+    <!-- Local Preview Mode Banner -->
+    <div class="chat-banner chat-banner--demo" id="chat-demo-banner" hidden>
+      <span>
+        <strong>Local Preview Mode</strong> — Interactive in-browser sandbox. Nothing is sent to Firebase.
+      </span>
+      <button class="chat-pill-btn" id="chat-demo-exit" type="button">Exit preview</button>
+    </div>
+
+    <div class="chat-banner chat-banner--alert" id="chat-alert" role="alert" aria-live="polite" hidden></div>
+
+    <!-- Loading state -->
+    <div class="chat-gate-wrap" id="chat-loading" role="status" aria-live="polite">
+      <div class="chat-gate-card">
+        <p class="chat-gate-muted">Loading Chat…</p>
+      </div>
+    </div>
+
+    <!-- Signed-out prompt + Local Preview option -->
+    <div class="chat-gate-wrap" id="chat-guest" hidden>
+      <div class="chat-gate-card">
+        <p class="chat-gate-eyebrow">Authentication</p>
+        <h2 class="chat-gate-heading">Sign in to open The Chat</h2>
+        <p class="chat-gate-copy">
+          Sign in with your approved membership email to read and post in club circles or message
+          Corey Mylchreest on your private Direct Line.
         </p>
-        <div class="action-row">
-          <a class="btn btn--primary" href="/club/join/">Join or sign in &rarr;</a>
-          <button class="btn btn--crimson" id="chat-demo-btn" type="button" hidden>
-            Preview Chat Salon (Local Demo)
+        <div class="chat-gate-actions">
+          <a class="chat-primary-btn" href="/club/join/">Join or sign in &rarr;</a>
+          <button class="chat-secondary-btn" id="chat-demo-btn" type="button" hidden>
+            Preview Chat (Local Demo)
           </button>
         </div>
       </div>
+    </div>
 
-      <!-- 18+ & House Rules Gate -->
-      <div class="auth-panel auth-narrow" id="chat-age-gate" hidden>
-        <p class="eyebrow">Before You Enter</p>
-        <h2 class="section-heading" style="margin-top: 0.65rem;">
-          18+ &amp; House Rules Confirmation
-        </h2>
-        <p class="club-note" style="margin-top: 0.9rem;">
+    <!-- 18+ & House Rules Gate -->
+    <div class="chat-gate-wrap" id="chat-age-gate" hidden>
+      <div class="chat-gate-card">
+        <p class="chat-gate-eyebrow">Before you enter</p>
+        <h2 class="chat-gate-heading">18+ &amp; House Rules Confirmation</h2>
+        <p class="chat-gate-copy">
           The Chat is reserved for approved adult members. Messages in group circles are checked
           by a privacy filter, and your screen displays a subtle watermark of your card number.
         </p>
-        <label class="form-checkbox" for="age-confirm-check" style="margin-top: 1.25rem;">
+        <label class="chat-checkbox" for="age-confirm-check">
           <input id="age-confirm-check" type="checkbox" />
           <span>
             I confirm that I am <strong>18 years of age or older</strong> and agree to abide by the
             Club house rules.
           </span>
         </label>
-        <div class="action-row">
-          <button class="btn btn--primary" id="age-confirm-btn" type="button" disabled>
+        <div class="chat-gate-actions">
+          <button class="chat-primary-btn" id="age-confirm-btn" type="button" disabled>
             Enter The Chat &rarr;
           </button>
         </div>
       </div>
+    </div>
 
-      <!-- Unapproved gate -->
-      <div class="auth-panel auth-narrow" id="chat-unapproved" hidden>
-        <p class="eyebrow">Membership status</p>
-        <h2 class="section-heading" id="chat-unapproved-title" style="margin-top: 0.65rem;">
-          Your membership is under review
-        </h2>
-        <p class="club-note" id="chat-unapproved-note" style="margin-top: 0.9rem;">
+    <!-- Unapproved gate -->
+    <div class="chat-gate-wrap" id="chat-unapproved" hidden>
+      <div class="chat-gate-card">
+        <p class="chat-gate-eyebrow">Membership status</p>
+        <h2 class="chat-gate-heading" id="chat-unapproved-title">Your membership is under review</h2>
+        <p class="chat-gate-copy" id="chat-unapproved-note">
           Your inbox unlocks automatically as soon as your membership card is approved.
         </p>
-        <div class="action-row">
-          <a class="btn" href="/club/room/">Back to Members’ Room &rarr;</a>
-        </div>
-      </div>
-
-      <!-- Unified Multi-Room Chat Shell -->
-      <div
-        id="chat-shell"
-        class="inbox-shell is-mobile-list"
-        data-admin-avatar={adminAvatar.src}
-        hidden
-      >
-        <!-- Left Sidebar: Club Circles + Direct Line / Admin Threads -->
-        <aside class="inbox-sidebar" id="chat-sidebar" aria-label="Chat rooms and conversations">
-          <div class="sidebar-group">
-            <div class="sidebar-group-head">
-              <p class="eyebrow">Club Circles</p>
-              <span class="admin-count">3</span>
-            </div>
-            <div id="room-tabs-list"></div>
-          </div>
-
-          <div class="sidebar-group" id="member-dm-group">
-            <div class="sidebar-group-head">
-              <p class="eyebrow">Private</p>
-            </div>
-            <button type="button" class="room-tab" id="member-dm-tab">
-              <span class="room-tab-hash" aria-hidden="true">✉</span>
-              <span class="room-tab-body">
-                <span class="room-tab-title">Direct Line</span>
-                <span class="room-tab-sub">Private thread · Corey Mylchreest</span>
-              </span>
-            </button>
-          </div>
-
-          <div class="sidebar-group" id="admin-dm-group" hidden>
-            <div class="sidebar-group-head">
-              <p class="eyebrow">Member Threads</p>
-              <span class="admin-count" id="dm-count-label">0</span>
-            </div>
-            <div class="state-empty" id="dm-list-loading" style="padding: 1rem;" hidden>
-              Loading threads…
-            </div>
-            <div class="state-empty" id="dm-list-empty" style="padding: 1rem;" hidden>
-              No direct threads yet.
-            </div>
-            <ul class="thread-list" id="dm-thread-list" hidden></ul>
-          </div>
-        </aside>
-
-        <!-- Right / Main Thread Pane -->
-        <div class="inbox-thread" id="thread-pane">
-          <div class="state-empty" id="thread-placeholder" style="min-height: 28rem;" hidden>
-            Select a room or member thread to read and reply.
-          </div>
-
-          <div
-            id="thread-active"
-            style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0;"
-            hidden
-          >
-            <header class="thread-header">
-              <div class="thread-header-ident">
-                <button type="button" class="btn btn--sm thread-back-btn" id="thread-back-btn">
-                  &larr; Rooms
-                </button>
-                <span class="initials-avatar" id="thread-header-avatar" hidden></span>
-                <div>
-                  <h2 class="thread-header-title" id="thread-header-title">The Salon</h2>
-                  <p class="thread-header-sub" id="thread-header-sub">
-                    Open conversation for approved members
-                  </p>
-                </div>
-              </div>
-
-              <input
-                type="search"
-                class="thread-search"
-                id="chat-search"
-                placeholder="Search messages…"
-                aria-label="Search messages in current room"
-              />
-            </header>
-
-            <!-- Floating Pinned Messages Bar -->
-            <div class="pinned-stack" id="pinned-bar" aria-label="Pinned messages" hidden></div>
-
-            <!-- Message Stream + Faint Privacy Watermark -->
-            <div class="msg-stream-wrap">
-              <div class="chat-watermark" id="chat-watermark" aria-hidden="true"></div>
-              <div class="msg-stream" id="message-stream" role="log" aria-live="polite"></div>
-            </div>
-
-            <!-- Reply Quote Bar -->
-            <div class="composer-reply-bar" id="composer-reply-bar" hidden>
-              <span id="composer-reply-text"></span>
-              <button type="button" class="msg-mini-btn" id="composer-reply-cancel">Cancel &times;</button>
-            </div>
-
-            <!-- Read-only Banner for Announcements -->
-            <div class="composer-readonly" id="composer-readonly" hidden>
-              # Announcements is read-only for members. Only archive administrators post here.
-            </div>
-
-            <!-- Composer -->
-            <form class="inbox-composer" id="chat-composer">
-              <label class="sr-only" for="composer-input">Message</label>
-              <textarea
-                id="composer-input"
-                name="body"
-                rows="1"
-                placeholder="Write a message…"
-                required
-              ></textarea>
-              <button class="btn btn--primary" id="composer-send" type="submit">Send</button>
-            </form>
-          </div>
+        <div class="chat-gate-actions">
+          <a class="chat-secondary-btn" href="/club/room/">Back to Members’ Room</a>
         </div>
       </div>
     </div>
+
+    <!-- Unified Multi-Room Chat Shell -->
+    <div
+      id="chat-shell"
+      class="inbox-shell is-mobile-list"
+      data-admin-avatar={adminAvatar.src}
+      hidden
+    >
+      <!-- Left Sidebar: List View (Club Circles + Direct Line / Admin Member Threads) -->
+      <aside class="inbox-sidebar" id="chat-sidebar" aria-label="Chat rooms and conversations">
+        <div class="sidebar-group" id="member-dm-group">
+          <div class="sidebar-group-head">
+            <p class="sidebar-section-label">Direct Line</p>
+          </div>
+          <button type="button" class="chat-list-row" id="member-dm-tab">
+            <span class="chat-avatar chat-avatar--photo" aria-hidden="true">
+              <img src={adminAvatar.src} alt="" loading="lazy" decoding="async" />
+            </span>
+            <span class="chat-row-body">
+              <span class="chat-row-top">
+                <span class="chat-row-name">Corey Mylchreest</span>
+                <span class="chat-row-time" id="member-dm-time"></span>
+              </span>
+              <span class="chat-row-bottom">
+                <span class="chat-row-preview" id="member-dm-preview">Private thread · Direct Line</span>
+                <span class="chat-unread-pill" id="member-dm-unread" hidden>0</span>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-group-head">
+            <p class="sidebar-section-label">Club Circles</p>
+            <span class="sidebar-section-count">3</span>
+          </div>
+          <div class="chat-list" id="room-tabs-list"></div>
+        </div>
+
+        <div class="sidebar-group" id="admin-dm-group" hidden>
+          <div class="sidebar-group-head">
+            <p class="sidebar-section-label">Member Threads</p>
+            <span class="sidebar-section-count" id="dm-count-label">0</span>
+          </div>
+          <div class="chat-list-empty" id="dm-list-loading" hidden>Loading threads…</div>
+          <div class="chat-list-empty" id="dm-list-empty" hidden>No direct threads yet.</div>
+          <ul class="thread-list" id="dm-thread-list" hidden></ul>
+        </div>
+      </aside>
+
+      <!-- Right / Active Thread Pane -->
+      <div class="inbox-thread" id="thread-pane">
+        <div class="chat-thread-placeholder" id="thread-placeholder" hidden>
+          Select a room or member thread to read and reply.
+        </div>
+
+        <div id="thread-active" class="thread-active-wrap" hidden>
+          <!-- White Thread Header: Back link left, Title centred, Dark '+' button right -->
+          <header class="thread-header">
+            <div class="thread-header-left">
+              <button type="button" class="chat-header-back thread-back-btn" id="thread-back-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+                <span>Chats</span>
+              </button>
+              <a class="chat-header-back thread-desktop-back" href="/club/room/" aria-label="Back to Members’ Room">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+                <span>Back</span>
+              </a>
+            </div>
+
+            <div class="thread-header-center">
+              <span class="initials-avatar thread-header-avatar" id="thread-header-avatar" hidden></span>
+              <div class="thread-header-titles">
+                <h2 class="thread-header-title" id="thread-header-title">The Salon</h2>
+                <p class="thread-header-sub" id="thread-header-sub">
+                  Open conversation for approved members
+                </p>
+              </div>
+            </div>
+
+            <div class="thread-header-right">
+              <button
+                type="button"
+                class="chat-plus-btn"
+                id="thread-new-btn"
+                aria-label="New message or switch room"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <!-- Search Sub-Bar -->
+          <div class="thread-search-bar">
+            <input
+              type="search"
+              class="thread-search"
+              id="chat-search"
+              placeholder="Search messages…"
+              aria-label="Search messages in current room"
+            />
+          </div>
+
+          <!-- Floating Pinned Messages Bar -->
+          <div class="pinned-stack" id="pinned-bar" aria-label="Pinned messages" hidden></div>
+
+          <!-- Message Stream + Faint Privacy Watermark -->
+          <div class="msg-stream-wrap">
+            <div class="chat-watermark" id="chat-watermark" aria-hidden="true"></div>
+            <div class="msg-stream" id="message-stream" role="log" aria-live="polite"></div>
+          </div>
+
+          <!-- Reply Quote Bar -->
+          <div class="composer-reply-bar" id="composer-reply-bar" hidden>
+            <span id="composer-reply-text"></span>
+            <button type="button" class="msg-mini-btn" id="composer-reply-cancel">Cancel &times;</button>
+          </div>
+
+          <!-- Read-only Banner for Announcements -->
+          <div class="composer-readonly" id="composer-readonly" hidden>
+            # Announcements is read-only for members. Only official posts appear here.
+          </div>
+
+          <!-- Composer: Rounded input on #F7F8FA + Dark circular send button -->
+          <form class="inbox-composer" id="chat-composer">
+            <label class="sr-only" for="composer-input">Message</label>
+            <textarea
+              id="composer-input"
+              name="body"
+              rows="1"
+              placeholder="Message…"
+              required
+            ></textarea>
+            <button class="composer-send-btn" id="composer-send" type="submit" aria-label="Send message">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 19V5" />
+                <path d="M5 12l7-7 7 7" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Mobile Tab Overlay Sheet (English / Settings) -->
+      <div class="chat-sheet" id="chat-sheet" hidden role="dialog" aria-modal="false" aria-labelledby="chat-sheet-title">
+        <div class="chat-sheet-head">
+          <h2 class="chat-sheet-title" id="chat-sheet-title">Settings</h2>
+          <button type="button" class="chat-pill-btn" id="chat-sheet-close">Done</button>
+        </div>
+        <div class="chat-sheet-body" id="chat-sheet-body"></div>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Bar: Chats, Alerts, English, Settings -->
+    <nav class="chat-bottom-bar" id="chat-bottom-bar" aria-label="Chat navigation">
+      <button type="button" class="chat-bottom-tab is-active" data-bottom-tab="chats" aria-current="page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span>Chats</span>
+      </button>
+      <button type="button" class="chat-bottom-tab" data-bottom-tab="alerts">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        <span>Alerts</span>
+      </button>
+      <button type="button" class="chat-bottom-tab" data-bottom-tab="english">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M2 12h20" />
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </svg>
+        <span>English</span>
+      </button>
+      <button type="button" class="chat-bottom-tab" data-bottom-tab="settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
   </section>
 
+  <style is:global>
+    /* ========================================================================
+       LIGHT DAYTIME APP THEME — SCOPED STRICTLY TO /club/room/chat/
+       ======================================================================== */
+    body:has(.chat-day-app) {
+      background: #ffffff;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    body:has(.chat-day-app) .fixed-stage,
+    body:has(.chat-day-app) .film-grain,
+    body:has(.chat-day-app) .scroll-progress,
+    body:has(.chat-day-app) .site-header,
+    body:has(.chat-day-app) .menu-overlay,
+    body:has(.chat-day-app) .site-footer {
+      display: none !important;
+    }
+
+    body:has(.chat-day-app) .site-main {
+      padding: 0;
+      margin: 0;
+      min-height: 100dvh;
+      background: #ffffff;
+    }
+
+    .chat-day-app {
+      --chat-bg: #ffffff;
+      --chat-panel: #f7f8fa;
+      --chat-hairline: rgba(15, 23, 42, 0.1);
+      --chat-ink: #0f172a;
+      --chat-muted: #64748b;
+      --chat-member-bubble: #f1f5f9;
+      --chat-admin-bubble: #1e3a5f;
+      --chat-unread-red: #dc2626;
+      --chat-champagne: #d6ad66;
+      --chat-champagne-ink: #8a6424;
+
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      height: 100dvh;
+      background: var(--chat-bg);
+      color: var(--chat-ink);
+      font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+    }
+
+    .chat-day-app *,
+    .chat-day-app *::before,
+    .chat-day-app *::after {
+      box-sizing: border-box;
+    }
+
+    /* White App Header: Back left, Title centred, Dark circular '+' right */
+    .chat-day-app .chat-app-header,
+    .chat-day-app .thread-header {
+      display: grid;
+      grid-template-columns: minmax(72px, 1fr) auto minmax(72px, 1fr);
+      align-items: center;
+      gap: 0.75rem;
+      min-height: 58px;
+      padding: 8px 16px;
+      background: var(--chat-bg);
+      border-bottom: 1px solid var(--chat-hairline);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 15;
+    }
+
+    .chat-day-app .chat-header-left,
+    .chat-day-app .thread-header-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      min-width: 0;
+    }
+
+    .chat-day-app .chat-header-right,
+    .chat-day-app .thread-header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+
+    .chat-day-app .chat-header-title {
+      margin: 0;
+      text-align: center;
+      font-family: var(--font-sans, sans-serif);
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--chat-ink);
+      letter-spacing: -0.01em;
+    }
+
+    .chat-day-app .chat-header-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px 6px 2px;
+      border: 0;
+      background: transparent;
+      color: var(--chat-ink);
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      border-radius: 8px;
+      transition: background-color 150ms ease;
+    }
+
+    .chat-day-app .chat-header-back:hover {
+      background: var(--chat-panel);
+    }
+
+    .chat-day-app .chat-plus-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--chat-ink);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 140ms ease, opacity 140ms ease;
+    }
+
+    .chat-day-app .chat-plus-btn:hover {
+      opacity: 0.9;
+    }
+
+    .chat-day-app .chat-plus-btn:active {
+      transform: scale(0.95);
+    }
+
+    .chat-day-app .chat-new-wrap {
+      position: relative;
+    }
+
+    .chat-day-app .chat-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 240px;
+      padding: 6px;
+      background: var(--chat-bg);
+      border: 1px solid var(--chat-hairline);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      z-index: 40;
+    }
+
+    .chat-day-app .chat-popover-label {
+      margin: 0;
+      padding: 6px 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .chat-popover-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--chat-ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .chat-day-app .chat-popover-item:hover {
+      background: var(--chat-panel);
+    }
+
+    /* Banners (Demo & Alerts) */
+    .chat-day-app .chat-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--chat-hairline);
+      flex-shrink: 0;
+    }
+
+    .chat-day-app .chat-banner--demo {
+      background: var(--chat-panel);
+      color: var(--chat-ink);
+    }
+
+    .chat-day-app .chat-banner--alert {
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    .chat-day-app .chat-pill-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--chat-hairline);
+      background: var(--chat-bg);
+      color: var(--chat-ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .chat-day-app .chat-pill-btn:hover {
+      background: var(--chat-panel);
+    }
+
+    /* Gate Panels (Loading / Sign-in / 18+ / Pending) */
+    .chat-day-app .chat-gate-wrap {
+      flex: 1 1 auto;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      background: var(--chat-panel);
+    }
+
+    .chat-day-app .chat-gate-card {
+      width: min(100%, 440px);
+      padding: 28px 24px;
+      background: var(--chat-bg);
+      border: 1px solid var(--chat-hairline);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    .chat-day-app .chat-gate-eyebrow {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .chat-gate-heading {
+      margin: 8px 0 0;
+      font-family: var(--font-sans, sans-serif);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--chat-ink);
+    }
+
+    .chat-day-app .chat-gate-copy,
+    .chat-day-app .chat-gate-muted {
+      margin: 10px 0 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .chat-gate-muted {
+      margin: 0;
+      text-align: center;
+    }
+
+    .chat-day-app .chat-checkbox {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 18px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--chat-ink);
+      cursor: pointer;
+    }
+
+    .chat-day-app .chat-checkbox input {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--chat-ink);
+      flex-shrink: 0;
+    }
+
+    .chat-day-app .chat-gate-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .chat-day-app .chat-primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--chat-ink);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .chat-day-app .chat-primary-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .chat-day-app .chat-secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      border: 1px solid var(--chat-hairline);
+      border-radius: 999px;
+      background: var(--chat-panel);
+      color: var(--chat-ink);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    /* Main Split Shell */
+    .chat-day-app .inbox-shell {
+      position: relative;
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+      min-height: 0;
+      height: auto;
+      border: 0;
+      background: var(--chat-bg);
+      backdrop-filter: none;
+      box-shadow: none;
+      overflow: hidden;
+    }
+
+    /* Sidebar / List Surface */
+    .chat-day-app .inbox-sidebar {
+      display: flex;
+      flex-direction: column;
+      background: var(--chat-bg);
+      border-right: 1px solid var(--chat-hairline);
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .chat-day-app .sidebar-group {
+      padding: 0;
+    }
+
+    .chat-day-app .sidebar-group + .sidebar-group {
+      border-top: 0;
+    }
+
+    .chat-day-app .sidebar-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px 6px;
+      background: var(--chat-panel);
+      border-bottom: 1px solid var(--chat-hairline);
+    }
+
+    .chat-day-app .sidebar-section-label {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .sidebar-section-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--chat-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chat-day-app .chat-list,
+    .chat-day-app .thread-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .chat-day-app .chat-list-empty {
+      padding: 18px 16px;
+      font-size: 14px;
+      color: var(--chat-muted);
+      text-align: center;
+      border-bottom: 1px solid var(--chat-hairline);
+    }
+
+    /* List Rows: 12px vertical padding, 1px hairline between, 44px circular avatar,
+       16px medium name, 14px muted preview, right-aligned time, red unread pill */
+    .chat-day-app .chat-list-row,
+    .chat-day-app .thread-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      margin: 0;
+      border: 0;
+      border-bottom: 1px solid var(--chat-hairline);
+      border-radius: 0;
+      background: var(--chat-bg);
+      color: var(--chat-ink);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+
+    .chat-day-app .chat-list-row:hover,
+    .chat-day-app .thread-row:hover {
+      background: var(--chat-panel);
+    }
+
+    .chat-day-app .chat-list-row.is-active,
+    .chat-day-app .thread-row.is-active {
+      background: var(--chat-panel);
+      border-color: var(--chat-hairline);
+      box-shadow: inset 3px 0 0 var(--chat-ink);
+    }
+
+    .chat-day-app .chat-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: var(--chat-panel);
+      color: var(--chat-ink);
+      border: 1px solid var(--chat-hairline);
+    }
+
+    .chat-day-app .chat-avatar--room {
+      background: #e2e8f0;
+      color: var(--chat-ink);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .chat-day-app .chat-avatar--announcements {
+      background: var(--chat-admin-bubble);
+      color: #f3d9a4;
+      border-color: var(--chat-champagne);
+    }
+
+    .chat-day-app .chat-avatar--photo {
+      padding: 0;
+      overflow: hidden;
+      border: 1.5px solid var(--chat-champagne);
+      background: var(--chat-panel);
+    }
+
+    .chat-day-app .chat-avatar--photo img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: 50% 20%;
+    }
+
+    .chat-day-app .chat-row-body,
+    .chat-day-app .thread-row-body {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .chat-day-app .chat-row-top,
+    .chat-day-app .chat-row-bottom,
+    .chat-day-app .thread-row-top,
+    .chat-day-app .thread-row-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chat-day-app .chat-row-name,
+    .chat-day-app .thread-row-name {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--chat-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-day-app .chat-row-time,
+    .chat-day-app .thread-row-time {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--chat-muted);
+      flex-shrink: 0;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chat-day-app .chat-row-preview,
+    .chat-day-app .thread-row-snippet {
+      font-size: 14px;
+      line-height: 1.3;
+      color: var(--chat-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-day-app .chat-unread-pill,
+    .chat-day-app .unread-badge {
+      display: inline-grid;
+      place-items: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--chat-unread-red);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chat-day-app .chat-unread-pill[hidden] {
+      display: none;
+    }
+
+    /* Thread Pane */
+    .chat-day-app .inbox-thread {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--chat-bg);
+      overflow: hidden;
+    }
+
+    .chat-day-app .chat-thread-placeholder {
+      flex: 1 1 auto;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      color: var(--chat-muted);
+      font-size: 14px;
+      background: var(--chat-panel);
+    }
+
+    .chat-day-app .thread-active-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      background: var(--chat-bg);
+    }
+
+    .chat-day-app .thread-active-wrap[hidden] {
+      display: none;
+    }
+
+    /* Centred Thread Header Title */
+    .chat-day-app .thread-header-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .chat-day-app .thread-header-titles {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .chat-day-app .thread-header-title {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-sans, sans-serif);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--chat-ink);
+    }
+
+    .chat-day-app .thread-header-title--admin {
+      color: var(--chat-ink);
+    }
+
+    .chat-day-app .thread-header-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--chat-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 44vw;
+    }
+
+    .chat-day-app .thread-header-avatar.initials-avatar {
+      width: 34px;
+      height: 34px;
+      font-size: 13px;
+      border: 1px solid var(--chat-hairline);
+    }
+
+    .chat-day-app .thread-header-avatar.initials-avatar--photo {
+      border-color: var(--chat-champagne);
+      box-shadow: 0 0 0 1px rgba(214, 173, 102, 0.35);
+    }
+
+    .chat-day-app .thread-back-btn {
+      display: none;
+    }
+
+    .chat-day-app .thread-desktop-back {
+      display: inline-flex;
+    }
+
+    /* Search Sub-bar */
+    .chat-day-app .thread-search-bar {
+      padding: 8px 16px;
+      background: var(--chat-bg);
+      border-bottom: 1px solid var(--chat-hairline);
+      flex-shrink: 0;
+    }
+
+    .chat-day-app .thread-search {
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 14px;
+      border: 1px solid var(--chat-hairline);
+      border-radius: 999px;
+      background: var(--chat-panel);
+      color: var(--chat-ink);
+      font-size: 14px;
+    }
+
+    .chat-day-app .thread-search::placeholder {
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .thread-search:focus {
+      outline: none;
+      border-color: rgba(15, 23, 42, 0.28);
+      background: var(--chat-bg);
+    }
+
+    /* Pinned Messages Bar */
+    .chat-day-app .pinned-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 16px;
+      background: var(--chat-panel);
+      border-bottom: 1px solid var(--chat-hairline);
+      flex-shrink: 0;
+    }
+
+    .chat-day-app .pinned-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .chat-day-app .pinned-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      background: var(--chat-bg);
+      color: var(--chat-ink);
+      margin-right: 6px;
+    }
+
+    .chat-day-app .pinned-item-body {
+      margin: 2px 0 0;
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .pinned-unpin-btn {
+      background: var(--chat-bg);
+      border: 1px solid var(--chat-hairline);
+      border-radius: 6px;
+      color: var(--chat-ink);
+      font-size: 12px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    /* Message Stream */
+    .chat-day-app .msg-stream-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--chat-bg);
+    }
+
+    .chat-day-app .chat-watermark {
+      opacity: 0.035;
+      filter: grayscale(1);
+    }
+
+    .chat-day-app .msg-stream {
+      position: relative;
+      z-index: 1;
+      flex: 1 1 auto;
+      max-height: none;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: transparent;
+    }
+
+    .chat-day-app .msg-stream .state-empty {
+      border: 1px dashed var(--chat-hairline);
+      border-radius: 12px;
+      background: var(--chat-panel);
+      color: var(--chat-muted);
+      font-size: 14px;
+    }
+
+    /* Message Items & Bubbles */
+    .chat-day-app .msg-item {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .chat-day-app .msg-item:hover {
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .chat-day-app .msg-item .initials-avatar {
+      width: 34px;
+      height: 34px;
+      font-size: 12px;
+      border: 1px solid var(--chat-hairline);
+      align-self: flex-start;
+      margin-top: 20px;
+    }
+
+    .chat-day-app .msg-item .initials-avatar--photo {
+      border: 1.5px solid var(--chat-champagne);
+      box-shadow: 0 0 0 1px rgba(214, 173, 102, 0.25);
+    }
+
+    .chat-day-app .msg-content {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+      flex: 1 1 0%;
+    }
+
+    .chat-day-app .msg-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      padding-left: 2px;
+    }
+
+    .chat-day-app .msg-author {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--chat-ink);
+    }
+
+    .chat-day-app .msg-author--admin {
+      color: var(--chat-champagne-ink);
+    }
+
+    /* Keep Champagne OFFICIAL Tag */
+    .chat-day-app .msg-official-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      background: var(--chat-champagne);
+      color: #0f172a;
+      border-radius: 4px;
+      line-height: 1.2;
+    }
+
+    .chat-day-app .msg-time {
+      font-size: 11px;
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .msg-pin-flag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--chat-champagne-ink);
+      letter-spacing: 0.04em;
+    }
+
+    /* Member Bubble (#F1F5F9 + dark text) & Admin Bubble (#1E3A5F + white text) */
+    .chat-day-app .msg-bubble {
+      max-width: min(100%, 540px);
+      padding: 10px 14px;
+      border-radius: 18px 18px 18px 6px;
+      background: var(--chat-member-bubble);
+      color: var(--chat-ink);
+    }
+
+    .chat-day-app .msg-item--admin .msg-bubble {
+      background: var(--chat-admin-bubble);
+      color: #ffffff;
+      border: 1px solid rgba(214, 173, 102, 0.32);
+    }
+
+    .chat-day-app .msg-body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.48;
+      color: inherit;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+    }
+
+    .chat-day-app .msg-reply-quote {
+      margin: 0 0 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border-left: 2.5px solid var(--chat-ink);
+      background: rgba(15, 23, 42, 0.05);
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .msg-reply-quote strong {
+      color: var(--chat-ink);
+      margin-right: 4px;
+    }
+
+    .chat-day-app .msg-item--admin .msg-reply-quote {
+      border-left-color: var(--chat-champagne);
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .chat-day-app .msg-item--admin .msg-reply-quote strong {
+      color: #f3d9a4;
+    }
+
+    .chat-day-app .msg-media-img {
+      margin-top: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--chat-hairline);
+    }
+
+    /* Reactions & Inline Actions */
+    .chat-day-app .msg-reactions {
+      margin-top: 6px;
+      gap: 6px;
+    }
+
+    .chat-day-app .reaction-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--chat-hairline);
+      background: var(--chat-panel);
+      color: var(--chat-ink);
+      font-size: 12px;
+    }
+
+    .chat-day-app .reaction-pill:hover {
+      border-color: rgba(15, 23, 42, 0.25);
+      background: #e2e8f0;
+    }
+
+    .chat-day-app .reaction-pill.is-mine {
+      border-color: var(--chat-admin-bubble);
+      background: var(--chat-admin-bubble);
+      color: #ffffff;
+    }
+
+    .chat-day-app .msg-actions-inline {
+      align-self: center;
+      gap: 2px;
+    }
+
+    .chat-day-app .msg-mini-btn,
+    .chat-day-app .msg-menu-btn {
+      color: var(--chat-muted);
+      border-radius: 6px;
+    }
+
+    .chat-day-app .msg-mini-btn:hover,
+    .chat-day-app .msg-menu-btn:hover {
+      color: var(--chat-ink);
+      background: var(--chat-panel);
+      border-color: var(--chat-hairline);
+    }
+
+    .chat-day-app .msg-menu-pop {
+      background: var(--chat-bg);
+      border: 1px solid var(--chat-hairline);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    .chat-day-app .msg-menu-action {
+      color: var(--chat-ink);
+      border-radius: 6px;
+    }
+
+    .chat-day-app .msg-menu-action:hover {
+      background: var(--chat-panel);
+      color: var(--chat-ink);
+    }
+
+    /* Composer: rounded input on #F7F8FA + dark circular send button */
+    .chat-day-app .composer-reply-bar {
+      padding: 8px 16px;
+      background: var(--chat-panel);
+      border-top: 1px solid var(--chat-hairline);
+      color: var(--chat-muted);
+      font-size: 13px;
+    }
+
+    .chat-day-app .composer-reply-bar strong {
+      color: var(--chat-ink);
+    }
+
+    .chat-day-app .composer-readonly {
+      padding: 12px 16px;
+      border-top: 1px solid var(--chat-hairline);
+      background: var(--chat-panel);
+      color: var(--chat-muted);
+      font-size: 13px;
+    }
+
+    .chat-day-app .inbox-composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--chat-hairline);
+      background: var(--chat-bg);
+      flex-shrink: 0;
+    }
+
+    .chat-day-app .inbox-composer textarea {
+      flex: 1 1 auto;
+      min-height: 42px;
+      max-height: 120px;
+      padding: 10px 16px;
+      border: 1px solid var(--chat-hairline);
+      border-radius: 22px;
+      background: var(--chat-panel);
+      color: var(--chat-ink);
+      font-family: var(--font-sans, sans-serif);
+      font-size: 15px;
+      line-height: 1.35;
+      resize: none;
+    }
+
+    .chat-day-app .inbox-composer textarea::placeholder {
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .inbox-composer textarea:focus-visible {
+      outline: none;
+      border-color: rgba(15, 23, 42, 0.28);
+      background: var(--chat-bg);
+    }
+
+    .chat-day-app .composer-send-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--chat-ink);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    .chat-day-app .composer-send-btn:hover {
+      opacity: 0.9;
+    }
+
+    .chat-day-app .composer-send-btn:active {
+      transform: scale(0.95);
+    }
+
+    .chat-day-app .composer-send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Overlay Sheet (English / Settings) */
+    .chat-day-app .chat-sheet {
+      position: absolute;
+      inset: 0;
+      background: var(--chat-bg);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-day-app .chat-sheet[hidden] {
+      display: none;
+    }
+
+    .chat-day-app .chat-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--chat-hairline);
+      background: var(--chat-bg);
+    }
+
+    .chat-day-app .chat-sheet-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--chat-ink);
+    }
+
+    .chat-day-app .chat-sheet-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--chat-panel);
+      flex: 1 1 auto;
+    }
+
+    .chat-day-app .chat-sheet-group {
+      background: var(--chat-bg);
+      border: 1px solid var(--chat-hairline);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .chat-day-app .chat-sheet-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border: 0;
+      border-bottom: 1px solid var(--chat-hairline);
+      background: var(--chat-bg);
+      color: var(--chat-ink);
+      font-size: 15px;
+      text-decoration: none;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .chat-day-app .chat-sheet-row:last-child {
+      border-bottom: 0;
+    }
+
+    .chat-day-app .chat-sheet-row--static {
+      cursor: default;
+    }
+
+    .chat-day-app .chat-sheet-row--danger {
+      color: var(--chat-unread-red);
+      font-weight: 500;
+    }
+
+    .chat-day-app .chat-sheet-meta {
+      font-size: 14px;
+      color: var(--chat-muted);
+    }
+
+    /* Mobile Bottom Bar: Chats, Alerts, English, Settings, active item in ink */
+    .chat-day-app .chat-bottom-bar {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      background: var(--chat-bg);
+      border-top: 1px solid var(--chat-hairline);
+      padding: 6px 4px max(8px, env(safe-area-inset-bottom));
+      flex-shrink: 0;
+      z-index: 25;
+    }
+
+    .chat-day-app .chat-bottom-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--chat-muted);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 140ms ease;
+    }
+
+    .chat-day-app .chat-bottom-tab.is-active {
+      color: var(--chat-ink);
+      font-weight: 600;
+    }
+
+    .chat-day-app .chat-bottom-tab.is-active svg {
+      stroke-width: 2.25;
+    }
+
+    /* Responsive Mobile Layout */
+    @media (max-width: 820px) {
+      .chat-day-app .inbox-shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .chat-day-app .inbox-shell.is-mobile-list .inbox-thread {
+        display: none;
+      }
+
+      .chat-day-app .inbox-shell:not(.is-mobile-list) .inbox-sidebar {
+        display: none;
+      }
+
+      /* Hide top list header when inside an active mobile thread so only the thread header shows */
+      .chat-day-app:has(.inbox-shell:not(.is-mobile-list):not([hidden])) .chat-app-header {
+        display: none;
+      }
+
+      .chat-day-app .thread-back-btn {
+        display: inline-flex;
+      }
+
+      .chat-day-app .thread-desktop-back {
+        display: none;
+      }
+
+      .chat-day-app .chat-bottom-bar {
+        display: grid;
+      }
+    }
+
+    @media (min-width: 821px) {
+      /* On desktop, thread pane has its own header; app header spans the top cleanly */
+      .chat-day-app .thread-desktop-back {
+        display: none;
+      }
+      .chat-day-app .thread-header-right .chat-plus-btn {
+        visibility: hidden;
+        pointer-events: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .chat-day-app .msg-item {
+        flex-wrap: nowrap;
+        padding: 0;
+        gap: 8px;
+      }
+
+      .chat-day-app .msg-content {
+        flex: 1 1 auto;
+      }
+
+      .chat-day-app .msg-actions-inline {
+        display: none;
+      }
+
+      .chat-day-app .msg-item:focus-within .msg-actions-inline {
+        display: flex;
+      }
+
+      .chat-day-app .msg-stream {
+        padding: 12px;
+      }
+    }
+  </style>
+
   <script>
-    import { onAuthStateChanged, type User } from 'firebase/auth';
+    import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
     import {
       addDoc,
       arrayRemove,
@@ -269,6 +1603,7 @@ const adminAvatar = await getImage({
     import {
       auth,
       checkIsAdmin,
+      clearHasSession,
       db,
       formatCardNo,
       getMemberByUid,
@@ -315,6 +1650,9 @@ const adminAvatar = await getImage({
     const roomTabsList = document.getElementById('room-tabs-list');
     const memberDmGroup = document.getElementById('member-dm-group');
     const memberDmTab = document.getElementById('member-dm-tab');
+    const memberDmTimeEl = document.getElementById('member-dm-time');
+    const memberDmPreviewEl = document.getElementById('member-dm-preview');
+    const memberDmUnreadEl = document.getElementById('member-dm-unread');
     const adminDmGroup = document.getElementById('admin-dm-group');
     const dmCountLabel = document.getElementById('dm-count-label');
     const dmListLoading = document.getElementById('dm-list-loading');
@@ -328,6 +1666,15 @@ const adminAvatar = await getImage({
     const headerTitle = document.getElementById('thread-header-title');
     const headerSub = document.getElementById('thread-header-sub');
     const searchInput = document.getElementById('chat-search') as HTMLInputElement | null;
+
+    const newBtn = document.getElementById('chat-new-btn');
+    const threadNewBtn = document.getElementById('thread-new-btn');
+    const newMenu = document.getElementById('chat-new-menu');
+    const bottomTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-bottom-tab]'));
+    const sheetEl = document.getElementById('chat-sheet');
+    const sheetTitleEl = document.getElementById('chat-sheet-title');
+    const sheetBodyEl = document.getElementById('chat-sheet-body');
+    const sheetCloseBtn = document.getElementById('chat-sheet-close');
 
     const pinnedBar = document.getElementById('pinned-bar');
     const watermarkEl = document.getElementById('chat-watermark');
@@ -356,6 +1703,7 @@ const adminAvatar = await getImage({
     let activeConv: ConversationDoc | null = null;
     let activeDmMember: MemberDoc | null = null;
     let activeMessages: UiMessage[] = [];
+    let memberDmMessagesCache: UiMessage[] = [];
     let searchTerm = '';
     let pendingReply: ReplyPreview | null = null;
     let openMenuMsgId: string | null = null;
@@ -406,6 +1754,184 @@ const adminAvatar = await getImage({
       }
     }
 
+    function setActiveBottomTab(tabName: 'chats' | 'alerts' | 'english' | 'settings') {
+      for (const btn of bottomTabs) {
+        const active = btn.dataset.bottomTab === tabName;
+        btn.classList.toggle('is-active', active);
+        if (active) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      }
+    }
+
+    function closeSheet() {
+      if (sheetEl) sheetEl.hidden = true;
+    }
+
+    function openLanguageSheet() {
+      if (!sheetEl || !sheetTitleEl || !sheetBodyEl) return;
+      sheetTitleEl.textContent = 'Language';
+      const group = document.createElement('div');
+      group.className = 'chat-sheet-group';
+
+      const row = document.createElement('div');
+      row.className = 'chat-sheet-row chat-sheet-row--static';
+      const label = document.createElement('span');
+      label.textContent = 'English (UK)';
+      const check = document.createElement('span');
+      check.className = 'chat-sheet-meta';
+      check.textContent = 'Active';
+      row.append(label, check);
+
+      group.append(row);
+      sheetBodyEl.replaceChildren(group);
+      sheetEl.hidden = false;
+      setActiveBottomTab('english');
+    }
+
+    function openSettingsSheet() {
+      if (!sheetEl || !sheetTitleEl || !sheetBodyEl) return;
+      sheetTitleEl.textContent = 'Settings';
+
+      const accountGroup = document.createElement('div');
+      accountGroup.className = 'chat-sheet-group';
+
+      const nameRow = document.createElement('div');
+      nameRow.className = 'chat-sheet-row chat-sheet-row--static';
+      const nameLabel = document.createElement('span');
+      nameLabel.textContent = isAdmin ? ADMIN_DISPLAY_NAME : currentMember?.display_name || 'Member';
+      const roleMeta = document.createElement('span');
+      roleMeta.className = 'chat-sheet-meta';
+      roleMeta.textContent = isAdmin
+        ? 'Official Admin'
+        : currentMember
+          ? formatCardNo(currentMember.card_no)
+          : 'Club Member';
+      nameRow.append(nameLabel, roleMeta);
+      accountGroup.append(nameRow);
+
+      const linksGroup = document.createElement('div');
+      linksGroup.className = 'chat-sheet-group';
+
+      const navItems: Array<{ label: string; href: string }> = [
+        { label: 'Members’ Room', href: '/club/room/' },
+        ...(isAdmin ? [{ label: 'Admin Console', href: '/admin/' }] : []),
+        { label: 'Privacy Policy', href: '/privacy/' },
+        { label: 'Terms of Use', href: '/terms/' },
+      ];
+
+      for (const item of navItems) {
+        const a = document.createElement('a');
+        a.className = 'chat-sheet-row';
+        a.href = item.href;
+        const t = document.createElement('span');
+        t.textContent = item.label;
+        const arr = document.createElement('span');
+        arr.className = 'chat-sheet-meta';
+        arr.textContent = '→';
+        a.append(t, arr);
+        linksGroup.append(a);
+      }
+
+      const nodes: HTMLElement[] = [accountGroup, linksGroup];
+
+      if (!demoMode && auth.currentUser) {
+        const actionGroup = document.createElement('div');
+        actionGroup.className = 'chat-sheet-group';
+        const signOutRow = document.createElement('button');
+        signOutRow.type = 'button';
+        signOutRow.className = 'chat-sheet-row chat-sheet-row--danger';
+        signOutRow.textContent = 'Sign out';
+        signOutRow.addEventListener('click', async () => {
+          closeSheet();
+          clearHasSession();
+          await signOut(auth);
+        });
+        actionGroup.append(signOutRow);
+        nodes.push(actionGroup);
+      }
+
+      sheetBodyEl.replaceChildren(...nodes);
+      sheetEl.hidden = false;
+      setActiveBottomTab('settings');
+    }
+
+    sheetCloseBtn?.addEventListener('click', () => {
+      closeSheet();
+      setActiveBottomTab(
+        activeMode.kind === 'room' && activeMode.room.id === 'announcements' ? 'alerts' : 'chats'
+      );
+    });
+
+    for (const btn of bottomTabs) {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.bottomTab;
+        if (tab === 'chats') {
+          closeSheet();
+          setActiveBottomTab('chats');
+          shellEl?.classList.add('is-mobile-list');
+          return;
+        }
+        if (tab === 'alerts') {
+          closeSheet();
+          setActiveBottomTab('alerts');
+          const annRoom = CLUB_ROOMS.find((r) => r.id === 'announcements');
+          if (annRoom) void selectRoom(annRoom, true);
+          return;
+        }
+        if (tab === 'english') {
+          openLanguageSheet();
+          return;
+        }
+        if (tab === 'settings') {
+          openSettingsSheet();
+        }
+      });
+    }
+
+    function toggleNewMenu(forceOpen?: boolean) {
+      if (!newMenu || !newBtn) return;
+      const next = typeof forceOpen === 'boolean' ? forceOpen : newMenu.hidden;
+      newMenu.hidden = !next;
+      newBtn.setAttribute('aria-expanded', String(next));
+    }
+
+    newBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleNewMenu();
+    });
+
+    threadNewBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isAdmin) {
+        selectMemberDm(true);
+        composerInput?.focus();
+      } else {
+        shellEl?.classList.add('is-mobile-list');
+      }
+    });
+
+    newMenu?.addEventListener('click', (e) => {
+      const targetBtn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-quick-target]');
+      if (!targetBtn) return;
+      const target = targetBtn.dataset.quickTarget;
+      toggleNewMenu(false);
+      closeSheet();
+      if (target === 'dm') {
+        if (!isAdmin) {
+          selectMemberDm(true);
+          composerInput?.focus();
+        } else if (dmSummaries[0]) {
+          openAdminThread(dmSummaries[0].conv, dmSummaries[0].member);
+        }
+        return;
+      }
+      const room = CLUB_ROOMS.find((r) => r.id === target);
+      if (room) {
+        void selectRoom(room, true);
+        if (!room.readOnlyForMembers || isAdmin) composerInput?.focus();
+      }
+    });
+
     function ageGateKey(uid: string) {
       return `cm_chat_18plus_${uid}`;
     }
@@ -441,6 +1967,7 @@ const adminAvatar = await getImage({
       dmMembersByUid.clear();
       dmMessagesByConv.clear();
       dmSummaries = [];
+      memberDmMessagesCache = [];
     }
 
     function applyWatermark(cardNo: string) {
@@ -473,34 +2000,78 @@ const adminAvatar = await getImage({
       if (composerForm) composerForm.hidden = readOnly;
     }
 
+    function updateMemberDmRowSummary() {
+      if (isAdmin) return;
+      const msgs = demoMode ? demoDmStore : memberDmMessagesCache;
+      const last = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+      if (memberDmPreviewEl) {
+        memberDmPreviewEl.textContent = last ? formatSnippet(last) : 'Private thread · Direct Line';
+      }
+      if (memberDmTimeEl) {
+        memberDmTimeEl.textContent = last ? formatRelativeTime(last.created_at) : '';
+      }
+      if (memberDmUnreadEl) {
+        const unread =
+          demoMode || !currentUserId || (activeMode.kind === 'dm' && activeMode.convId === currentUserId)
+            ? 0
+            : countUnreadForConversation(
+                currentUserId,
+                msgs,
+                currentUserId,
+                false,
+                activeConv?.member_last_read
+              );
+        memberDmUnreadEl.hidden = unread <= 0;
+        memberDmUnreadEl.textContent = unread > 99 ? '99+' : String(unread);
+      }
+    }
+
     function renderSidebarRoomTabs() {
       if (!roomTabsList) return;
       const buttons = CLUB_ROOMS.map((room) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         const isActive = activeMode.kind === 'room' && activeMode.room.id === room.id;
-        btn.className = isActive ? 'room-tab is-active' : 'room-tab';
+        btn.className = isActive ? 'chat-list-row is-active' : 'chat-list-row';
 
-        const hash = document.createElement('span');
-        hash.className = 'room-tab-hash';
-        hash.setAttribute('aria-hidden', 'true');
-        hash.textContent = room.readOnlyForMembers ? '✦' : '#';
+        const avatar = document.createElement('span');
+        avatar.className = room.readOnlyForMembers
+          ? 'chat-avatar chat-avatar--announcements'
+          : 'chat-avatar chat-avatar--room';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = room.readOnlyForMembers ? '✦' : '#';
 
         const body = document.createElement('span');
-        body.className = 'room-tab-body';
+        body.className = 'chat-row-body';
 
+        const top = document.createElement('span');
+        top.className = 'chat-row-top';
         const title = document.createElement('span');
-        title.className = 'room-tab-title';
+        title.className = 'chat-row-name';
         title.textContent = room.label;
 
-        const sub = document.createElement('span');
-        sub.className = 'room-tab-sub';
-        sub.textContent = room.subtitle;
+        const time = document.createElement('span');
+        time.className = 'chat-row-time';
+        const demoMsgs = demoRoomStore[room.id];
+        time.textContent =
+          demoMode && demoMsgs && demoMsgs.length > 0
+            ? formatRelativeTime(demoMsgs[demoMsgs.length - 1].created_at)
+            : room.readOnlyForMembers
+              ? 'Official'
+              : 'Live';
+        top.append(title, time);
 
-        body.append(title, sub);
-        btn.append(hash, body);
+        const bottom = document.createElement('span');
+        bottom.className = 'chat-row-bottom';
+        const sub = document.createElement('span');
+        sub.className = 'chat-row-preview';
+        sub.textContent = room.subtitle;
+        bottom.append(sub);
+
+        body.append(top, bottom);
+        btn.append(avatar, body);
         btn.addEventListener('click', () => {
-          void selectRoom(room);
+          void selectRoom(room, true);
         });
         return btn;
       });
@@ -508,8 +2079,9 @@ const adminAvatar = await getImage({
 
       if (memberDmTab) {
         const dmActive = activeMode.kind === 'dm' && !isAdmin;
-        memberDmTab.className = dmActive ? 'room-tab is-active' : 'room-tab';
+        memberDmTab.className = dmActive ? 'chat-list-row is-active' : 'chat-list-row';
       }
+      updateMemberDmRowSummary();
     }
 
     function applyTextAvatar(el: HTMLElement, text: string, bg: string, fg: string) {
@@ -730,7 +2302,8 @@ const adminAvatar = await getImage({
         const author = getAuthorPresentation(m);
 
         const row = document.createElement('article');
-        row.className = m._optimistic ? 'msg-item is-optimistic' : 'msg-item';
+        const baseClass = author.official ? 'msg-item msg-item--admin' : 'msg-item msg-item--member';
+        row.className = m._optimistic ? `${baseClass} is-optimistic` : baseClass;
 
         const avatar = document.createElement('span');
         avatar.setAttribute('aria-hidden', 'true');
@@ -773,7 +2346,10 @@ const adminAvatar = await getImage({
 
         content.append(head);
 
-        // Reply quote preview
+        // Message Bubble
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+
         if (m.reply_to) {
           const quote = document.createElement('div');
           quote.className = 'msg-reply-quote';
@@ -781,14 +2357,14 @@ const adminAvatar = await getImage({
           qAuthor.textContent =
             m.reply_to.author === 'Archive Desk' ? ADMIN_DISPLAY_NAME : m.reply_to.author;
           quote.append(qAuthor, document.createTextNode(m.reply_to.snippet));
-          content.append(quote);
+          bubble.append(quote);
         }
 
         if (m.body) {
           const bodyP = document.createElement('p');
           bodyP.className = 'msg-body';
           bodyP.textContent = m.body;
-          content.append(bodyP);
+          bubble.append(bodyP);
         }
 
         if (m.image_url) {
@@ -797,7 +2373,7 @@ const adminAvatar = await getImage({
           img.src = m.image_url;
           img.alt = 'Shared attachment';
           img.loading = 'lazy';
-          content.append(img);
+          bubble.append(img);
         }
 
         if (m.audio_url) {
@@ -805,8 +2381,10 @@ const adminAvatar = await getImage({
           audio.className = 'msg-media-audio';
           audio.controls = true;
           audio.src = m.audio_url;
-          content.append(audio);
+          bubble.append(audio);
         }
+
+        content.append(bubble);
 
         // Reaction pills row
         const reactRow = document.createElement('div');
@@ -921,9 +2499,10 @@ const adminAvatar = await getImage({
         applyTextAvatar(
           headerAvatar,
           activeMode.room.readOnlyForMembers ? '✦' : '#',
-          '#781720',
-          '#E5C891'
+          activeMode.room.readOnlyForMembers ? '#1E3A5F' : '#E2E8F0',
+          activeMode.room.readOnlyForMembers ? '#F3D9A4' : '#0F172A'
         );
+        headerAvatar.classList.add('thread-header-avatar');
         headerTitle.className = 'thread-header-title';
         headerTitle.textContent = activeMode.room.label;
         headerSub.textContent = activeMode.room.subtitle;
@@ -935,6 +2514,7 @@ const adminAvatar = await getImage({
         const { bg, fg } = getMemberAvatarColour(activeDmMember?.uid || activeMode.convId);
         headerAvatar.hidden = false;
         applyTextAvatar(headerAvatar, getInitials(name), bg, fg);
+        headerAvatar.classList.add('thread-header-avatar');
         headerTitle.className = 'thread-header-title';
         headerTitle.textContent = name;
         const details = [
@@ -947,6 +2527,7 @@ const adminAvatar = await getImage({
 
       headerAvatar.hidden = false;
       applyPortraitAvatar(headerAvatar, adminAvatarUrl, 'CM');
+      headerAvatar.classList.add('thread-header-avatar');
       headerTitle.className = 'thread-header-title thread-header-title--admin';
       const officialTag = document.createElement('span');
       officialTag.className = 'msg-official-tag';
@@ -955,12 +2536,16 @@ const adminAvatar = await getImage({
       headerSub.textContent = 'Direct Line · Private thread';
     }
 
-    async function selectRoom(room: ClubRoomMeta) {
+    async function selectRoom(room: ClubRoomMeta, openMobileThread = false) {
       setAlert(null);
       setPendingReply(null);
       openMenuMsgId = null;
+      closeSheet();
       activeMode = { kind: 'room', room };
-      shellEl?.classList.remove('is-mobile-list');
+      if (openMobileThread) {
+        shellEl?.classList.remove('is-mobile-list');
+      }
+      setActiveBottomTab(room.id === 'announcements' ? 'alerts' : 'chats');
       if (threadPlaceholder) threadPlaceholder.hidden = true;
       if (threadActive) threadActive.hidden = false;
 
@@ -970,8 +2555,6 @@ const adminAvatar = await getImage({
 
       roomMsgsUnsub?.();
       roomMsgsUnsub = null;
-      memberMsgsUnsub?.();
-      memberMsgsUnsub = null;
 
       if (demoMode) {
         activeMessages = [...(demoRoomStore[room.id] || [])];
@@ -1004,83 +2587,109 @@ const adminAvatar = await getImage({
           renderThreadMessages(shouldScroll);
         },
         () => {
-          // Graceful fallback if Firestore rules for `rooms/*` aren't deployed yet
           activeMessages = [...(demoRoomStore[room.id] || [])];
           renderThreadMessages(true);
           setAlert(
-            'Group rooms are displaying archive preview notes until Firestore rules from firestore.rules are deployed. Your private Direct Line is live.'
+            'Group rooms are displaying preview notes until Firestore rules from firestore.rules are deployed. Your private Direct Line is live.'
           );
         }
       );
     }
 
-    function selectMemberDm() {
-      if (!currentUserId) return;
-      setAlert(null);
-      setPendingReply(null);
-      openMenuMsgId = null;
-      activeMode = { kind: 'dm', convId: currentUserId };
-      shellEl?.classList.remove('is-mobile-list');
-      if (threadPlaceholder) threadPlaceholder.hidden = true;
-      if (threadActive) threadActive.hidden = false;
-
-      renderSidebarRoomTabs();
-      updateThreadHeader();
-      updateComposerAvailability();
-
-      roomMsgsUnsub?.();
-      roomMsgsUnsub = null;
-
+    function initMemberDmListener(uid: string) {
       if (demoMode) {
-        activeMessages = [...demoDmStore];
-        forceScrollNext = false;
-        renderThreadMessages(true);
+        updateMemberDmRowSummary();
         return;
       }
-
-      forceScrollNext = true;
-      activeDmMember = currentMember;
       memberConvUnsub?.();
-      memberConvUnsub = onSnapshot(doc(db, 'conversations', currentUserId), (snap) => {
+      memberConvUnsub = onSnapshot(doc(db, 'conversations', uid), (snap) => {
         activeConv = snap.exists() ? mapConversationSnap(snap) : null;
+        updateMemberDmRowSummary();
       });
 
       const msgsQuery = query(
-        collection(db, 'conversations', currentUserId, 'messages'),
+        collection(db, 'conversations', uid, 'messages'),
         orderBy('created_at', 'asc')
       );
       memberMsgsUnsub?.();
       memberMsgsUnsub = onSnapshot(
         msgsQuery,
         (snap) => {
-          activeMessages = snap.docs.map((d) => ({
-            ...mapMessageSnap(d, currentUserId!),
+          memberDmMessagesCache = snap.docs.map((d) => ({
+            ...mapMessageSnap(d, uid),
             _optimistic: d.metadata.hasPendingWrites ? 'sending' : undefined,
           }));
-          const shouldScroll = forceScrollNext || isNearBottom();
-          forceScrollNext = false;
-          renderThreadMessages(shouldScroll);
+          updateMemberDmRowSummary();
 
-          if (currentUserId && activeMessages.length > 0 && document.visibilityState === 'visible') {
-            const unread = countUnreadForConversation(
-              currentUserId,
-              activeMessages,
-              currentUserId,
-              false,
-              activeConv?.member_last_read
-            );
-            if (unread > 0) {
-              markConversationRead(currentUserId, currentUserId, false);
+          if (activeMode.kind === 'dm' && activeMode.convId === uid) {
+            activeMessages = [...memberDmMessagesCache];
+            const shouldScroll = forceScrollNext || isNearBottom();
+            forceScrollNext = false;
+            renderThreadMessages(shouldScroll);
+
+            if (activeMessages.length > 0 && document.visibilityState === 'visible') {
+              const unread = countUnreadForConversation(
+                uid,
+                activeMessages,
+                uid,
+                false,
+                activeConv?.member_last_read
+              );
+              if (unread > 0) {
+                markConversationRead(uid, uid, false);
+              }
             }
           }
         },
         (err) => {
-          setAlert(err.message || 'Unable to load Direct Line.');
+          if (activeMode.kind === 'dm') {
+            setAlert(err.message || 'Unable to load Direct Line.');
+          }
         }
       );
     }
 
-    memberDmTab?.addEventListener('click', () => selectMemberDm());
+    function selectMemberDm(openMobileThread = true) {
+      if (!currentUserId) return;
+      setAlert(null);
+      setPendingReply(null);
+      openMenuMsgId = null;
+      closeSheet();
+      activeMode = { kind: 'dm', convId: currentUserId };
+      if (openMobileThread) {
+        shellEl?.classList.remove('is-mobile-list');
+      }
+      setActiveBottomTab('chats');
+      if (threadPlaceholder) threadPlaceholder.hidden = true;
+      if (threadActive) threadActive.hidden = false;
+
+      roomMsgsUnsub?.();
+      roomMsgsUnsub = null;
+
+      activeDmMember = currentMember;
+      if (demoMode) {
+        activeMessages = [...demoDmStore];
+        forceScrollNext = false;
+        renderSidebarRoomTabs();
+        updateThreadHeader();
+        updateComposerAvailability();
+        renderThreadMessages(true);
+        return;
+      }
+
+      activeMessages = [...memberDmMessagesCache];
+      renderSidebarRoomTabs();
+      updateThreadHeader();
+      updateComposerAvailability();
+      renderThreadMessages(true);
+
+      if (activeMessages.length > 0) {
+        markConversationRead(currentUserId, currentUserId, false);
+        updateMemberDmRowSummary();
+      }
+    }
+
+    memberDmTab?.addEventListener('click', () => selectMemberDm(true));
 
     function rebuildAdminSummaries() {
       if (!isAdmin || !currentUserId) return;
@@ -1134,9 +2743,10 @@ const adminAvatar = await getImage({
         const { bg, fg } = getMemberAvatarColour(item.member?.uid || item.conv.member_uid);
 
         const avatar = document.createElement('span');
-        avatar.className = 'initials-avatar';
+        avatar.className = 'chat-avatar';
         avatar.style.backgroundColor = bg;
         avatar.style.color = fg;
+        avatar.style.borderColor = 'transparent';
         avatar.textContent = getInitials(displayName);
 
         const body = document.createElement('div');
@@ -1160,8 +2770,8 @@ const adminAvatar = await getImage({
         bottom.append(snip);
         if (item.unreadCount > 0) {
           const badge = document.createElement('span');
-          badge.className = 'unread-badge';
-          badge.textContent = String(item.unreadCount);
+          badge.className = 'chat-unread-pill';
+          badge.textContent = item.unreadCount > 99 ? '99+' : String(item.unreadCount);
           bottom.append(badge);
         }
 
@@ -1183,12 +2793,14 @@ const adminAvatar = await getImage({
       setAlert(null);
       setPendingReply(null);
       openMenuMsgId = null;
+      closeSheet();
       activeMode = { kind: 'dm', convId: conv.id };
       activeConv = conv;
       activeDmMember = member;
       activeMessages = [...(dmMessagesByConv.get(conv.id) ?? [])];
 
       shellEl?.classList.remove('is-mobile-list');
+      setActiveBottomTab('chats');
       if (threadPlaceholder) threadPlaceholder.hidden = true;
       if (threadActive) threadActive.hidden = false;
 
@@ -1281,12 +2893,13 @@ const adminAvatar = await getImage({
     }
 
     function openInitialRequestedTarget() {
+      const explicitMobileOpen = Boolean(requestedRoom);
       if (requestedRoom === 'dm' && !isAdmin) {
-        selectMemberDm();
+        selectMemberDm(true);
         return;
       }
       const match = CLUB_ROOMS.find((r) => r.id === requestedRoom) || CLUB_ROOMS[1];
-      void selectRoom(match);
+      void selectRoom(match, explicitMobileOpen);
     }
 
     function startDemoChat() {
@@ -1331,6 +2944,7 @@ const adminAvatar = await getImage({
       } else {
         if (memberDmGroup) memberDmGroup.hidden = false;
         if (adminDmGroup) adminDmGroup.hidden = true;
+        initMemberDmListener(currentUserId);
       }
       openInitialRequestedTarget();
     });
@@ -1342,9 +2956,11 @@ const adminAvatar = await getImage({
 
     threadBackBtn?.addEventListener('click', () => {
       shellEl?.classList.add('is-mobile-list');
+      setActiveBottomTab('chats');
     });
 
     document.addEventListener('click', () => {
+      toggleNewMenu(false);
       if (openMenuMsgId !== null) {
         openMenuMsgId = null;
         renderThreadMessages(false);
@@ -1409,6 +3025,7 @@ const adminAvatar = await getImage({
           demoDmStore = [...demoDmStore, newMsg];
           activeMessages = [...demoDmStore];
         }
+        renderSidebarRoomTabs();
         renderThreadMessages(true);
         return;
       }
@@ -1546,6 +3163,7 @@ const adminAvatar = await getImage({
       if (memberDmGroup) memberDmGroup.hidden = false;
       if (adminDmGroup) adminDmGroup.hidden = true;
       showTopPanel(shellEl);
+      initMemberDmListener(user.uid);
       openInitialRequestedTarget();
     }
 
