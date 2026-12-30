@@ -13,7 +13,7 @@ import {
 const firebaseConfig = {
   apiKey:
     import.meta.env.PUBLIC_FIREBASE_API_KEY ||
-    'AIzaSyCV-p2yNeL6004PeDEq8xz05bZyjmy0ccQ',
+    'AIzaSyCV-p2yNeL6O04PeDEq8xz05bZyjmY0ccQ',
   authDomain:
     import.meta.env.PUBLIC_FIREBASE_AUTH_DOMAIN ||
     'corey-archive.firebaseapp.com',

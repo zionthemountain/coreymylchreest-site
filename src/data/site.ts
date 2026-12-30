@@ -18,11 +18,15 @@ export interface MemberDispatch {
   ctaLabel: string;
 }
 
+const siteUrl = (
+  import.meta.env.PUBLIC_SITE_URL || 'https://www.coreymylchreestofficial.com'
+).replace(/\/$/, '');
+
 export const SITE = {
   name: 'Corey Mylchreest Archive',
   shortName: 'CM Archive',
   monogram: 'CM',
-  url: 'https://www.coreymylchreestofficial.com',
+  url: siteUrl,
   tagline: 'Independent editorial monograph documenting the stage and screen work of British actor Corey Mylchreest.',
   disclaimer:
     'An independent fan archive and community. Not officially affiliated with Corey Mylchreest or his representatives.',

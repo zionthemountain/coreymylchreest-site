@@ -1,8 +1,12 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
+const siteUrl = (
+  process.env.PUBLIC_SITE_URL || 'https://www.coreymylchreestofficial.com'
+).replace(/\/$/, '');
+
 export default defineConfig({
-  site: 'https://www.coreymylchreestofficial.com',
+  site: siteUrl,
   output: 'static',
   devToolbar: {
     enabled: false,
