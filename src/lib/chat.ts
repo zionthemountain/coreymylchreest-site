@@ -25,6 +25,8 @@ const AVATAR_PALETTE = [
   '#3A4B40',
 ];
 
+export const ADMIN_DISPLAY_NAME = 'Corey Mylchreest';
+
 export const ADMIN_AVATAR_COLOUR = {
   bg: '#D6AD66',
   fg: '#0D110F',
@@ -94,7 +96,7 @@ export const DEMO_ROOM_MESSAGES: Record<string, RoomMessageDoc[]> = {
       id: 'demo-ann-1',
       conversation_id: 'announcements',
       sender: 'admin',
-      author_name: 'Archive Desk',
+      author_name: ADMIN_DISPLAY_NAME,
       author_uid: 'admin-desk',
       body: 'Welcome to the redesigned Members’ Room and Live Salon. Your membership card number appears faintly behind each room to protect member privacy.',
       created_at: minsAgo(240),
@@ -105,7 +107,7 @@ export const DEMO_ROOM_MESSAGES: Record<string, RoomMessageDoc[]> = {
       id: 'demo-ann-2',
       conversation_id: 'announcements',
       sender: 'admin',
-      author_name: 'Archive Desk',
+      author_name: ADMIN_DISPLAY_NAME,
       author_uid: 'admin-desk',
       body: 'Screening note: Our weekend watch-along thread for Queen Charlotte (Episodes 1–3) is open in #Stage & Screen.',
       created_at: minsAgo(90),
@@ -154,7 +156,7 @@ export const DEMO_ROOM_MESSAGES: Record<string, RoomMessageDoc[]> = {
       id: 'demo-ss-2',
       conversation_id: 'stage-screen',
       sender: 'admin',
-      author_name: 'Archive Desk',
+      author_name: ADMIN_DISPLAY_NAME,
       author_uid: 'admin-desk',
       body: 'Pinned question for the circle: Which scene shows the sharpest contrast between his RADA stage training and screen naturalism?',
       created_at: minsAgo(25),
@@ -169,7 +171,7 @@ export const DEMO_DM_MESSAGES: RoomMessageDoc[] = [
     id: 'demo-dm-1',
     conversation_id: DEMO_MEMBER.uid,
     sender: 'admin',
-    author_name: 'Archive Desk',
+    author_name: ADMIN_DISPLAY_NAME,
     author_uid: 'admin-desk',
     body: 'Welcome to your private Direct Line with the archive moderation team. Note that this demo stays purely in your browser and never sends messages to a live database.',
     created_at: minsAgo(35),
@@ -318,7 +320,7 @@ export function formatMessageTime(iso: string | null | undefined): string {
 
 export function formatSnippet(msg: MessageDoc | null | undefined): string {
   if (!msg) return 'No messages yet';
-  const prefix = msg.sender === 'admin' ? 'Desk: ' : '';
+  const prefix = msg.sender === 'admin' ? `${ADMIN_DISPLAY_NAME}: ` : '';
   const body = (msg.body ?? '').replace(/\s+/g, ' ').trim();
   if (body) {
     const full = prefix + body;

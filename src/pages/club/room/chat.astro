@@ -1,7 +1,16 @@
 ---
+import { getImage } from 'astro:assets';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHero from '../../../components/PageHero.astro';
+import adminPortrait from '../../../assets/hero-portrait.jpg';
 import workSevenDials from '../../../assets/work-seven-dials.jpg';
+
+const adminAvatar = await getImage({
+  src: adminPortrait,
+  width: 120,
+  format: 'webp',
+  quality: 82,
+});
 ---
 
 <BaseLayout
@@ -103,7 +112,12 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
       </div>
 
       <!-- Unified Multi-Room Chat Shell -->
-      <div id="chat-shell" class="inbox-shell is-mobile-list" hidden>
+      <div
+        id="chat-shell"
+        class="inbox-shell is-mobile-list"
+        data-admin-avatar={adminAvatar.src}
+        hidden
+      >
         <!-- Left Sidebar: Club Circles + Direct Line / Admin Threads -->
         <aside class="inbox-sidebar" id="chat-sidebar" aria-label="Chat rooms and conversations">
           <div class="sidebar-group">
@@ -122,7 +136,7 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
               <span class="room-tab-hash" aria-hidden="true">✉</span>
               <span class="room-tab-body">
                 <span class="room-tab-title">Direct Line</span>
-                <span class="room-tab-sub">Private thread · Moderation team</span>
+                <span class="room-tab-sub">Private thread · Corey Mylchreest</span>
               </span>
             </button>
           </div>
@@ -233,6 +247,7 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
     } from 'firebase/firestore';
     import {
       ADMIN_AVATAR_COLOUR,
+      ADMIN_DISPLAY_NAME,
       buildWatermarkDataUrl,
       checkMessageSafety,
       CLUB_ROOMS,
@@ -296,6 +311,7 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
     const unapprovedNoteEl = document.getElementById('chat-unapproved-note');
 
     const shellEl = document.getElementById('chat-shell');
+    const adminAvatarUrl = shellEl?.dataset.adminAvatar || '';
     const roomTabsList = document.getElementById('room-tabs-list');
     const memberDmGroup = document.getElementById('member-dm-group');
     const memberDmTab = document.getElementById('member-dm-tab');
@@ -496,11 +512,38 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
       }
     }
 
+    function applyTextAvatar(el: HTMLElement, text: string, bg: string, fg: string) {
+      el.className = 'initials-avatar';
+      el.style.backgroundColor = bg;
+      el.style.color = fg;
+      el.replaceChildren(document.createTextNode(text));
+    }
+
+    function applyPortraitAvatar(el: HTMLElement, src: string, fallbackText = 'CM') {
+      if (!src) {
+        applyTextAvatar(el, fallbackText, ADMIN_AVATAR_COLOUR.bg, ADMIN_AVATAR_COLOUR.fg);
+        return;
+      }
+      el.className = 'initials-avatar initials-avatar--photo';
+      el.style.removeProperty('background-color');
+      el.style.removeProperty('color');
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      el.replaceChildren(img);
+    }
+
     function getAuthorPresentation(msg: UiMessage) {
       if (msg.sender === 'admin') {
+        const storedName = msg.author_name?.trim();
+        const name =
+          !storedName || storedName === 'Archive Desk' ? ADMIN_DISPLAY_NAME : storedName;
         return {
-          name: msg.author_name || 'Archive Desk',
+          name,
           official: true,
+          avatarUrl: adminAvatarUrl,
           initials: 'CM',
           bg: ADMIN_AVATAR_COLOUR.bg,
           fg: ADMIN_AVATAR_COLOUR.fg,
@@ -516,6 +559,7 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
       return {
         name: displayName,
         official: false,
+        avatarUrl: '',
         initials: getInitials(displayName),
         bg,
         fg,
@@ -668,7 +712,7 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
         ? activeMessages.filter(
             (m) =>
               m.body.toLowerCase().includes(needle) ||
-              (m.author_name || '').toLowerCase().includes(needle)
+              getAuthorPresentation(m).name.toLowerCase().includes(needle)
           )
         : activeMessages;
 
@@ -689,11 +733,12 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
         row.className = m._optimistic ? 'msg-item is-optimistic' : 'msg-item';
 
         const avatar = document.createElement('span');
-        avatar.className = 'initials-avatar';
-        avatar.style.backgroundColor = author.bg;
-        avatar.style.color = author.fg;
         avatar.setAttribute('aria-hidden', 'true');
-        avatar.textContent = author.initials;
+        if (author.avatarUrl) {
+          applyPortraitAvatar(avatar, author.avatarUrl, author.initials);
+        } else {
+          applyTextAvatar(avatar, author.initials, author.bg, author.fg);
+        }
 
         const content = document.createElement('div');
         content.className = 'msg-content';
@@ -733,7 +778,8 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
           const quote = document.createElement('div');
           quote.className = 'msg-reply-quote';
           const qAuthor = document.createElement('strong');
-          qAuthor.textContent = m.reply_to.author;
+          qAuthor.textContent =
+            m.reply_to.author === 'Archive Desk' ? ADMIN_DISPLAY_NAME : m.reply_to.author;
           quote.append(qAuthor, document.createTextNode(m.reply_to.snippet));
           content.append(quote);
         }
@@ -872,9 +918,13 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
 
       if (activeMode.kind === 'room') {
         headerAvatar.hidden = false;
-        headerAvatar.style.backgroundColor = '#781720';
-        headerAvatar.style.color = '#E5C891';
-        headerAvatar.textContent = activeMode.room.readOnlyForMembers ? '✦' : '#';
+        applyTextAvatar(
+          headerAvatar,
+          activeMode.room.readOnlyForMembers ? '✦' : '#',
+          '#781720',
+          '#E5C891'
+        );
+        headerTitle.className = 'thread-header-title';
         headerTitle.textContent = activeMode.room.label;
         headerSub.textContent = activeMode.room.subtitle;
         return;
@@ -884,9 +934,8 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
         const name = activeDmMember?.display_name?.trim() || activeDmMember?.email || 'Member';
         const { bg, fg } = getMemberAvatarColour(activeDmMember?.uid || activeMode.convId);
         headerAvatar.hidden = false;
-        headerAvatar.style.backgroundColor = bg;
-        headerAvatar.style.color = fg;
-        headerAvatar.textContent = getInitials(name);
+        applyTextAvatar(headerAvatar, getInitials(name), bg, fg);
+        headerTitle.className = 'thread-header-title';
         headerTitle.textContent = name;
         const details = [
           activeDmMember ? formatCardNo(activeDmMember.card_no) : null,
@@ -897,11 +946,13 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
       }
 
       headerAvatar.hidden = false;
-      headerAvatar.style.backgroundColor = ADMIN_AVATAR_COLOUR.bg;
-      headerAvatar.style.color = ADMIN_AVATAR_COLOUR.fg;
-      headerAvatar.textContent = 'CM';
-      headerTitle.textContent = 'Direct Line';
-      headerSub.textContent = 'Private thread · Archive moderation team';
+      applyPortraitAvatar(headerAvatar, adminAvatarUrl, 'CM');
+      headerTitle.className = 'thread-header-title thread-header-title--admin';
+      const officialTag = document.createElement('span');
+      officialTag.className = 'msg-official-tag';
+      officialTag.textContent = 'Official';
+      headerTitle.replaceChildren(document.createTextNode(ADMIN_DISPLAY_NAME), officialTag);
+      headerSub.textContent = 'Direct Line · Private thread';
     }
 
     async function selectRoom(room: ClubRoomMeta) {
@@ -1335,7 +1386,7 @@ import workSevenDials from '../../../assets/work-seven-dials.jpg';
       composerInput.focus();
 
       const authorName = isAdmin
-        ? 'Archive Desk'
+        ? ADMIN_DISPLAY_NAME
         : currentMember?.display_name?.trim() || currentMember?.email || 'Member';
       const sender: MessageSender = isAdmin ? 'admin' : 'member';
 
