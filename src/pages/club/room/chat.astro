@@ -151,33 +151,63 @@ const adminAvatar = await getImage({
     >
       <!-- Left Sidebar: List View (Club Circles + Direct Line / Admin Member Threads) -->
       <aside class="inbox-sidebar" id="chat-sidebar" aria-label="Chat rooms and conversations">
-        <div class="sidebar-group" id="member-dm-group">
-          <div class="sidebar-group-head">
-            <p class="sidebar-section-label">Direct Line</p>
-          </div>
-          <button type="button" class="chat-list-row" id="member-dm-tab">
-            <span class="chat-avatar chat-avatar--photo" aria-hidden="true">
-              <img src={adminAvatar.src} alt="" loading="lazy" decoding="async" />
-            </span>
-            <span class="chat-row-body">
-              <span class="chat-row-top">
-                <span class="chat-row-name">Corey Mylchreest</span>
-                <span class="chat-row-time" id="member-dm-time"></span>
-              </span>
-              <span class="chat-row-bottom">
-                <span class="chat-row-preview" id="member-dm-preview">Private thread · Direct Line</span>
-                <span class="chat-unread-pill" id="member-dm-unread" hidden>0</span>
-              </span>
-            </span>
-          </button>
-        </div>
-
         <div class="sidebar-group">
           <div class="sidebar-group-head">
             <p class="sidebar-section-label">Club Circles</p>
             <span class="sidebar-section-count">3</span>
           </div>
           <div class="chat-list" id="room-tabs-list"></div>
+        </div>
+
+        <div class="sidebar-group" id="member-dm-group" hidden>
+          <div class="direct-line-gate" id="direct-line-gate" hidden>
+            <h2 class="direct-line-gate-title">Your Direct Line</h2>
+            <p class="direct-line-gate-copy">
+              Enter your membership card number to open a private line to Corey
+            </p>
+            <form class="direct-line-gate-form" id="direct-line-gate-form" novalidate>
+              <label class="sr-only" for="direct-line-card-input">Membership card number</label>
+              <input
+                id="direct-line-card-input"
+                name="card_no"
+                type="text"
+                autocomplete="off"
+                placeholder="CM 000000"
+                required
+              />
+              <button class="chat-primary-btn" id="direct-line-open-btn" type="submit">
+                Open line
+              </button>
+            </form>
+            <p
+              class="direct-line-gate-error"
+              id="direct-line-card-error"
+              role="alert"
+              aria-live="polite"
+              hidden
+            ></p>
+          </div>
+
+          <div id="member-dm-opened" hidden>
+            <div class="sidebar-group-head">
+              <p class="sidebar-section-label">Your Direct Line</p>
+            </div>
+            <button type="button" class="chat-list-row" id="member-dm-tab">
+              <span class="chat-avatar chat-avatar--photo" aria-hidden="true">
+                <img src={adminAvatar.src} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span class="chat-row-body">
+                <span class="chat-row-top">
+                  <span class="chat-row-name">Corey Mylchreest</span>
+                  <span class="chat-row-time" id="member-dm-time"></span>
+                </span>
+                <span class="chat-row-bottom">
+                  <span class="chat-row-preview" id="member-dm-preview">Private thread · Direct Line</span>
+                  <span class="chat-unread-pill" id="member-dm-unread" hidden>0</span>
+                </span>
+              </span>
+            </button>
+          </div>
         </div>
 
         <div class="sidebar-group" id="admin-dm-group" hidden>
@@ -735,6 +765,95 @@ const adminAvatar = await getImage({
       color: var(--chat-muted);
       text-align: center;
       border-bottom: 1px solid var(--chat-hairline);
+    }
+
+    /* Card-Gated Direct Line Panel */
+    .chat-day-app .direct-line-gate {
+      padding: 16px;
+      background: var(--chat-panel);
+      border-bottom: 1px solid var(--chat-hairline);
+    }
+
+    .chat-day-app .direct-line-gate[hidden] {
+      display: none;
+    }
+
+    .chat-day-app .direct-line-gate-title {
+      margin: 0;
+      font-family: var(--font-sans, sans-serif);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--chat-ink);
+    }
+
+    .chat-day-app .direct-line-gate-copy {
+      margin: 6px 0 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .direct-line-gate-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chat-day-app .direct-line-gate-form input {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--chat-hairline);
+      border-radius: 10px;
+      background: var(--chat-bg);
+      color: var(--chat-ink);
+      font-family: var(--font-sans, sans-serif);
+      font-size: 14px;
+    }
+
+    .chat-day-app .direct-line-gate-form input::placeholder {
+      color: var(--chat-muted);
+    }
+
+    .chat-day-app .direct-line-gate-form input:focus-visible {
+      outline: none;
+      border-color: rgba(15, 23, 42, 0.32);
+    }
+
+    .chat-day-app .direct-line-gate-form .chat-primary-btn {
+      height: 40px;
+      padding: 0 16px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chat-day-app .direct-line-gate-error {
+      margin: 8px 0 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--chat-unread-red);
+    }
+
+    .chat-day-app .direct-line-gate-error[hidden] {
+      display: none;
+    }
+
+    .chat-day-app .thread-row-ident {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .chat-day-app .thread-row-card {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--chat-muted);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
     }
 
     /* List Rows: 12px vertical padding, 1px hairline between, 44px circular avatar,
@@ -1649,6 +1768,12 @@ const adminAvatar = await getImage({
     const adminAvatarUrl = shellEl?.dataset.adminAvatar || '';
     const roomTabsList = document.getElementById('room-tabs-list');
     const memberDmGroup = document.getElementById('member-dm-group');
+    const directLineGate = document.getElementById('direct-line-gate');
+    const directLineGateForm = document.getElementById('direct-line-gate-form') as HTMLFormElement | null;
+    const directLineCardInput = document.getElementById('direct-line-card-input') as HTMLInputElement | null;
+    const directLineOpenBtn = document.getElementById('direct-line-open-btn') as HTMLButtonElement | null;
+    const directLineCardError = document.getElementById('direct-line-card-error');
+    const memberDmOpened = document.getElementById('member-dm-opened');
     const memberDmTab = document.getElementById('member-dm-tab');
     const memberDmTimeEl = document.getElementById('member-dm-time');
     const memberDmPreviewEl = document.getElementById('member-dm-preview');
@@ -1701,6 +1826,9 @@ const adminAvatar = await getImage({
 
     // State caches
     let activeConv: ConversationDoc | null = null;
+    let memberConvLoaded = false;
+    let demoDmOpened = false;
+    let pendingOpenMemberDm = false;
     let activeDmMember: MemberDoc | null = null;
     let activeMessages: UiMessage[] = [];
     let memberDmMessagesCache: UiMessage[] = [];
@@ -1903,8 +2031,12 @@ const adminAvatar = await getImage({
     threadNewBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!isAdmin) {
-        selectMemberDm(true);
-        composerInput?.focus();
+        if (hasMemberDirectLine()) {
+          selectMemberDm(true);
+          composerInput?.focus();
+        } else {
+          focusDirectLineGate();
+        }
       } else {
         shellEl?.classList.add('is-mobile-list');
       }
@@ -1918,8 +2050,12 @@ const adminAvatar = await getImage({
       closeSheet();
       if (target === 'dm') {
         if (!isAdmin) {
-          selectMemberDm(true);
-          composerInput?.focus();
+          if (hasMemberDirectLine()) {
+            selectMemberDm(true);
+            composerInput?.focus();
+          } else {
+            focusDirectLineGate();
+          }
         } else if (dmSummaries[0]) {
           openAdminThread(dmSummaries[0].conv, dmSummaries[0].member);
         }
@@ -1968,7 +2104,126 @@ const adminAvatar = await getImage({
       dmMessagesByConv.clear();
       dmSummaries = [];
       memberDmMessagesCache = [];
+      activeConv = null;
+      memberConvLoaded = false;
+      pendingOpenMemberDm = false;
     }
+
+    function hasMemberDirectLine(): boolean {
+      if (isAdmin) return false;
+      return demoMode ? demoDmOpened : Boolean(activeConv);
+    }
+
+    function setDirectLineCardError(msg: string | null) {
+      if (!directLineCardError) return;
+      if (!msg) {
+        directLineCardError.textContent = '';
+        directLineCardError.hidden = true;
+      } else {
+        directLineCardError.textContent = msg;
+        directLineCardError.hidden = false;
+      }
+    }
+
+    function syncMemberDirectLineUi() {
+      if (!memberDmGroup || !directLineGate || !memberDmOpened) return;
+      if (isAdmin || !currentMember) {
+        memberDmGroup.hidden = true;
+        directLineGate.hidden = true;
+        memberDmOpened.hidden = true;
+        return;
+      }
+
+      if (!demoMode && !memberConvLoaded) {
+        memberDmGroup.hidden = true;
+        directLineGate.hidden = true;
+        memberDmOpened.hidden = true;
+        return;
+      }
+
+      memberDmGroup.hidden = false;
+      const opened = hasMemberDirectLine();
+      directLineGate.hidden = opened;
+      memberDmOpened.hidden = !opened;
+      if (opened) {
+        setDirectLineCardError(null);
+      }
+      updateMemberDmRowSummary();
+    }
+
+    function focusDirectLineGate() {
+      closeSheet();
+      shellEl?.classList.add('is-mobile-list');
+      setActiveBottomTab('chats');
+      syncMemberDirectLineUi();
+      directLineGate?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      directLineCardInput?.focus();
+    }
+
+    directLineGateForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (isAdmin || !currentUserId || !currentMember || !directLineCardInput) return;
+
+      const entered = directLineCardInput.value.trim().toLowerCase();
+      const rawCard = (currentMember.card_no ?? '').trim().toLowerCase();
+      const formattedCard = formatCardNo(currentMember.card_no).trim().toLowerCase();
+      const isMatch = Boolean(entered) && (entered === rawCard || entered === formattedCard);
+
+      if (!isMatch) {
+        setDirectLineCardError("That card number doesn't match the one on your card.");
+        directLineCardInput.focus();
+        return;
+      }
+
+      setDirectLineCardError(null);
+
+      if (demoMode) {
+        demoDmOpened = true;
+        directLineCardInput.value = '';
+        syncMemberDirectLineUi();
+        selectMemberDm(true);
+        composerInput?.focus();
+        return;
+      }
+
+      if (directLineOpenBtn) {
+        directLineOpenBtn.disabled = true;
+        directLineOpenBtn.textContent = 'Opening…';
+      }
+
+      try {
+        await setDoc(
+          doc(db, 'conversations', currentUserId),
+          {
+            member_uid: currentUserId,
+            created_at: serverTimestamp(),
+          },
+          { merge: true }
+        );
+
+        activeConv = activeConv ?? {
+          id: currentUserId,
+          member_uid: currentUserId,
+          created_at: new Date().toISOString(),
+          member_last_read: null,
+          admin_last_read: null,
+        };
+        memberConvLoaded = true;
+        directLineCardInput.value = '';
+        syncMemberDirectLineUi();
+        selectMemberDm(true);
+        composerInput?.focus();
+      } catch (err) {
+        setDirectLineCardError(
+          err instanceof Error ? err.message : 'Unable to open your Direct Line. Please try again.'
+        );
+      } finally {
+        if (directLineOpenBtn) {
+          directLineOpenBtn.disabled = false;
+          directLineOpenBtn.textContent = 'Open line';
+        }
+      }
+    });
 
     function applyWatermark(cardNo: string) {
       if (!watermarkEl) return;
@@ -2598,14 +2853,43 @@ const adminAvatar = await getImage({
 
     function initMemberDmListener(uid: string) {
       if (demoMode) {
-        updateMemberDmRowSummary();
+        memberConvLoaded = true;
+        syncMemberDirectLineUi();
         return;
       }
+      memberConvLoaded = false;
+      syncMemberDirectLineUi();
+
       memberConvUnsub?.();
-      memberConvUnsub = onSnapshot(doc(db, 'conversations', uid), (snap) => {
-        activeConv = snap.exists() ? mapConversationSnap(snap) : null;
-        updateMemberDmRowSummary();
-      });
+      memberConvUnsub = onSnapshot(
+        doc(db, 'conversations', uid),
+        (snap) => {
+          memberConvLoaded = true;
+          activeConv = snap.exists() ? mapConversationSnap(snap) : null;
+          syncMemberDirectLineUi();
+
+          if (activeConv && pendingOpenMemberDm) {
+            pendingOpenMemberDm = false;
+            selectMemberDm(true);
+            return;
+          }
+
+          if (!activeConv && pendingOpenMemberDm) {
+            pendingOpenMemberDm = false;
+            focusDirectLineGate();
+            return;
+          }
+
+          if (!activeConv && activeMode.kind === 'dm') {
+            void selectRoom(CLUB_ROOMS[1], false);
+          }
+        },
+        () => {
+          memberConvLoaded = true;
+          activeConv = null;
+          syncMemberDirectLineUi();
+        }
+      );
 
       const msgsQuery = query(
         collection(db, 'conversations', uid, 'messages'),
@@ -2651,6 +2935,10 @@ const adminAvatar = await getImage({
 
     function selectMemberDm(openMobileThread = true) {
       if (!currentUserId) return;
+      if (!hasMemberDirectLine()) {
+        focusDirectLineGate();
+        return;
+      }
       setAlert(null);
       setPendingReply(null);
       openMenuMsgId = null;
@@ -2702,13 +2990,18 @@ const adminAvatar = await getImage({
           activeMode.kind === 'dm' && activeMode.convId === conv.id
             ? 0
             : countUnreadForConversation(conv.id, msgsAsc, currentUserId, true, conv.admin_last_read);
-        const parsedMs = Date.parse(lastMessage?.created_at || conv.created_at);
+        const convMs = Date.parse(conv.created_at);
+        const lastMsgMs = lastMessage?.created_at ? Date.parse(lastMessage.created_at) : NaN;
+        const sortMs = Math.max(
+          Number.isNaN(convMs) ? 0 : convMs,
+          Number.isNaN(lastMsgMs) ? 0 : lastMsgMs
+        );
         list.push({
           conv,
           member,
           lastMessage,
           unreadCount,
-          sortMs: Number.isNaN(parsedMs) ? 0 : parsedMs,
+          sortMs,
         });
       }
       list.sort((a, b) => b.sortMs - a.sortMs);
@@ -2754,13 +3047,23 @@ const adminAvatar = await getImage({
 
         const top = document.createElement('div');
         top.className = 'thread-row-top';
+        const ident = document.createElement('div');
+        ident.className = 'thread-row-ident';
         const nameSpan = document.createElement('span');
         nameSpan.className = 'thread-row-name';
         nameSpan.textContent = displayName;
+        ident.append(nameSpan);
+        const formattedCard = item.member?.card_no ? formatCardNo(item.member.card_no) : '';
+        if (formattedCard && displayName !== formattedCard) {
+          const cardSpan = document.createElement('span');
+          cardSpan.className = 'thread-row-card';
+          cardSpan.textContent = formattedCard;
+          ident.append(cardSpan);
+        }
         const timeSpan = document.createElement('span');
         timeSpan.className = 'thread-row-time';
         timeSpan.textContent = formatRelativeTime(item.lastMessage?.created_at || item.conv.created_at);
-        top.append(nameSpan, timeSpan);
+        top.append(ident, timeSpan);
 
         const bottom = document.createElement('div');
         bottom.className = 'thread-row-bottom';
@@ -2895,8 +3198,17 @@ const adminAvatar = await getImage({
     function openInitialRequestedTarget() {
       const explicitMobileOpen = Boolean(requestedRoom);
       if (requestedRoom === 'dm' && !isAdmin) {
-        selectMemberDm(true);
-        return;
+        if (hasMemberDirectLine()) {
+          selectMemberDm(true);
+          return;
+        }
+        if (!demoMode && !memberConvLoaded) {
+          pendingOpenMemberDm = true;
+        } else {
+          void selectRoom(CLUB_ROOMS[1], false);
+          focusDirectLineGate();
+          return;
+        }
       }
       const match = CLUB_ROOMS.find((r) => r.id === requestedRoom) || CLUB_ROOMS[1];
       void selectRoom(match, explicitMobileOpen);
@@ -2904,16 +3216,17 @@ const adminAvatar = await getImage({
 
     function startDemoChat() {
       demoMode = true;
+      demoDmOpened = false;
       currentUserId = DEMO_MEMBER.uid;
       currentMember = DEMO_MEMBER;
       isAdmin = false;
 
       if (demoBanner) demoBanner.hidden = false;
-      if (memberDmGroup) memberDmGroup.hidden = false;
       if (adminDmGroup) adminDmGroup.hidden = true;
 
       applyWatermark(DEMO_MEMBER.card_no);
       showTopPanel(shellEl);
+      syncMemberDirectLineUi();
       openInitialRequestedTarget();
     }
 
@@ -2938,11 +3251,10 @@ const adminAvatar = await getImage({
       setAcceptedAgeGate(currentUserId);
       showTopPanel(shellEl);
       if (isAdmin) {
-        if (memberDmGroup) memberDmGroup.hidden = true;
+        syncMemberDirectLineUi();
         if (adminDmGroup) adminDmGroup.hidden = false;
         initAdminDmListeners();
       } else {
-        if (memberDmGroup) memberDmGroup.hidden = false;
         if (adminDmGroup) adminDmGroup.hidden = true;
         initMemberDmListener(currentUserId);
       }
@@ -3044,21 +3356,11 @@ const adminAvatar = await getImage({
           return;
         }
 
-        // Private Direct Line
+        // Private Direct Line (must already be opened via card gate for members)
         const targetConvId = activeMode.convId;
-        if (!isAdmin && !activeConv) {
-          if (composerSend) composerSend.disabled = true;
-          await setDoc(
-            doc(db, 'conversations', targetConvId),
-            {
-              member_uid: currentUserId,
-              created_at: serverTimestamp(),
-              member_last_read: serverTimestamp(),
-              admin_last_read: null,
-            },
-            { merge: true }
-          );
-          if (composerSend) composerSend.disabled = false;
+        if (!isAdmin && !hasMemberDirectLine()) {
+          focusDirectLineGate();
+          return;
         }
 
         await addDoc(collection(db, 'conversations', targetConvId, 'messages'), {
@@ -3114,7 +3416,7 @@ const adminAvatar = await getImage({
 
       if (isAdmin) {
         applyWatermark('ADMIN');
-        if (memberDmGroup) memberDmGroup.hidden = true;
+        syncMemberDirectLineUi();
         if (adminDmGroup) adminDmGroup.hidden = false;
         showTopPanel(shellEl);
         initAdminDmListeners();
@@ -3160,7 +3462,6 @@ const adminAvatar = await getImage({
         return;
       }
 
-      if (memberDmGroup) memberDmGroup.hidden = false;
       if (adminDmGroup) adminDmGroup.hidden = true;
       showTopPanel(shellEl);
       initMemberDmListener(user.uid);
