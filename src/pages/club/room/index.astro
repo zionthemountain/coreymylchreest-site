@@ -57,17 +57,61 @@ import gallery04 from '../../../assets/gallery-04.jpg';
         Checking membership session…
       </div>
 
-      <!-- No session: sign-in prompt (local demo button shown only on localhost) -->
+      <!-- No session: sign-in panel (local demo button shown only on localhost) -->
       <div class="auth-panel auth-narrow" id="room-guest" hidden>
         <p class="eyebrow">Authentication</p>
         <h2 class="section-heading" style="margin-top: 0.65rem;">Sign In to Enter</h2>
         <p class="club-note" style="margin-top: 0.9rem;">
-          Sign in with your approved membership email or apply for a numbered card to unlock the
-          Members’ Room and multi-room Chat Salon.
+          Sign in with your membership email and password to unlock the Members’ Room and
+          multi-room Chat Salon.
         </p>
-        <div class="action-row">
-          <a class="btn btn--primary" href="/club/join/">Join or sign in &rarr;</a>
-          <button class="btn btn--crimson" id="room-demo-btn" type="button" hidden>
+
+        <form class="editorial-form" id="room-signin-form" novalidate>
+          <div class="form-field">
+            <label for="room-signin-email">Email</label>
+            <input
+              id="room-signin-email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="you@example.com"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="room-signin-password">Password</label>
+            <div class="password-input-wrap">
+              <input
+                id="room-signin-password"
+                name="password"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="Your password"
+              />
+              <button
+                class="password-toggle"
+                id="room-signin-password-toggle"
+                type="button"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="action-row" style="margin-top: 0.5rem;">
+            <button class="btn btn--primary" id="room-signin-submit" type="submit">
+              Sign in
+            </button>
+            <a class="text-link" href="/club/join/">New here? Apply for membership &rarr;</a>
+          </div>
+        </form>
+
+        <div class="action-row" id="room-demo-row" hidden>
+          <button class="btn btn--crimson" id="room-demo-btn" type="button">
             Preview Members’ Room (Local Demo)
           </button>
         </div>
@@ -221,40 +265,46 @@ import gallery04 from '../../../assets/gallery-04.jpg';
   <script>
     import {
       deleteUser,
-      isSignInWithEmailLink,
       onAuthStateChanged,
-      signInWithEmailLink,
+      signInWithEmailAndPassword,
       signOut,
       type User,
     } from 'firebase/auth';
-    import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+    import { deleteDoc, doc } from 'firebase/firestore';
     import { DEMO_MEMBER } from '../../../lib/chat';
     import {
       auth,
       checkIsAdmin,
       clearHasSession,
-      clearPendingJoin,
-      clearSignInEmail,
       db,
+      formatAuthError,
       formatCardNo,
       formatJoinDate,
-      generateCardNo,
       getMemberByUid,
       markHasSession,
-      readPendingJoin,
-      readSignInEmail,
     } from '../../../lib/firebase';
 
     const demoBanner = document.getElementById('room-demo-banner');
     const demoExitBtn = document.getElementById('room-demo-exit');
+    const demoRow = document.getElementById('room-demo-row');
     const demoBtn = document.getElementById('room-demo-btn') as HTMLButtonElement | null;
     const printBtn = document.getElementById('room-print-card');
     const leaveBtn = document.getElementById('room-leave-btn') as HTMLButtonElement | null;
     const isLocalHost =
       window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    if (demoBtn) demoBtn.hidden = !isLocalHost;
+    if (demoRow) demoRow.hidden = !isLocalHost;
     const chatCta = document.getElementById('room-chat-cta') as HTMLAnchorElement | null;
     const roomLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-room-link]'));
+
+    const signInForm = document.getElementById('room-signin-form') as HTMLFormElement | null;
+    const signInEmailInput = document.getElementById('room-signin-email') as HTMLInputElement | null;
+    const signInPasswordInput = document.getElementById(
+      'room-signin-password'
+    ) as HTMLInputElement | null;
+    const signInPasswordToggle = document.getElementById(
+      'room-signin-password-toggle'
+    ) as HTMLButtonElement | null;
+    const signInSubmitBtn = document.getElementById('room-signin-submit') as HTMLButtonElement | null;
 
     const alertBox = document.getElementById('room-alert');
     const toolbar = document.getElementById('room-toolbar');
@@ -365,8 +415,6 @@ import gallery04 from '../../../assets/gallery-04.jpg';
         }
         await deleteDoc(doc(db, 'members', user.uid));
         clearHasSession();
-        clearPendingJoin();
-        clearSignInEmail();
         try {
           await deleteUser(user);
         } catch {
@@ -376,6 +424,55 @@ import gallery04 from '../../../assets/gallery-04.jpg';
         setAlert(err instanceof Error ? err.message : 'Unable to remove profile.');
         leaveBtn.disabled = false;
         leaveBtn.textContent = 'Leave Club & Delete Profile';
+      }
+    });
+
+    signInPasswordToggle?.addEventListener('click', () => {
+      if (!signInPasswordInput) return;
+      const showing = signInPasswordInput.type === 'text';
+      signInPasswordInput.type = showing ? 'password' : 'text';
+      signInPasswordToggle.textContent = showing ? 'Show' : 'Hide';
+      signInPasswordToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      signInPasswordToggle.setAttribute('aria-pressed', String(!showing));
+    });
+
+    signInForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      setAlert(null);
+
+      const email = signInEmailInput?.value.trim() ?? '';
+      const password = signInPasswordInput?.value ?? '';
+
+      if (!email || !signInEmailInput?.checkValidity()) {
+        setAlert('Please enter a valid email address.');
+        signInEmailInput?.focus();
+        return;
+      }
+
+      if (!password) {
+        setAlert('Please enter your password.');
+        signInPasswordInput?.focus();
+        return;
+      }
+
+      if (signInSubmitBtn) {
+        signInSubmitBtn.disabled = true;
+        signInSubmitBtn.textContent = 'Signing in…';
+      }
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        markHasSession();
+        if (signInPasswordInput) signInPasswordInput.value = '';
+      } catch (err) {
+        setAlert(
+          formatAuthError(err, 'Unable to sign in. Please check your email and password.')
+        );
+      } finally {
+        if (signInSubmitBtn) {
+          signInSubmitBtn.disabled = false;
+          signInSubmitBtn.textContent = 'Sign in';
+        }
       }
     });
 
@@ -390,67 +487,6 @@ import gallery04 from '../../../assets/gallery-04.jpg';
     }
 
     let syncGeneration = 0;
-
-    async function completeEmailLinkSignIn(): Promise<void> {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('finishSignIn') !== '1') return;
-
-      if (!isSignInWithEmailLink(auth, window.location.href)) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return;
-      }
-
-      let email = readSignInEmail();
-      if (!email) {
-        email = window.prompt('Please provide your email for confirmation:')?.trim() ?? '';
-      }
-
-      if (!email) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        setAlert('Please enter your email address to complete sign-in.');
-        return;
-      }
-
-      try {
-        const cred = await signInWithEmailLink(auth, email, window.location.href);
-        clearSignInEmail();
-        window.history.replaceState({}, document.title, window.location.pathname);
-
-        const memberRef = doc(db, 'members', cred.user.uid);
-        const [existingMember, isAdmin] = await Promise.all([
-          getDoc(memberRef),
-          checkIsAdmin(cred.user.uid),
-        ]);
-
-        const pending = readPendingJoin();
-        const userEmail = cred.user.email || email;
-        const matchesPending =
-          pending !== null &&
-          pending.email.trim().toLowerCase() === userEmail.trim().toLowerCase();
-
-        if (!existingMember.exists() && (!isAdmin || matchesPending)) {
-          await setDoc(memberRef, {
-            email: userEmail,
-            display_name:
-              (matchesPending ? pending.display_name.trim() : '') ||
-              cred.user.displayName ||
-              null,
-            status: 'pending',
-            joined_at: serverTimestamp(),
-            card_no: (matchesPending ? pending.card_no : '') || generateCardNo(),
-          });
-        }
-
-        clearPendingJoin();
-      } catch (err) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        setAlert(
-          err instanceof Error
-            ? err.message
-            : 'Unable to complete sign-in. Please request a new link.'
-        );
-      }
-    }
 
     async function renderSession(user: User | null) {
       const gen = ++syncGeneration;
@@ -567,11 +603,8 @@ import gallery04 from '../../../assets/gallery-04.jpg';
       }
     });
 
-    void (async () => {
-      await completeEmailLinkSignIn();
-      onAuthStateChanged(auth, (user) => {
-        void renderSession(user);
-      });
-    })();
+    onAuthStateChanged(auth, (user) => {
+      void renderSession(user);
+    });
   </script>
 </BaseLayout>

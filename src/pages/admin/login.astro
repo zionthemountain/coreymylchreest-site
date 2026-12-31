@@ -18,7 +18,7 @@ import workKingLear from '../../assets/work-king-lear.jpg';
     kicker="Restricted Access"
     title="Admin"
     titleItalic="Sign In"
-    lede="Enter your administrator email address to receive a one-time passwordless sign-in link."
+    lede="Sign in with your administrator email and password to open the Club Admin console."
     frameCode="ADMIN · LOGIN"
     accent="gold"
     backHref="/club/"
@@ -51,31 +51,35 @@ import workKingLear from '../../assets/work-king-lear.jpg';
               />
             </div>
 
+            <div class="form-field">
+              <label for="admin-login-password">Password</label>
+              <div class="password-input-wrap">
+                <input
+                  id="admin-login-password"
+                  name="password"
+                  type="password"
+                  required
+                  autocomplete="current-password"
+                  placeholder="Your password"
+                />
+                <button
+                  class="password-toggle"
+                  id="admin-login-password-toggle"
+                  type="button"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
             <div class="action-row">
               <button class="btn btn--primary" id="admin-login-submit" type="submit">
-                Sign in &rarr;
+                Sign in
               </button>
             </div>
           </form>
-        </div>
-
-        <div
-          class="auth-panel"
-          id="admin-login-confirmation"
-          role="status"
-          aria-live="polite"
-          hidden
-        >
-          <p class="eyebrow">Magic link sent</p>
-          <h2 class="section-heading" style="margin-top: 0.65rem;">
-            Check your inbox — we sent you a sign-in link.
-          </h2>
-          <p class="club-note" id="admin-login-confirmation-detail" style="margin-top: 1rem;"></p>
-          <div class="action-row">
-            <button class="btn btn--sm" id="admin-login-reset" type="button">
-              Use a different email
-            </button>
-          </div>
         </div>
 
         <div class="auth-panel auth-panel--muted" id="admin-login-not-admin" hidden>
@@ -99,25 +103,32 @@ import workKingLear from '../../assets/work-king-lear.jpg';
   <script>
     import {
       onAuthStateChanged,
-      sendSignInLinkToEmail,
+      signInWithEmailAndPassword,
       signOut,
       type User,
     } from 'firebase/auth';
-    import { auth, checkIsAdmin, clearHasSession, markHasSession, storeSignInEmail } from '../../lib/firebase';
+    import {
+      auth,
+      checkIsAdmin,
+      clearHasSession,
+      formatAuthError,
+      markHasSession,
+    } from '../../lib/firebase';
 
     const checkingEl = document.getElementById('admin-login-checking');
     const formPanel = document.getElementById('admin-login-form-panel');
     const form = document.getElementById('admin-login-form') as HTMLFormElement | null;
     const emailInput = document.getElementById('admin-login-email') as HTMLInputElement | null;
+    const passwordInput = document.getElementById('admin-login-password') as HTMLInputElement | null;
+    const passwordToggle = document.getElementById(
+      'admin-login-password-toggle'
+    ) as HTMLButtonElement | null;
     const submitBtn = document.getElementById('admin-login-submit') as HTMLButtonElement | null;
     const errorBox = document.getElementById('admin-login-error');
-    const confirmPanel = document.getElementById('admin-login-confirmation');
-    const confirmDetail = document.getElementById('admin-login-confirmation-detail');
-    const resetBtn = document.getElementById('admin-login-reset');
     const notAdminPanel = document.getElementById('admin-login-not-admin');
     const signOutBtn = document.getElementById('admin-login-signout') as HTMLButtonElement | null;
 
-    const panels = [checkingEl, formPanel, confirmPanel, notAdminPanel];
+    const panels = [checkingEl, formPanel, notAdminPanel];
     let authGeneration = 0;
 
     const showOnly = (active: HTMLElement | null) => {
@@ -137,6 +148,15 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       }
     };
 
+    passwordToggle?.addEventListener('click', () => {
+      if (!passwordInput) return;
+      const showing = passwordInput.type === 'text';
+      passwordInput.type = showing ? 'password' : 'text';
+      passwordToggle.textContent = showing ? 'Show' : 'Hide';
+      passwordToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      passwordToggle.setAttribute('aria-pressed', String(!showing));
+    });
+
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const queryParams = new URLSearchParams(window.location.search);
     const urlError =
@@ -151,7 +171,6 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       const gen = ++authGeneration;
 
       if (!user) {
-        if (confirmPanel && !confirmPanel.hidden) return;
         showOnly(formPanel);
         return;
       }
@@ -161,6 +180,7 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       if (gen !== authGeneration) return;
 
       if (isAdmin) {
+        markHasSession();
         window.location.replace('/admin/');
         return;
       }
@@ -173,47 +193,38 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       showError(null);
 
       const email = emailInput?.value.trim() ?? '';
+      const password = passwordInput?.value ?? '';
+
       if (!email || !emailInput?.checkValidity()) {
         showError('Please enter a valid email address.');
         emailInput?.focus();
         return;
       }
 
+      if (!password) {
+        showError('Please enter your password.');
+        passwordInput?.focus();
+        return;
+      }
+
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Sending…';
+        submitBtn.textContent = 'Signing in…';
       }
 
       try {
-        markHasSession();
-        storeSignInEmail(email);
-        await sendSignInLinkToEmail(auth, email, {
-          url: window.location.origin + '/admin/?finishSignIn=1',
-          handleCodeInApp: true,
-        });
-
-        if (confirmDetail) {
-          confirmDetail.textContent = `Sent to ${email}. Open the link on this device to continue to Admin.`;
-        }
-        showOnly(confirmPanel);
+        await signInWithEmailAndPassword(auth, email, password);
+        if (passwordInput) passwordInput.value = '';
       } catch (err) {
         showError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to send sign-in link. Please try again.'
+          formatAuthError(err, 'Unable to sign in. Please check your email and password.')
         );
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Sign in →';
+          submitBtn.textContent = 'Sign in';
         }
       }
-    });
-
-    resetBtn?.addEventListener('click', () => {
-      showError(null);
-      showOnly(formPanel);
-      emailInput?.focus();
     });
 
     signOutBtn?.addEventListener('click', async () => {

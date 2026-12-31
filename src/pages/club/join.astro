@@ -6,7 +6,7 @@ import gallery13 from '../../assets/gallery-13.jpg';
 
 <BaseLayout
   title="Join the Club — Corey Mylchreest Archive"
-  description="Apply for a numbered membership card or sign in to the Corey Mylchreest Members’ Room."
+  description="Apply for a numbered membership card to enter the Corey Mylchreest Members’ Room."
   noindex
   backdrop={gallery13}
   backdropAlt="Corey Mylchreest seated in a gilded throne chair"
@@ -15,10 +15,10 @@ import gallery13 from '../../assets/gallery-13.jpg';
   backdropTint="crimson"
 >
   <PageHero
-    kicker="The Club · Passwordless Entry"
+    kicker="The Club · Application"
     title="Join"
     titleItalic="the Club"
-    lede="Enter your display name and email to receive a one-time sign-in link. New applications reserve a randomized card number and enter manual team review."
+    lede="Enter your display name, email, and a password to apply for membership. New applications reserve a randomized card number and enter manual team review."
     frameCode="APPLICATION"
     accent="crimson"
     backHref="/club/"
@@ -68,6 +68,30 @@ import gallery13 from '../../assets/gallery-13.jpg';
               />
             </div>
 
+            <div class="form-field">
+              <label for="join-password">Password</label>
+              <div class="password-input-wrap">
+                <input
+                  id="join-password"
+                  name="password"
+                  type="password"
+                  required
+                  minlength="8"
+                  autocomplete="new-password"
+                  placeholder="At least 8 characters"
+                />
+                <button
+                  class="password-toggle"
+                  id="join-password-toggle"
+                  type="button"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
             <label class="form-checkbox" for="join-rules-check">
               <input id="join-rules-check" type="checkbox" required />
               <span>
@@ -78,52 +102,42 @@ import gallery13 from '../../assets/gallery-13.jpg';
 
             <div class="action-row" style="margin-top: 0.5rem;">
               <button class="btn btn--primary" id="join-submit" type="submit">
-                Send sign-up link &rarr;
+                Apply for membership &rarr;
               </button>
-              <a class="text-link" href="/club/room/">Already approved? Members’ Room &rarr;</a>
+              <a class="text-link" href="/club/room/">Already a member? Sign in &rarr;</a>
             </div>
           </form>
-        </div>
-
-        <div class="auth-panel" id="join-confirmation" role="status" aria-live="polite" hidden>
-          <p class="eyebrow">Magic link sent</p>
-          <h2 class="section-heading" style="margin-top: 0.65rem;">
-            Check your inbox — we sent you a sign-up link.
-          </h2>
-          <p class="club-note" id="join-confirmation-detail" style="margin-top: 1rem;"></p>
-          <div class="action-row">
-            <button class="btn btn--sm" id="join-reset" type="button">
-              Use a different email
-            </button>
-          </div>
         </div>
       </div>
     </div>
   </section>
 
   <script>
-    import { onAuthStateChanged, sendSignInLinkToEmail } from 'firebase/auth';
-    import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+    import {
+      createUserWithEmailAndPassword,
+      onAuthStateChanged,
+      updateProfile,
+    } from 'firebase/auth';
+    import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
     import {
       auth,
       db,
+      formatAuthError,
       generateCardNo,
       markHasSession,
-      storePendingJoin,
-      storeSignInEmail,
     } from '../../lib/firebase';
 
-    const formPanel = document.getElementById('join-form-panel');
     const form = document.getElementById('join-form') as HTMLFormElement | null;
     const nameInput = document.getElementById('join-display-name') as HTMLInputElement | null;
     const emailInput = document.getElementById('join-email') as HTMLInputElement | null;
+    const passwordInput = document.getElementById('join-password') as HTMLInputElement | null;
+    const passwordToggle = document.getElementById('join-password-toggle') as HTMLButtonElement | null;
     const rulesCheck = document.getElementById('join-rules-check') as HTMLInputElement | null;
     const submitBtn = document.getElementById('join-submit') as HTMLButtonElement | null;
     const errorBox = document.getElementById('join-error');
-    const confirmPanel = document.getElementById('join-confirmation');
-    const confirmDetail = document.getElementById('join-confirmation-detail');
-    const resetBtn = document.getElementById('join-reset');
     const sessionBanner = document.getElementById('join-session-banner');
+
+    let submitting = false;
 
     const showError = (msg: string | null) => {
       if (!errorBox) return;
@@ -136,8 +150,18 @@ import gallery13 from '../../assets/gallery-13.jpg';
       }
     };
 
+    passwordToggle?.addEventListener('click', () => {
+      if (!passwordInput) return;
+      const showing = passwordInput.type === 'text';
+      passwordInput.type = showing ? 'password' : 'text';
+      passwordToggle.textContent = showing ? 'Show' : 'Hide';
+      passwordToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      passwordToggle.setAttribute('aria-pressed', String(!showing));
+    });
+
     if (sessionBanner) {
       onAuthStateChanged(auth, (user) => {
+        if (submitting) return;
         sessionBanner.hidden = !user;
       });
     }
@@ -148,6 +172,7 @@ import gallery13 from '../../assets/gallery-13.jpg';
 
       const display_name = nameInput?.value.trim() ?? '';
       const email = emailInput?.value.trim() ?? '';
+      const password = passwordInput?.value ?? '';
 
       if (!display_name) {
         showError('Please enter a display name.');
@@ -161,78 +186,48 @@ import gallery13 from '../../assets/gallery-13.jpg';
         return;
       }
 
+      if (password.length < 8) {
+        showError('Please choose a password of at least 8 characters.');
+        passwordInput?.focus();
+        return;
+      }
+
       if (rulesCheck && !rulesCheck.checked) {
         showError('Please acknowledge the independent archive notice and house rules.');
         rulesCheck.focus();
         return;
       }
 
+      submitting = true;
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Sending…';
+        submitBtn.textContent = 'Creating account…';
       }
 
       try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(cred.user, { displayName: display_name }).catch(() => {});
+
         const card_no = generateCardNo();
-        storeSignInEmail(email);
-        storePendingJoin({ email, display_name, card_no });
-
-        const currentUser = auth.currentUser;
-        if (
-          currentUser &&
-          currentUser.email &&
-          currentUser.email.toLowerCase() === email.toLowerCase()
-        ) {
-          try {
-            const memberRef = doc(db, 'members', currentUser.uid);
-            const existing = await getDoc(memberRef);
-            if (!existing.exists()) {
-              await setDoc(memberRef, {
-                email,
-                display_name,
-                status: 'pending',
-                joined_at: serverTimestamp(),
-                card_no,
-              });
-            }
-          } catch {
-            // Will be retried after completing email-link sign-in on /club/room/
-          }
-        }
-
-        await sendSignInLinkToEmail(auth, email, {
-          url: window.location.origin + '/club/room/?finishSignIn=1',
-          handleCodeInApp: true,
+        await setDoc(doc(db, 'members', cred.user.uid), {
+          email: cred.user.email || email,
+          display_name,
+          status: 'pending',
+          joined_at: serverTimestamp(),
+          card_no,
         });
-        markHasSession();
 
-        if (formPanel && confirmPanel) {
-          formPanel.hidden = true;
-          confirmPanel.hidden = false;
-          if (confirmDetail) {
-            confirmDetail.textContent = `Sent to ${email}. Open the link on this device to enter the Members’ Room.`;
-          }
-        }
+        markHasSession();
+        window.location.assign('/club/room/');
       } catch (err) {
+        submitting = false;
         showError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to send sign-up link. Please try again.'
+          formatAuthError(err, 'Unable to create your membership account. Please try again.')
         );
-      } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Send sign-up link →';
+          submitBtn.textContent = 'Apply for membership →';
         }
-      }
-    });
-
-    resetBtn?.addEventListener('click', () => {
-      showError(null);
-      if (confirmPanel && formPanel) {
-        confirmPanel.hidden = true;
-        formPanel.hidden = false;
-        emailInput?.focus();
       }
     });
   </script>

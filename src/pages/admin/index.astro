@@ -14,105 +14,440 @@ import workKingLear from '../../assets/work-king-lear.jpg';
   backdropPositionMobile="50% 45%"
   backdropTint="noir"
 >
-  <PageHero
-    kicker="Administration Console"
-    title="Club"
-    titleItalic="Admin"
-    lede="Review pending club applications, approve new members, and manage active membership cards."
-    frameCode="ADMIN · RESTRICTED"
-    accent="gold"
-    backHref="/club/room/"
-    backLabel="Members’ Room"
-    badge="ADMIN ONLY"
-    scrollTarget="#page-content"
-    scrollLabel="Open console"
-  />
+  <div class="admin-page-scope">
+    <PageHero
+      kicker="Administration Console"
+      title="Club"
+      titleItalic="Admin"
+      lede="Review pending club applications, approve new members, and manage active membership cards."
+      frameCode="ADMIN · RESTRICTED"
+      accent="gold"
+      backHref="/club/room/"
+      backLabel="Members’ Room"
+      badge="ADMIN ONLY"
+      scrollTarget="#page-content"
+      scrollLabel="Open console"
+    />
 
-  <section id="page-content" class="curtain-band band--glass">
-    <!-- Initial access check loading state -->
-    <div class="container auth-wrap" id="admin-checking">
-      <div class="state-empty" role="status" aria-live="polite">
-        Verifying administrator access…
+    <section id="page-content" class="curtain-band band--glass admin-console-band">
+      <!-- Initial access check loading state -->
+      <div class="container auth-wrap" id="admin-checking">
+        <div class="state-empty" role="status" aria-live="polite">
+          Verifying administrator access…
+        </div>
       </div>
-    </div>
 
-    <!-- Main admin dashboard -->
-    <div class="container" id="admin-dashboard" hidden>
-      <div class="room-toolbar" style="margin-bottom: 0;">
-        <p class="room-identity" id="admin-identity"></p>
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
-          <button class="btn btn--ghost btn--sm" id="admin-refresh" type="button">
-            Refresh list
+      <!-- 4-Digit PIN Convenience Lock (shown after admins/{uid} check, before list renders) -->
+      <div class="container auth-wrap" id="admin-pin-gate" hidden>
+        <div class="auth-panel auth-narrow admin-pin-panel">
+          <p class="eyebrow">Quick Lock</p>
+          <h2 class="section-heading" id="admin-pin-heading" style="margin-top: 0.5rem;">
+            Set a 4-digit PIN
+          </h2>
+          <p class="club-note" id="admin-pin-copy" style="margin-top: 0.75rem;">
+            Create a 4-digit PIN for quick access on this device. Administrator verification stays
+            enforced by Firebase.
+          </p>
+
+          <div
+            class="auth-alert"
+            id="admin-pin-error"
+            role="alert"
+            aria-live="polite"
+            style="margin-top: 1.15rem; margin-bottom: 0;"
+            hidden
+          >
+          </div>
+
+          <form class="admin-pin-form" id="admin-pin-form" novalidate>
+            <div class="form-field">
+              <label for="admin-pin-input" id="admin-pin-label">4-digit PIN</label>
+              <input
+                id="admin-pin-input"
+                name="pin"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]{4}"
+                maxlength="4"
+                autocomplete="off"
+                placeholder="••••"
+                required
+              />
+            </div>
+
+            <div class="admin-pin-actions">
+              <button class="btn btn--primary admin-tap-56" id="admin-pin-submit" type="submit">
+                Set PIN
+              </button>
+              <button
+                class="btn admin-btn-outline admin-tap-56"
+                id="admin-pin-forgot"
+                type="button"
+                hidden
+              >
+                Forgot PIN
+              </button>
+            </div>
+          </form>
+
+          <div class="admin-pin-foot">
+            <button class="btn btn--ghost admin-tap-56" id="admin-pin-signout" type="button">
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main admin dashboard -->
+      <div class="container admin-dashboard-wrap" id="admin-dashboard" hidden>
+        <!-- Mobile Sticky Top Bar (hidden on desktop) -->
+        <header class="admin-mobile-bar" aria-label="Pending queue bar">
+          <div class="admin-mobile-bar-left">
+            <a class="admin-mobile-back" href="/club/room/" aria-label="Back to Members’ Room">
+              &larr;
+            </a>
+            <span class="admin-mobile-title" id="admin-mobile-pending-label">Pending (0)</span>
+          </div>
+          <button
+            class="btn admin-btn-outline admin-mobile-signout"
+            id="admin-mobile-signout"
+            type="button"
+          >
+            Sign out
           </button>
-          <button class="btn btn--sm" id="admin-signout" type="button">Sign out</button>
+        </header>
+
+        <!-- Desktop Toolbar (unchanged on desktop, hidden on mobile) -->
+        <div class="room-toolbar admin-desktop-toolbar" style="margin-bottom: 0;">
+          <p class="room-identity" id="admin-identity"></p>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+            <button class="btn btn--ghost btn--sm" id="admin-refresh" type="button">
+              Refresh list
+            </button>
+            <button class="btn btn--sm" id="admin-signout" type="button">Sign out</button>
+          </div>
         </div>
+
+        <div
+          class="auth-alert"
+          id="admin-alert"
+          role="alert"
+          aria-live="polite"
+          style="margin-top: 1.5rem;"
+          hidden
+        >
+        </div>
+
+        <!-- 1. Pending Applications (First) -->
+        <section class="admin-section admin-section--pending" aria-labelledby="pending-heading">
+          <div class="admin-section-head">
+            <div>
+              <p class="eyebrow">Queue</p>
+              <h2 class="section-heading" id="pending-heading" style="margin-top: 0.5rem;">
+                Pending Applications
+              </h2>
+            </div>
+            <p class="admin-count" id="pending-count">0 pending</p>
+          </div>
+
+          <div class="state-empty" id="pending-loading" hidden>Loading pending applications…</div>
+          <div class="state-empty" id="pending-empty" hidden>No pending membership applications.</div>
+          <div class="admin-card-grid" id="pending-list" hidden></div>
+        </section>
+
+        <!-- 2. Approved Members (Collapsed behind disclosure on mobile; unchanged on desktop) -->
+        <section class="admin-section admin-section--approved" aria-labelledby="approved-heading">
+          <div class="admin-section-head admin-approved-desktop-head">
+            <div>
+              <p class="eyebrow">Roster</p>
+              <h2 class="section-heading" id="approved-heading" style="margin-top: 0.5rem;">
+                Approved Members
+              </h2>
+            </div>
+            <p class="admin-count" id="approved-count">0 approved</p>
+          </div>
+
+          <details class="admin-approved-disclosure" id="approved-disclosure">
+            <summary class="admin-disclosure-summary" id="approved-disclosure-summary">
+              <span id="approved-disclosure-label">Approved members (0)</span>
+              <span class="admin-disclosure-chevron" aria-hidden="true">&#9662;</span>
+            </summary>
+
+            <div class="admin-disclosure-body">
+              <div class="state-empty" id="approved-loading" hidden>Loading approved members…</div>
+              <div class="state-empty" id="approved-empty" hidden>No approved members yet.</div>
+              <div class="admin-card-grid" id="approved-list" hidden></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- 3. Reported Messages -->
+        <section class="admin-section" aria-labelledby="reports-heading">
+          <div class="admin-section-head">
+            <div>
+              <p class="eyebrow">Moderation</p>
+              <h2 class="section-heading" id="reports-heading" style="margin-top: 0.5rem;">
+                Reported Messages
+              </h2>
+            </div>
+            <p class="admin-count" id="reports-count">0 open</p>
+          </div>
+
+          <div class="state-empty" id="reports-loading" hidden>Loading reports…</div>
+          <div class="state-empty" id="reports-empty" hidden>No reported messages awaiting review.</div>
+          <div class="admin-card-grid" id="reports-list" hidden></div>
+        </section>
       </div>
+    </section>
+  </div>
 
-      <div
-        class="auth-alert"
-        id="admin-alert"
-        role="alert"
-        aria-live="polite"
-        style="margin-top: 1.5rem;"
-        hidden
-      >
-      </div>
+  <style is:global>
+    /* Admin PIN Lock & Outline Button (shared) */
+    .admin-page-scope .admin-pin-panel {
+      margin-inline: auto;
+    }
 
-      <section class="admin-section" aria-labelledby="pending-heading">
-        <div class="admin-section-head">
-          <div>
-            <p class="eyebrow">Queue</p>
-            <h2 class="section-heading" id="pending-heading" style="margin-top: 0.5rem;">
-              Pending Applications
-            </h2>
-          </div>
-          <p class="admin-count" id="pending-count">0 pending</p>
-        </div>
+    .admin-page-scope .admin-pin-form {
+      margin-top: 1.4rem;
+      display: grid;
+      gap: 1.1rem;
+    }
 
-        <div class="state-empty" id="pending-loading" hidden>Loading pending applications…</div>
-        <div class="state-empty" id="pending-empty" hidden>No pending membership applications.</div>
-        <div class="admin-card-grid" id="pending-list" hidden></div>
-      </section>
+    .admin-page-scope #admin-pin-input {
+      min-height: 56px;
+      font-size: 1.5rem;
+      letter-spacing: 0.45em;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
 
-      <section class="admin-section" aria-labelledby="approved-heading">
-        <div class="admin-section-head">
-          <div>
-            <p class="eyebrow">Roster</p>
-            <h2 class="section-heading" id="approved-heading" style="margin-top: 0.5rem;">
-              Approved Members
-            </h2>
-          </div>
-          <p class="admin-count" id="approved-count">0 approved</p>
-        </div>
+    .admin-page-scope .admin-pin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
 
-        <div class="state-empty" id="approved-loading" hidden>Loading approved members…</div>
-        <div class="state-empty" id="approved-empty" hidden>No approved members yet.</div>
-        <div class="admin-card-grid" id="approved-list" hidden></div>
-      </section>
+    .admin-page-scope .admin-pin-foot {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--line-dark);
+      display: flex;
+      justify-content: flex-end;
+    }
 
-      <section class="admin-section" aria-labelledby="reports-heading">
-        <div class="admin-section-head">
-          <div>
-            <p class="eyebrow">Moderation</p>
-            <h2 class="section-heading" id="reports-heading" style="margin-top: 0.5rem;">
-              Reported Messages
-            </h2>
-          </div>
-          <p class="admin-count" id="reports-count">0 open</p>
-        </div>
+    .admin-page-scope .admin-btn-outline {
+      border: 1px solid var(--line-dark-strong);
+      background: transparent;
+      color: var(--cream);
+    }
 
-        <div class="state-empty" id="reports-loading" hidden>Loading reports…</div>
-        <div class="state-empty" id="reports-empty" hidden>No reported messages awaiting review.</div>
-        <div class="admin-card-grid" id="reports-list" hidden></div>
-      </section>
-    </div>
-  </section>
+    .admin-page-scope .admin-btn-outline:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: rgba(214, 173, 102, 0.14);
+      color: var(--cream);
+    }
+
+    .admin-page-scope .admin-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* Desktop (>760px): Keep desktop layout completely unchanged */
+    .admin-page-scope .admin-mobile-bar {
+      display: none;
+    }
+
+    .admin-page-scope .admin-disclosure-summary {
+      display: none;
+    }
+
+    @media (min-width: 761px) {
+      .admin-page-scope .admin-approved-disclosure > .admin-disclosure-body {
+        display: block;
+      }
+    }
+
+    /* Mobile (<=760px): One-handed phone-first admin UI */
+    @media (max-width: 760px) {
+      body:has(.admin-page-scope) .site-header {
+        display: none;
+      }
+
+      .admin-page-scope .page-hero {
+        display: none;
+      }
+
+      .admin-page-scope .admin-console-band {
+        padding-top: 0;
+        padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px));
+        min-height: 100dvh;
+      }
+
+      .admin-page-scope #admin-checking,
+      .admin-page-scope #admin-pin-gate {
+        padding-top: calc(1.5rem + env(safe-area-inset-top, 0px));
+      }
+
+      .admin-page-scope .admin-dashboard-wrap {
+        padding-inline: 0;
+      }
+
+      .admin-page-scope .admin-desktop-toolbar {
+        display: none;
+      }
+
+      /* Sticky top bar: "Pending (n)" + Sign out with safe-area padding */
+      .admin-page-scope .admin-mobile-bar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: calc(10px + env(safe-area-inset-top, 0px))
+          max(16px, env(safe-area-inset-right, 0px))
+          10px
+          max(16px, env(safe-area-inset-left, 0px));
+        background: rgba(13, 17, 15, 0.96);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-bottom: 1px solid var(--line-dark-strong);
+      }
+
+      .admin-page-scope .admin-mobile-bar-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+      }
+
+      .admin-page-scope .admin-mobile-back {
+        display: inline-grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 56px;
+        margin-left: -8px;
+        color: var(--gold);
+        font-size: 1.25rem;
+      }
+
+      .admin-page-scope .admin-mobile-title {
+        font-family: var(--font-display);
+        font-size: 1.55rem;
+        line-height: 1.1;
+        color: var(--cream);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .admin-page-scope .admin-mobile-signout {
+        min-height: 56px;
+        padding-inline: 1.15rem;
+        font-size: 0.75rem;
+      }
+
+      .admin-page-scope #admin-alert {
+        margin-inline: 16px;
+      }
+
+      .admin-page-scope .admin-section {
+        padding: 1.25rem 16px;
+        border-top: 1px solid var(--line-dark);
+      }
+
+      .admin-page-scope .admin-section--pending {
+        border-top: 0;
+      }
+
+      .admin-page-scope .admin-section--pending .admin-section-head {
+        display: none;
+      }
+
+      .admin-page-scope .admin-approved-desktop-head {
+        display: none;
+      }
+
+      /* Approved members (n) disclosure */
+      .admin-page-scope .admin-approved-disclosure {
+        border: 1px solid var(--line-dark);
+        background: rgba(21, 28, 24, 0.85);
+      }
+
+      .admin-page-scope .admin-disclosure-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 56px;
+        padding: 0 1rem;
+        list-style: none;
+        cursor: pointer;
+        font-family: var(--font-sans);
+        font-size: 0.96rem;
+        font-weight: 600;
+        color: var(--gold-soft);
+      }
+
+      .admin-page-scope .admin-disclosure-summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .admin-page-scope .admin-disclosure-chevron {
+        font-size: 1rem;
+        color: var(--gold);
+        transition: transform 200ms ease;
+      }
+
+      .admin-page-scope .admin-approved-disclosure[open] .admin-disclosure-chevron {
+        transform: rotate(180deg);
+      }
+
+      .admin-page-scope .admin-disclosure-body {
+        padding: 0.75rem;
+        border-top: 1px solid var(--line-dark);
+      }
+
+      /* Mobile-first rows with 56px minimum tap targets, Approve solid champagne & Reject outline right-aligned */
+      .admin-page-scope .admin-card-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+      }
+
+      .admin-page-scope .admin-card {
+        padding: 1rem;
+        gap: 0.9rem;
+      }
+
+      .admin-page-scope .admin-card-meta {
+        font-size: 0.94rem !important;
+      }
+
+      .admin-page-scope .admin-card-actions {
+        justify-content: flex-end;
+        gap: 0.65rem;
+      }
+
+      .admin-page-scope .admin-card-actions .btn,
+      .admin-page-scope .admin-tap-56 {
+        min-height: 56px;
+        padding: 0 1.25rem;
+        font-size: 0.8rem;
+      }
+
+      .admin-page-scope .admin-card-actions .btn--primary {
+        background: var(--gold);
+        border-color: var(--gold);
+        color: var(--obsidian);
+      }
+    }
+  </style>
 
   <script>
     import {
-      isSignInWithEmailLink,
       onAuthStateChanged,
-      signInWithEmailLink,
       signOut,
       type User,
     } from 'firebase/auth';
@@ -129,21 +464,31 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       auth,
       checkIsAdmin,
       clearHasSession,
-      clearSignInEmail,
       db,
       formatCardNo,
       formatJoinDate,
       mapMemberSnap,
       markHasSession,
-      readSignInEmail,
       timestampToIso,
       type MemberDoc,
       type MemberStatus,
     } from '../../lib/firebase';
 
     const checkingEl = document.getElementById('admin-checking');
+    const pinGateEl = document.getElementById('admin-pin-gate');
+    const pinHeadingEl = document.getElementById('admin-pin-heading');
+    const pinCopyEl = document.getElementById('admin-pin-copy');
+    const pinErrorEl = document.getElementById('admin-pin-error');
+    const pinFormEl = document.getElementById('admin-pin-form') as HTMLFormElement | null;
+    const pinInputEl = document.getElementById('admin-pin-input') as HTMLInputElement | null;
+    const pinSubmitBtn = document.getElementById('admin-pin-submit') as HTMLButtonElement | null;
+    const pinForgotBtn = document.getElementById('admin-pin-forgot') as HTMLButtonElement | null;
+    const pinSignOutBtn = document.getElementById('admin-pin-signout') as HTMLButtonElement | null;
+
     const dashboardEl = document.getElementById('admin-dashboard');
     const identityEl = document.getElementById('admin-identity');
+    const mobilePendingLabelEl = document.getElementById('admin-mobile-pending-label');
+    const mobileSignOutBtn = document.getElementById('admin-mobile-signout') as HTMLButtonElement | null;
     const refreshBtn = document.getElementById('admin-refresh') as HTMLButtonElement | null;
     const signOutBtn = document.getElementById('admin-signout') as HTMLButtonElement | null;
     const alertBox = document.getElementById('admin-alert');
@@ -153,6 +498,8 @@ import workKingLear from '../../assets/work-king-lear.jpg';
     const pendingEmptyEl = document.getElementById('pending-empty');
     const pendingListEl = document.getElementById('pending-list');
 
+    const approvedDisclosureEl = document.getElementById('approved-disclosure') as HTMLDetailsElement | null;
+    const approvedDisclosureLabelEl = document.getElementById('approved-disclosure-label');
     const approvedCountEl = document.getElementById('approved-count');
     const approvedLoadingEl = document.getElementById('approved-loading');
     const approvedEmptyEl = document.getElementById('approved-empty');
@@ -165,6 +512,18 @@ import workKingLear from '../../assets/work-king-lear.jpg';
 
     let currentAdminId: string | null = null;
     let authGeneration = 0;
+    let pinMode: 'set' | 'verify' = 'set';
+    let pinUnlockedForUid: string | null = null;
+
+    // Keep disclosure open on desktop so desktop layout is unchanged; collapsed on mobile.
+    function syncDisclosureForViewport() {
+      if (!approvedDisclosureEl) return;
+      if (window.matchMedia('(min-width: 761px)').matches) {
+        approvedDisclosureEl.open = true;
+      }
+    }
+    syncDisclosureForViewport();
+    window.addEventListener('resize', syncDisclosureForViewport);
 
     const redirectToLogin = (errorMsg?: string) => {
       if (errorMsg) {
@@ -185,44 +544,141 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       }
     };
 
-    async function completeAdminEmailLinkSignIn(): Promise<boolean> {
-      const params = new URLSearchParams(window.location.search);
-      const hasFinishFlag = params.get('finishSignIn') === '1';
-      const isLink = isSignInWithEmailLink(auth, window.location.href);
-
-      if (!hasFinishFlag && !isLink) return true;
-
-      if (!isLink) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return true;
+    const setPinError = (msg: string | null) => {
+      if (!pinErrorEl) return;
+      if (!msg) {
+        pinErrorEl.textContent = '';
+        pinErrorEl.hidden = true;
+      } else {
+        pinErrorEl.textContent = msg;
+        pinErrorEl.hidden = false;
       }
+    };
 
-      let email = readSignInEmail();
-      if (!email) {
-        email = window.prompt('Please provide your administrator email for confirmation:')?.trim() ?? '';
-      }
+    function pinStorageKey(uid: string): string {
+      return `cm_admin_pin_hash_${uid}`;
+    }
 
-      if (!email) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        redirectToLogin('Please enter your email address to complete sign-in.');
-        return false;
-      }
-
+    function readStoredPinHash(uid: string): string | null {
       try {
-        await signInWithEmailLink(auth, email, window.location.href);
-        clearSignInEmail();
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return true;
-      } catch (err) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-        redirectToLogin(
-          err instanceof Error
-            ? err.message
-            : 'Unable to complete sign-in. Please request a new link.'
-        );
-        return false;
+        return window.localStorage.getItem(pinStorageKey(uid));
+      } catch {
+        return null;
       }
     }
+
+    function writeStoredPinHash(uid: string, hash: string): void {
+      try {
+        window.localStorage.setItem(pinStorageKey(uid), hash);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function clearStoredPinHash(uid: string): void {
+      try {
+        window.localStorage.removeItem(pinStorageKey(uid));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    async function hashPin(uid: string, pin: string): Promise<string> {
+      const payload = `cm-admin-pin-v1:${uid}:${pin}`;
+      if (window.crypto?.subtle) {
+        const bytes = new TextEncoder().encode(payload);
+        const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+      // Deterministic fallback for non-secure contexts without crypto.subtle
+      let h1 = 0x811c9dc5;
+      let h2 = 0x811c9dc5;
+      for (let i = 0; i < payload.length; i++) {
+        h1 ^= payload.charCodeAt(i);
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= payload.charCodeAt(payload.length - 1 - i);
+        h2 = Math.imul(h2, 0x01000193);
+      }
+      return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+    }
+
+    function showPinGate(mode: 'set' | 'verify') {
+      pinMode = mode;
+      setPinError(null);
+      if (pinInputEl) pinInputEl.value = '';
+      if (pinHeadingEl) {
+        pinHeadingEl.textContent = mode === 'set' ? 'Set a 4-digit PIN' : 'Enter 4-digit PIN';
+      }
+      if (pinCopyEl) {
+        pinCopyEl.textContent =
+          mode === 'set'
+            ? 'Set a 4-digit PIN for quick one-handed access on this device. Your Firebase admin account remains the real security check.'
+            : 'Enter your 4-digit PIN to view the member queue on this device.';
+      }
+      if (pinSubmitBtn) {
+        pinSubmitBtn.textContent = mode === 'set' ? 'Set PIN' : 'Unlock';
+      }
+      if (pinForgotBtn) {
+        pinForgotBtn.hidden = mode !== 'verify';
+      }
+      if (checkingEl) checkingEl.hidden = true;
+      if (dashboardEl) dashboardEl.hidden = true;
+      if (pinGateEl) pinGateEl.hidden = false;
+      pinInputEl?.focus();
+    }
+
+    async function unlockDashboard() {
+      if (!currentAdminId) return;
+      pinUnlockedForUid = currentAdminId;
+      if (pinGateEl) pinGateEl.hidden = true;
+      if (checkingEl) checkingEl.hidden = true;
+      if (dashboardEl) dashboardEl.hidden = false;
+      syncDisclosureForViewport();
+      await loadMembers();
+    }
+
+    pinInputEl?.addEventListener('input', () => {
+      if (!pinInputEl) return;
+      pinInputEl.value = pinInputEl.value.replace(/\D/g, '').slice(0, 4);
+    });
+
+    pinFormEl?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!currentAdminId || !pinInputEl) return;
+      const pin = pinInputEl.value.trim();
+      if (!/^\d{4}$/.test(pin)) {
+        setPinError('Please enter a 4-digit numeric PIN.');
+        pinInputEl.focus();
+        return;
+      }
+
+      setPinError(null);
+      const hashed = await hashPin(currentAdminId, pin);
+
+      if (pinMode === 'set') {
+        writeStoredPinHash(currentAdminId, hashed);
+        await unlockDashboard();
+        return;
+      }
+
+      const stored = readStoredPinHash(currentAdminId);
+      if (stored && hashed === stored) {
+        await unlockDashboard();
+      } else {
+        pinInputEl.value = '';
+        setPinError('Incorrect PIN. Try again or tap Forgot PIN to reset.');
+        pinInputEl.focus();
+      }
+    });
+
+    pinForgotBtn?.addEventListener('click', () => {
+      if (!currentAdminId) return;
+      clearStoredPinHash(currentAdminId);
+      pinUnlockedForUid = null;
+      showPinGate('set');
+    });
 
     async function updateMemberStatus(
       memberUid: string,
@@ -300,6 +756,7 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       top.append(nameEl, noEl);
 
       const meta = document.createElement('div');
+      meta.className = 'admin-card-meta';
       meta.style.marginTop = '0.45rem';
       meta.style.fontSize = '0.84rem';
       meta.style.color = 'var(--stone)';
@@ -316,19 +773,18 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       bodyWrap.append(top, meta);
 
       const actions = document.createElement('div');
-      actions.style.display = 'flex';
-      actions.style.gap = '0.5rem';
+      actions.className = 'admin-card-actions';
 
       if (mode === 'pending') {
+        const rejectBtn = document.createElement('button');
+        rejectBtn.type = 'button';
+        rejectBtn.className = 'btn admin-btn-outline btn--sm';
+        rejectBtn.textContent = 'Reject';
+
         const approveBtn = document.createElement('button');
         approveBtn.type = 'button';
         approveBtn.className = 'btn btn--primary btn--sm';
         approveBtn.textContent = 'Approve';
-
-        const rejectBtn = document.createElement('button');
-        rejectBtn.type = 'button';
-        rejectBtn.className = 'btn btn--ghost btn--sm';
-        rejectBtn.textContent = 'Reject';
 
         const btns = [approveBtn, rejectBtn];
         approveBtn.addEventListener('click', () => {
@@ -338,11 +794,11 @@ import workKingLear from '../../assets/work-king-lear.jpg';
           void deleteMember(member.uid, btns, rejectBtn, 'Rejecting…');
         });
 
-        actions.append(approveBtn, rejectBtn);
+        actions.append(rejectBtn, approveBtn);
       } else {
         const revokeBtn = document.createElement('button');
         revokeBtn.type = 'button';
-        revokeBtn.className = 'btn btn--ghost btn--sm';
+        revokeBtn.className = 'btn admin-btn-outline btn--sm';
 
         if (member.uid === currentAdminId) {
           revokeBtn.textContent = 'Current admin';
@@ -402,6 +858,9 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       if (pendingCountEl) {
         pendingCountEl.textContent = `${pendingRows.length} pending`;
       }
+      if (mobilePendingLabelEl) {
+        mobilePendingLabelEl.textContent = `Pending (${pendingRows.length})`;
+      }
       if (pendingListEl && pendingEmptyEl) {
         pendingListEl.replaceChildren(
           ...pendingRows.map((row) => buildMemberCard(row, 'pending'))
@@ -412,6 +871,9 @@ import workKingLear from '../../assets/work-king-lear.jpg';
 
       if (approvedCountEl) {
         approvedCountEl.textContent = `${approvedRows.length} approved`;
+      }
+      if (approvedDisclosureLabelEl) {
+        approvedDisclosureLabelEl.textContent = `Approved members (${approvedRows.length})`;
       }
       if (approvedListEl && approvedEmptyEl) {
         approvedListEl.replaceChildren(
@@ -451,18 +913,22 @@ import workKingLear from '../../assets/work-king-lear.jpg';
           scopeEl.textContent = `Room: ${typeof data.scope === 'string' ? data.scope : 'unknown'}`;
 
           const snipEl = document.createElement('p');
-          snipEl.style.fontSize = '0.92rem';
+          snipEl.style.fontSize = '0.96rem';
           snipEl.style.color = 'var(--cream)';
           snipEl.textContent = typeof data.snippet === 'string' ? data.snippet : '(No message text)';
 
           const dateEl = document.createElement('span');
-          dateEl.style.fontSize = '0.78rem';
+          dateEl.className = 'admin-card-meta';
+          dateEl.style.fontSize = '0.84rem';
           dateEl.style.color = 'var(--stone)';
           dateEl.textContent = `Reported ${formatJoinDate(timestampToIso(data.created_at))}`;
 
+          const actions = document.createElement('div');
+          actions.className = 'admin-card-actions';
+
           const dismissBtn = document.createElement('button');
           dismissBtn.type = 'button';
-          dismissBtn.className = 'btn btn--ghost btn--sm';
+          dismissBtn.className = 'btn admin-btn-outline btn--sm';
           dismissBtn.textContent = 'Dismiss report';
           dismissBtn.addEventListener('click', async () => {
             dismissBtn.disabled = true;
@@ -477,7 +943,8 @@ import workKingLear from '../../assets/work-king-lear.jpg';
             }
           });
 
-          card.append(scopeEl, snipEl, dateEl, dismissBtn);
+          actions.append(dismissBtn);
+          card.append(scopeEl, snipEl, dateEl, actions);
           return card;
         });
 
@@ -491,10 +958,31 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       }
     }
 
+    async function handleSignOut(triggerBtn: HTMLButtonElement | null) {
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = 'Signing out…';
+      }
+      setAlert(null);
+      try {
+        pinUnlockedForUid = null;
+        clearHasSession();
+        await signOut(auth);
+        redirectToLogin();
+      } catch (err) {
+        setAlert(err instanceof Error ? err.message : 'Unable to sign out.');
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.textContent = 'Sign out';
+        }
+      }
+    }
+
     async function verifyAndLoad(user: User | null) {
       const gen = ++authGeneration;
 
       if (!user) {
+        pinUnlockedForUid = null;
         redirectToLogin();
         return;
       }
@@ -503,6 +991,7 @@ import workKingLear from '../../assets/work-king-lear.jpg';
       if (gen !== authGeneration) return;
 
       if (!isAdmin) {
+        pinUnlockedForUid = null;
         redirectToLogin();
         return;
       }
@@ -514,35 +1003,22 @@ import workKingLear from '../../assets/work-king-lear.jpg';
         identityEl.textContent = `Administrator · ${label}`;
       }
 
-      if (checkingEl) checkingEl.hidden = true;
-      if (dashboardEl) dashboardEl.hidden = false;
+      if (pinUnlockedForUid === user.uid) {
+        await unlockDashboard();
+        return;
+      }
 
-      await loadMembers();
+      const existingHash = readStoredPinHash(user.uid);
+      showPinGate(existingHash ? 'verify' : 'set');
     }
 
     refreshBtn?.addEventListener('click', () => void loadMembers());
+    signOutBtn?.addEventListener('click', () => void handleSignOut(signOutBtn));
+    mobileSignOutBtn?.addEventListener('click', () => void handleSignOut(mobileSignOutBtn));
+    pinSignOutBtn?.addEventListener('click', () => void handleSignOut(pinSignOutBtn));
 
-    signOutBtn?.addEventListener('click', async () => {
-      signOutBtn.disabled = true;
-      signOutBtn.textContent = 'Signing out…';
-      setAlert(null);
-      try {
-        clearHasSession();
-        await signOut(auth);
-        redirectToLogin();
-      } catch (err) {
-        setAlert(err instanceof Error ? err.message : 'Unable to sign out.');
-        signOutBtn.disabled = false;
-        signOutBtn.textContent = 'Sign out';
-      }
+    onAuthStateChanged(auth, (user) => {
+      void verifyAndLoad(user);
     });
-
-    void (async () => {
-      const ok = await completeAdminEmailLinkSignIn();
-      if (!ok) return;
-      onAuthStateChanged(auth, (user) => {
-        void verifyAndLoad(user);
-      });
-    })();
   </script>
 </BaseLayout>

@@ -72,14 +72,6 @@ export type MessageDoc = {
   reactions?: Record<string, string[]>;
 };
 
-export type PendingJoinData = {
-  email: string;
-  display_name: string;
-  card_no: string;
-};
-
-export const EMAIL_FOR_SIGN_IN_KEY = 'cm_email_for_sign_in';
-export const PENDING_JOIN_KEY = 'cm_pending_join';
 export const SESSION_HINT_KEY = 'cm_has_session';
 
 export function markHasSession(): void {
@@ -106,59 +98,34 @@ export function hasSessionHint(): boolean {
   }
 }
 
-export function storeSignInEmail(email: string): void {
-  try {
-    window.localStorage.setItem(EMAIL_FOR_SIGN_IN_KEY, email);
-  } catch {
-    // Ignore storage failures in restricted contexts
-  }
-}
+/**
+ * Maps common Firebase Auth errors to clear user-facing copy.
+ */
+export function formatAuthError(err: unknown, fallback: string): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+      ? err.code
+      : '';
 
-export function readSignInEmail(): string | null {
-  try {
-    return window.localStorage.getItem(EMAIL_FOR_SIGN_IN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function clearSignInEmail(): void {
-  try {
-    window.localStorage.removeItem(EMAIL_FOR_SIGN_IN_KEY);
-  } catch {
-    // Ignore
-  }
-}
-
-export function storePendingJoin(data: PendingJoinData): void {
-  try {
-    window.localStorage.setItem(PENDING_JOIN_KEY, JSON.stringify(data));
-  } catch {
-    // Ignore
-  }
-}
-
-export function readPendingJoin(): PendingJoinData | null {
-  try {
-    const raw = window.localStorage.getItem(PENDING_JOIN_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<PendingJoinData>;
-    if (typeof parsed.email !== 'string') return null;
-    return {
-      email: parsed.email,
-      display_name: typeof parsed.display_name === 'string' ? parsed.display_name : '',
-      card_no: typeof parsed.card_no === 'string' ? parsed.card_no : generateCardNo(),
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function clearPendingJoin(): void {
-  try {
-    window.localStorage.removeItem(PENDING_JOIN_KEY);
-  } catch {
-    // Ignore
+  switch (code) {
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Sign in from the Members’ Room instead.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Incorrect email or password. Please check your details and try again.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/weak-password':
+      return 'Please choose a password of at least 8 characters.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/user-disabled':
+      return 'This account is currently disabled.';
+    case 'auth/operation-not-allowed':
+      return 'Email and password sign-in is not enabled yet.';
+    default:
+      return err instanceof Error && err.message ? err.message : fallback;
   }
 }
 

@@ -420,11 +420,14 @@ const adminAvatar = await getImage({
     .chat-day-app .chat-app-header,
     .chat-day-app .thread-header {
       display: grid;
-      grid-template-columns: minmax(72px, 1fr) auto minmax(72px, 1fr);
+      grid-template-columns: 76px minmax(0, 1fr) 76px;
       align-items: center;
-      gap: 0.75rem;
-      min-height: 58px;
-      padding: 8px 16px;
+      gap: 0.5rem;
+      min-height: calc(58px + env(safe-area-inset-top, 0px));
+      padding: calc(8px + env(safe-area-inset-top, 0px))
+        max(16px, env(safe-area-inset-right, 0px))
+        8px
+        max(16px, env(safe-area-inset-left, 0px));
       background: var(--chat-bg);
       border-bottom: 1px solid var(--chat-hairline);
       flex-shrink: 0;
@@ -463,6 +466,7 @@ const adminAvatar = await getImage({
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      min-height: 44px;
       padding: 6px 8px 6px 2px;
       border: 0;
       background: transparent;
@@ -481,8 +485,8 @@ const adminAvatar = await getImage({
     }
 
     .chat-day-app .chat-plus-btn {
-      width: 36px;
-      height: 36px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: 0;
       background: var(--chat-ink);
@@ -570,7 +574,12 @@ const adminAvatar = await getImage({
     }
 
     .chat-day-app .chat-pill-btn {
-      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 14px;
       border-radius: 999px;
       border: 1px solid var(--chat-hairline);
       background: var(--chat-bg);
@@ -623,7 +632,7 @@ const adminAvatar = await getImage({
     .chat-day-app .chat-gate-copy,
     .chat-day-app .chat-gate-muted {
       margin: 10px 0 0;
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.55;
       color: var(--chat-muted);
     }
@@ -638,7 +647,8 @@ const adminAvatar = await getImage({
       align-items: flex-start;
       gap: 10px;
       margin-top: 18px;
-      font-size: 14px;
+      min-height: 44px;
+      font-size: 15px;
       line-height: 1.45;
       color: var(--chat-ink);
       cursor: pointer;
@@ -646,8 +656,8 @@ const adminAvatar = await getImage({
 
     .chat-day-app .chat-checkbox input {
       margin-top: 3px;
-      width: 16px;
-      height: 16px;
+      width: 18px;
+      height: 18px;
       accent-color: var(--chat-ink);
       flex-shrink: 0;
     }
@@ -663,12 +673,13 @@ const adminAvatar = await getImage({
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      min-height: 44px;
       padding: 10px 18px;
       border: 0;
       border-radius: 999px;
       background: var(--chat-ink);
       color: #ffffff;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
@@ -683,12 +694,13 @@ const adminAvatar = await getImage({
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      min-height: 44px;
       padding: 10px 16px;
       border: 1px solid var(--chat-hairline);
       border-radius: 999px;
       background: var(--chat-panel);
       color: var(--chat-ink);
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 500;
       text-decoration: none;
       cursor: pointer;
@@ -789,7 +801,7 @@ const adminAvatar = await getImage({
 
     .chat-day-app .direct-line-gate-copy {
       margin: 6px 0 0;
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.45;
       color: var(--chat-muted);
     }
@@ -804,14 +816,14 @@ const adminAvatar = await getImage({
     .chat-day-app .direct-line-gate-form input {
       flex: 1 1 auto;
       min-width: 0;
-      height: 40px;
+      height: 44px;
       padding: 0 12px;
       border: 1px solid var(--chat-hairline);
       border-radius: 10px;
       background: var(--chat-bg);
       color: var(--chat-ink);
       font-family: var(--font-sans, sans-serif);
-      font-size: 14px;
+      font-size: 16px;
     }
 
     .chat-day-app .direct-line-gate-form input::placeholder {
@@ -824,7 +836,7 @@ const adminAvatar = await getImage({
     }
 
     .chat-day-app .direct-line-gate-form .chat-primary-btn {
-      height: 40px;
+      height: 44px;
       padding: 0 16px;
       white-space: nowrap;
       flex-shrink: 0;
@@ -1040,8 +1052,10 @@ const adminAvatar = await getImage({
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
       text-align: center;
     }
 
@@ -1050,6 +1064,8 @@ const adminAvatar = await getImage({
       flex-direction: column;
       align-items: center;
       min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .chat-day-app .thread-header-title {
@@ -1064,6 +1080,7 @@ const adminAvatar = await getImage({
       font-weight: 600;
       line-height: 1.2;
       color: var(--chat-ink);
+      max-width: 100%;
     }
 
     .chat-day-app .thread-header-title--admin {
@@ -1077,7 +1094,9 @@ const adminAvatar = await getImage({
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 44vw;
+      max-width: 100%;
+      width: 100%;
+      text-align: center;
     }
 
     .chat-day-app .thread-header-avatar.initials-avatar {
@@ -1110,13 +1129,13 @@ const adminAvatar = await getImage({
 
     .chat-day-app .thread-search {
       width: 100%;
-      min-height: 36px;
-      padding: 7px 14px;
+      min-height: 44px;
+      padding: 8px 14px;
       border: 1px solid var(--chat-hairline);
       border-radius: 999px;
       background: var(--chat-panel);
       color: var(--chat-ink);
-      font-size: 14px;
+      font-size: 16px;
     }
 
     .chat-day-app .thread-search::placeholder {
@@ -1357,12 +1376,17 @@ const adminAvatar = await getImage({
     }
 
     .chat-day-app .reaction-pill {
-      padding: 3px 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
       border-radius: 999px;
       border: 1px solid var(--chat-hairline);
       background: var(--chat-panel);
       color: var(--chat-ink);
-      font-size: 12px;
+      font-size: 13px;
     }
 
     .chat-day-app .reaction-pill:hover {
@@ -1444,7 +1468,7 @@ const adminAvatar = await getImage({
 
     .chat-day-app .inbox-composer textarea {
       flex: 1 1 auto;
-      min-height: 42px;
+      min-height: 44px;
       max-height: 120px;
       padding: 10px 16px;
       border: 1px solid var(--chat-hairline);
@@ -1452,7 +1476,7 @@ const adminAvatar = await getImage({
       background: var(--chat-panel);
       color: var(--chat-ink);
       font-family: var(--font-sans, sans-serif);
-      font-size: 15px;
+      font-size: 16px;
       line-height: 1.35;
       resize: none;
     }
@@ -1468,8 +1492,8 @@ const adminAvatar = await getImage({
     }
 
     .chat-day-app .composer-send-btn {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: 0;
       background: var(--chat-ink);
@@ -1583,7 +1607,9 @@ const adminAvatar = await getImage({
       align-items: center;
       background: var(--chat-bg);
       border-top: 1px solid var(--chat-hairline);
-      padding: 6px 4px max(8px, env(safe-area-inset-bottom));
+      padding: 6px max(4px, env(safe-area-inset-right, 0px))
+        max(8px, env(safe-area-inset-bottom, 0px))
+        max(4px, env(safe-area-inset-left, 0px));
       flex-shrink: 0;
       z-index: 25;
     }
@@ -1593,6 +1619,7 @@ const adminAvatar = await getImage({
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      min-height: 48px;
       gap: 3px;
       padding: 6px 4px;
       border: 0;

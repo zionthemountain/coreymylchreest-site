@@ -45,7 +45,7 @@ export const clubFaq: FaqItem[] = [
   {
     question: 'How does membership approval work?',
     answer:
-      'Applicants enter a display name and email address to receive a passwordless sign-in link. Submitting an application reserves a random six-digit membership number (format CM XXXXXX) and places the profile in review. An administrator approves or declines each request by hand before access unlocks.',
+      'Applicants enter a display name, email address, and password to create a club account. Submitting an application reserves a random six-digit membership number (format CM XXXXXX) and places the profile in review. An administrator approves or declines each request by hand before access unlocks.',
   },
   {
     question: 'Why are membership card numbers randomized?',
