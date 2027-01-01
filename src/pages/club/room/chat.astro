@@ -55,12 +55,6 @@ const adminAvatar = await getImage({
             <button type="button" class="chat-popover-item" role="menuitem" data-quick-target="dm">
               Direct Line · Corey Mylchreest
             </button>
-            <button type="button" class="chat-popover-item" role="menuitem" data-quick-target="salon">
-              # The Salon
-            </button>
-            <button type="button" class="chat-popover-item" role="menuitem" data-quick-target="stage-screen">
-              # Stage &amp; Screen
-            </button>
             <button type="button" class="chat-popover-item" role="menuitem" data-quick-target="announcements">
               ✦ Announcements
             </button>
@@ -92,7 +86,7 @@ const adminAvatar = await getImage({
         <p class="chat-gate-eyebrow">Authentication</p>
         <h2 class="chat-gate-heading">Sign in to open The Chat</h2>
         <p class="chat-gate-copy">
-          Sign in with your approved membership email to read and post in club circles or message
+          Sign in with your approved membership email to read official Announcements or message
           Corey Mylchreest on your private Direct Line.
         </p>
         <div class="chat-gate-actions">
@@ -149,12 +143,12 @@ const adminAvatar = await getImage({
       data-admin-avatar={adminAvatar.src}
       hidden
     >
-      <!-- Left Sidebar: List View (Club Circles + Direct Line / Admin Member Threads) -->
+      <!-- Left Sidebar: List View (Announcements + Direct Line / Admin Member Threads) -->
       <aside class="inbox-sidebar" id="chat-sidebar" aria-label="Chat rooms and conversations">
         <div class="sidebar-group">
           <div class="sidebar-group-head">
-            <p class="sidebar-section-label">Club Circles</p>
-            <span class="sidebar-section-count">3</span>
+            <p class="sidebar-section-label">Announcements</p>
+            <span class="sidebar-section-count">1</span>
           </div>
           <div class="chat-list" id="room-tabs-list"></div>
         </div>
@@ -248,9 +242,9 @@ const adminAvatar = await getImage({
             <div class="thread-header-center">
               <span class="initials-avatar thread-header-avatar" id="thread-header-avatar" hidden></span>
               <div class="thread-header-titles">
-                <h2 class="thread-header-title" id="thread-header-title">The Salon</h2>
+                <h2 class="thread-header-title" id="thread-header-title">Announcements</h2>
                 <p class="thread-header-sub" id="thread-header-sub">
-                  Open conversation for approved members
+                  Official archive dispatches &amp; pinned notes
                 </p>
               </div>
             </div>
@@ -267,6 +261,10 @@ const adminAvatar = await getImage({
                 </svg>
               </button>
             </div>
+
+            <p class="thread-header-note" id="thread-header-note" hidden>
+              Keep your card number safe. It is your key to the Direct Line.
+            </p>
           </header>
 
           <!-- Search Sub-Bar -->
@@ -1161,6 +1159,19 @@ const adminAvatar = await getImage({
       max-width: 100%;
       width: 100%;
       text-align: center;
+    }
+
+    .chat-day-app .thread-header-note {
+      grid-column: 1 / -1;
+      margin: 2px 0 0;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--chat-muted);
+      text-align: center;
+    }
+
+    .chat-day-app .thread-header-note[hidden] {
+      display: none;
     }
 
     .chat-day-app .thread-header-avatar.initials-avatar {
@@ -2060,6 +2071,7 @@ const adminAvatar = await getImage({
     const headerAvatar = document.getElementById('thread-header-avatar');
     const headerTitle = document.getElementById('thread-header-title');
     const headerSub = document.getElementById('thread-header-sub');
+    const headerNote = document.getElementById('thread-header-note');
     const searchInput = document.getElementById('chat-search') as HTMLInputElement | null;
 
     const newBtn = document.getElementById('chat-new-btn');
@@ -2101,13 +2113,14 @@ const adminAvatar = await getImage({
     let currentUserId: string | null = null;
     let currentMember: MemberDoc | null = null;
     let isAdmin = false;
-    let activeMode: ActiveMode = { kind: 'room', room: CLUB_ROOMS[1] }; // Default: The Salon
+    let activeMode: ActiveMode = { kind: 'room', room: CLUB_ROOMS[0] };
 
     // State caches
     let activeConv: ConversationDoc | null = null;
     let memberConvLoaded = false;
     let demoDmOpened = false;
     let pendingOpenMemberDm = false;
+    let pendingOpenAdminDm = false;
     let activeDmMember: MemberDoc | null = null;
     let activeMessages: UiMessage[] = [];
     let memberDmMessagesCache: UiMessage[] = [];
@@ -2128,8 +2141,6 @@ const adminAvatar = await getImage({
     // In-memory demo store
     const demoRoomStore: Record<string, UiMessage[]> = {
       announcements: DEMO_ROOM_MESSAGES.announcements.map((m) => ({ ...m, reactions: { ...(m.reactions || {}) } })),
-      salon: DEMO_ROOM_MESSAGES.salon.map((m) => ({ ...m, reactions: { ...(m.reactions || {}) } })),
-      'stage-screen': DEMO_ROOM_MESSAGES['stage-screen'].map((m) => ({ ...m, reactions: { ...(m.reactions || {}) } })),
     };
     let demoDmStore: UiMessage[] = DEMO_DM_MESSAGES.map((m) => ({ ...m }));
 
@@ -2390,6 +2401,7 @@ const adminAvatar = await getImage({
       activeConv = null;
       memberConvLoaded = false;
       pendingOpenMemberDm = false;
+      pendingOpenAdminDm = false;
       revokeTempPreviewUrl();
     }
 
@@ -3181,6 +3193,7 @@ const adminAvatar = await getImage({
       if (!headerTitle || !headerSub || !headerAvatar) return;
 
       if (activeMode.kind === 'room') {
+        if (headerNote) headerNote.hidden = true;
         headerAvatar.hidden = false;
         applyTextAvatar(
           headerAvatar,
@@ -3194,6 +3207,8 @@ const adminAvatar = await getImage({
         headerSub.textContent = activeMode.room.subtitle;
         return;
       }
+
+      if (headerNote) headerNote.hidden = false;
 
       if (isAdmin) {
         const name = activeDmMember?.display_name?.trim() || activeDmMember?.email || 'Member';
@@ -3314,7 +3329,7 @@ const adminAvatar = await getImage({
           }
 
           if (!activeConv && activeMode.kind === 'dm') {
-            void selectRoom(CLUB_ROOMS[1], false);
+            void selectRoom(CLUB_ROOMS[0], false);
           }
         },
         () => {
@@ -3624,6 +3639,12 @@ const adminAvatar = await getImage({
             }
           }
           rebuildAdminSummaries();
+          if (pendingOpenAdminDm) {
+            pendingOpenAdminDm = false;
+            if (dmSummaries[0]) {
+              openAdminThread(dmSummaries[0].conv, dmSummaries[0].member);
+            }
+          }
         },
         (err) => {
           if (dmListLoading) dmListLoading.hidden = true;
@@ -3634,21 +3655,34 @@ const adminAvatar = await getImage({
 
     function openInitialRequestedTarget() {
       const explicitMobileOpen = Boolean(requestedRoom);
-      if (requestedRoom === 'dm' && !isAdmin) {
+      const target = requestedRoom === 'announcements' ? 'announcements' : 'dm';
+
+      if (target === 'announcements') {
+        void selectRoom(CLUB_ROOMS[0], explicitMobileOpen);
+        return;
+      }
+
+      if (!isAdmin) {
         if (hasMemberDirectLine()) {
-          selectMemberDm(true);
+          selectMemberDm(explicitMobileOpen);
           return;
         }
         if (!demoMode && !memberConvLoaded) {
           pendingOpenMemberDm = true;
-        } else {
-          void selectRoom(CLUB_ROOMS[1], false);
-          focusDirectLineGate();
+          void selectRoom(CLUB_ROOMS[0], false);
           return;
         }
+        void selectRoom(CLUB_ROOMS[0], false);
+        focusDirectLineGate();
+        return;
       }
-      const match = CLUB_ROOMS.find((r) => r.id === requestedRoom) || CLUB_ROOMS[1];
-      void selectRoom(match, explicitMobileOpen);
+
+      if (dmSummaries[0]) {
+        openAdminThread(dmSummaries[0].conv, dmSummaries[0].member);
+        return;
+      }
+      pendingOpenAdminDm = true;
+      void selectRoom(CLUB_ROOMS[0], false);
     }
 
     function startDemoChat() {

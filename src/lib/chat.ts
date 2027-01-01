@@ -48,18 +48,6 @@ export const CLUB_ROOMS: ClubRoomMeta[] = [
     subtitle: 'Official archive dispatches & pinned notes',
     readOnlyForMembers: true,
   },
-  {
-    id: 'salon',
-    label: 'The Salon',
-    subtitle: 'Open conversation for approved members',
-    readOnlyForMembers: false,
-  },
-  {
-    id: 'stage-screen',
-    label: 'Stage & Screen',
-    subtitle: 'Theatre, filmography & performance chat',
-    readOnlyForMembers: false,
-  },
 ];
 
 export interface ReplyPreview {
@@ -112,56 +100,6 @@ export const DEMO_ROOM_MESSAGES: Record<string, RoomMessageDoc[]> = {
       body: 'Screening note: Our weekend watch-along thread for Queen Charlotte (Episodes 1–3) is open in #Stage & Screen.',
       created_at: minsAgo(90),
       reactions: { '🎬': ['demo-a', 'demo-d'], '👏': ['demo-b'] },
-    },
-  ],
-  salon: [
-    {
-      id: 'demo-sal-1',
-      conversation_id: 'salon',
-      sender: 'member',
-      author_name: 'Clara Vance',
-      author_uid: 'demo-clara',
-      body: 'The velvet crimson and botanical green palette in this new salon feels like sitting inside Wyndham’s Theatre right before curtain.',
-      created_at: minsAgo(75),
-      reactions: { '🎭': ['demo-julian'], '❤️': ['demo-clara'] },
-    },
-    {
-      id: 'demo-sal-2',
-      conversation_id: 'salon',
-      sender: 'member',
-      author_name: 'Julian Mercer',
-      author_uid: 'demo-julian',
-      body: 'Agreed! And clicking any portrait in the Gallery lightbox makes the London daylight sittings look incredible.',
-      created_at: minsAgo(48),
-      reply_to: {
-        id: 'demo-sal-1',
-        author: 'Clara Vance',
-        snippet: 'The velvet crimson and botanical green palette in this new salon...',
-      },
-      reactions: { '✨': ['demo-clara'] },
-    },
-  ],
-  'stage-screen': [
-    {
-      id: 'demo-ss-1',
-      conversation_id: 'stage-screen',
-      sender: 'member',
-      author_name: 'Amara Cole',
-      author_uid: 'demo-amara',
-      body: 'Rewatching My Oxford Year this week — the quiet pacing in the cloister scenes reminds me so much of the restraint he brought to King George III.',
-      created_at: minsAgo(62),
-      reactions: { '🎬': ['demo-clara', 'demo-julian'], '❤️': ['demo-amara'] },
-    },
-    {
-      id: 'demo-ss-2',
-      conversation_id: 'stage-screen',
-      sender: 'admin',
-      author_name: ADMIN_DISPLAY_NAME,
-      author_uid: 'admin-desk',
-      body: 'Pinned question for the circle: Which scene shows the sharpest contrast between his RADA stage training and screen naturalism?',
-      created_at: minsAgo(25),
-      pinned: true,
-      reactions: { '👏': ['demo-amara'] },
     },
   ],
 };

@@ -108,6 +108,22 @@ import gallery13 from '../../assets/gallery-13.jpg';
             </div>
           </form>
         </div>
+
+        <div class="auth-panel" id="join-success-panel" hidden>
+          <p class="eyebrow">Application received</p>
+          <h2 class="section-heading" style="margin-top: 0.55rem;">Your card has been reserved</h2>
+          <p class="holding-number" id="join-success-card-no">CM 000000</p>
+          <p class="club-note" style="margin-top: 1rem;">
+            Keep your card number safe. It is your key to the Direct Line.
+          </p>
+          <p class="club-note" style="margin-top: 0.75rem;">
+            Your membership is under review. Once an administrator approves your profile, the
+            Members’ Room and Direct Line will unlock automatically.
+          </p>
+          <div class="action-row" style="margin-top: 1.25rem;">
+            <a class="btn btn--primary" href="/club/room/">Continue to Members’ Room &rarr;</a>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -127,6 +143,9 @@ import gallery13 from '../../assets/gallery-13.jpg';
       markHasSession,
     } from '../../lib/firebase';
 
+    const formPanel = document.getElementById('join-form-panel');
+    const successPanel = document.getElementById('join-success-panel');
+    const successCardNo = document.getElementById('join-success-card-no');
     const form = document.getElementById('join-form') as HTMLFormElement | null;
     const nameInput = document.getElementById('join-display-name') as HTMLInputElement | null;
     const emailInput = document.getElementById('join-email') as HTMLInputElement | null;
@@ -218,7 +237,13 @@ import gallery13 from '../../assets/gallery-13.jpg';
         });
 
         markHasSession();
-        window.location.assign('/club/room/');
+        if (sessionBanner) sessionBanner.hidden = true;
+        if (formPanel) formPanel.hidden = true;
+        if (successCardNo) successCardNo.textContent = card_no;
+        if (successPanel) {
+          successPanel.hidden = false;
+          successPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
       } catch (err) {
         submitting = false;
         showError(

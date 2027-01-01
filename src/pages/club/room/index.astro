@@ -128,6 +128,9 @@ import gallery04 from '../../../assets/gallery-04.jpg';
           Your numbered card has been reserved. Once an administrator approves your profile, this
           room and The Chat will unlock automatically.
         </p>
+        <p class="club-note" style="margin-top: 0.75rem;">
+          Keep your card number safe. It is your key to the Direct Line.
+        </p>
       </div>
 
       <!-- Inactive / removed membership panel -->
@@ -187,34 +190,18 @@ import gallery04 from '../../../assets/gallery-04.jpg';
           </div>
         </div>
 
-        <!-- Chat Circles Launcher -->
+        <!-- Direct Line Launcher -->
         <div id="room-circles-section" style="margin-top: clamp(3rem, 6vw, 4.5rem); padding-top: 2.5rem; border-top: 1px solid var(--line-dark);">
           <div class="split-header" style="margin-bottom: 1.75rem;">
             <div>
-              <p class="eyebrow">Live Community Circles</p>
+              <p class="eyebrow">Private Thread</p>
               <h2 class="section-heading" style="margin-top: 0.5rem;">
-                Choose a <em>Room</em>
+                Your <em>Direct Line</em>
               </h2>
             </div>
           </div>
 
           <div class="circle-grid" id="room-circles-grid">
-            {
-              SITE.club.circles.map((circle) => (
-                <a
-                  class={`circle-card ${circle.accent === 'crimson' ? 'circle-card--crimson' : ''}`}
-                  data-room-link={circle.id}
-                  href={`/club/room/chat/?room=${circle.id}`}
-                >
-                  <p class="eyebrow">{circle.eyebrow}</p>
-                  <h3 class="circle-card-title"># {circle.label}</h3>
-                  <p class="circle-card-desc">{circle.description}</p>
-                  <span class="circle-card-foot">
-                    {circle.readOnlyForMembers ? 'Read dispatches' : 'Open room'} &rarr;
-                  </span>
-                </a>
-              ))
-            }
             <a
               class="circle-card"
               data-room-link="dm"
@@ -357,7 +344,7 @@ import gallery04 from '../../../assets/gallery-04.jpg';
         chatCta.href = isDemo ? '/club/room/chat/?demo=1' : '/club/room/chat/';
       }
       for (const a of roomLinks) {
-        const roomId = a.dataset.roomLink || 'salon';
+        const roomId = a.dataset.roomLink || 'dm';
         a.href = isDemo
           ? `/club/room/chat/?room=${roomId}&demo=1`
           : `/club/room/chat/?room=${roomId}`;
