@@ -5,6 +5,7 @@ export const MEDIA_LIMITS = {
 } as const;
 
 const MAX_IMAGE_EDGE = 1200;
+const RETRY_IMAGE_EDGE = Math.round(MAX_IMAGE_EDGE * 0.75);
 const WEBP_QUALITIES = [0.72, 0.55, 0.4] as const;
 
 export interface CompressedImage {
@@ -59,9 +60,46 @@ function readBlobAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+async function encodeAtMaxEdge(
+  img: HTMLImageElement,
+  naturalW: number,
+  naturalH: number,
+  maxEdge: number
+): Promise<CompressedImage | null> {
+  const longestEdge = Math.max(naturalW, naturalH);
+  const scale = longestEdge > maxEdge ? maxEdge / longestEdge : 1;
+  const w = Math.max(1, Math.round(naturalW * scale));
+  const h = Math.max(1, Math.round(naturalH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas 2D context is unavailable.');
+  }
+  ctx.drawImage(img, 0, 0, w, h);
+
+  for (const quality of WEBP_QUALITIES) {
+    const blob = await canvasToBlob(canvas, 'image/webp', quality);
+    const data = await readBlobAsDataUrl(blob);
+    if (dataUrlBytes(data) <= MEDIA_LIMITS.imageBytes) {
+      return {
+        data,
+        mime: blob.type || 'image/webp',
+        w,
+        h,
+      };
+    }
+  }
+
+  return null;
+}
+
 /**
  * Compresses an image File into a WebP data URL capped at 1200px on its
- * longest edge (without upscaling) and stepping down quality to fit within
+ * longest edge (without upscaling), stepping down quality and retrying once
+ * with MAX_IMAGE_EDGE reduced by 25% if the data URL still exceeds
  * MEDIA_LIMITS.imageBytes.
  */
 export async function compressImage(
@@ -72,9 +110,6 @@ export async function compressImage(
   }
 
   const objectUrl = URL.createObjectURL(file);
-  let canvas: HTMLCanvasElement;
-  let w: number;
-  let h: number;
 
   try {
     const img = await loadImage(objectUrl);
@@ -85,39 +120,22 @@ export async function compressImage(
       throw new Error('Invalid image dimensions.');
     }
 
-    const longestEdge = Math.max(naturalW, naturalH);
-    const scale = longestEdge > MAX_IMAGE_EDGE ? MAX_IMAGE_EDGE / longestEdge : 1;
-    w = Math.max(1, Math.round(naturalW * scale));
-    h = Math.max(1, Math.round(naturalH * scale));
-
-    canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('Canvas 2D context is unavailable.');
+    const firstPass = await encodeAtMaxEdge(img, naturalW, naturalH, MAX_IMAGE_EDGE);
+    if (firstPass) {
+      return firstPass;
     }
-    ctx.drawImage(img, 0, 0, w, h);
+
+    const retryPass = await encodeAtMaxEdge(img, naturalW, naturalH, RETRY_IMAGE_EDGE);
+    if (retryPass) {
+      return retryPass;
+    }
+
+    throw new Error(
+      'Image still exceeds the 700 KB limit after compression. Please choose a smaller photo.'
+    );
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
-
-  let blob = await canvasToBlob(canvas, 'image/webp', WEBP_QUALITIES[0]);
-  for (
-    let i = 1;
-    i < WEBP_QUALITIES.length && blob.size > MEDIA_LIMITS.imageBytes;
-    i++
-  ) {
-    blob = await canvasToBlob(canvas, 'image/webp', WEBP_QUALITIES[i]);
-  }
-
-  const data = await readBlobAsDataUrl(blob);
-  return {
-    data,
-    mime: blob.type || 'image/webp',
-    w,
-    h,
-  };
 }
 
 /**
