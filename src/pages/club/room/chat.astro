@@ -2,25 +2,20 @@
 import { getImage } from 'astro:assets';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import adminPortrait from '../../../assets/hero-portrait.jpg';
-import workSevenDials from '../../../assets/work-seven-dials.jpg';
 
 const adminAvatar = await getImage({
   src: adminPortrait,
-  width: 120,
+  width: 160,
   format: 'webp',
-  quality: 82,
+  quality: 84,
 });
 ---
 
 <BaseLayout
   title="The Chat — Corey Mylchreest Club"
-  description="Members-only multi-room Chat Salon and private Direct Line."
+  description="Members-only Announcements and private Direct Line."
   noindex
-  backdrop={workSevenDials}
-  backdropAlt="Interwar English country manor drawing room bathed in amber window light"
-  backdropPositionDesktop="50% 45%"
-  backdropPositionMobile="50% 45%"
-  backdropTint="noir"
+  plain
 >
   <section id="chat-workspace" class="chat-day-app" aria-label="Club Chat">
     <!-- Top App Header (visible on gates, desktop sidebar view, and mobile list view) -->
@@ -429,13 +424,28 @@ const adminAvatar = await getImage({
     /* ========================================================================
        LIGHT DAYTIME APP THEME — SCOPED STRICTLY TO /club/room/chat/
        ======================================================================== */
+    html.is-plain-surface,
+    html:has(.chat-day-app),
+    body.is-plain-surface,
     body:has(.chat-day-app) {
       background: #ffffff;
+      background-color: #ffffff;
+      background-image: none;
       color: #0f172a;
       overflow-x: hidden;
     }
 
+    body.is-plain-surface .fixed-stage,
+    body.is-plain-surface .fixed-stage-tint,
+    body.is-plain-surface .fixed-stage-grain,
+    body.is-plain-surface .film-grain,
+    body.is-plain-surface .scroll-progress,
+    body.is-plain-surface .site-header,
+    body.is-plain-surface .menu-overlay,
+    body.is-plain-surface .site-footer,
     body:has(.chat-day-app) .fixed-stage,
+    body:has(.chat-day-app) .fixed-stage-tint,
+    body:has(.chat-day-app) .fixed-stage-grain,
     body:has(.chat-day-app) .film-grain,
     body:has(.chat-day-app) .scroll-progress,
     body:has(.chat-day-app) .site-header,
@@ -444,11 +454,13 @@ const adminAvatar = await getImage({
       display: none !important;
     }
 
+    body.is-plain-surface .site-main,
     body:has(.chat-day-app) .site-main {
       padding: 0;
       margin: 0;
       min-height: 100dvh;
       background: #ffffff;
+      background-image: none;
     }
 
     .chat-day-app {
@@ -467,7 +479,8 @@ const adminAvatar = await getImage({
       flex-direction: column;
       min-height: 100dvh;
       height: 100dvh;
-      background: var(--chat-bg);
+      background: #ffffff;
+      background-image: none;
       color: var(--chat-ink);
       font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
     }
@@ -1175,15 +1188,29 @@ const adminAvatar = await getImage({
     }
 
     .chat-day-app .thread-header-avatar.initials-avatar {
-      width: 34px;
-      height: 34px;
-      font-size: 13px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-size: 14px;
       border: 1px solid var(--chat-hairline);
     }
 
     .chat-day-app .thread-header-avatar.initials-avatar--photo {
-      border-color: var(--chat-champagne);
+      padding: 0;
+      border: 1.5px solid var(--chat-champagne);
       box-shadow: 0 0 0 1px rgba(214, 173, 102, 0.35);
+      background: var(--chat-panel);
+    }
+
+    .chat-day-app .thread-header-avatar.initials-avatar--photo img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: 50% 20%;
     }
 
     .chat-day-app .thread-back-btn {
@@ -1277,7 +1304,8 @@ const adminAvatar = await getImage({
       min-height: 0;
       display: flex;
       flex-direction: column;
-      background: var(--chat-bg);
+      background: #ffffff;
+      background-image: none;
     }
 
     .chat-day-app .chat-watermark {
@@ -1296,6 +1324,7 @@ const adminAvatar = await getImage({
       flex-direction: column;
       gap: 14px;
       background: transparent;
+      background-image: none;
     }
 
     .chat-day-app .msg-stream .state-empty {
@@ -1615,7 +1644,9 @@ const adminAvatar = await getImage({
       gap: 10px;
       padding: 10px 14px;
       border-top: 1px solid var(--chat-hairline);
-      background: var(--chat-bg);
+      background: #ffffff;
+      background-image: none;
+      backdrop-filter: none;
       flex-shrink: 0;
     }
 
@@ -1853,10 +1884,11 @@ const adminAvatar = await getImage({
       display: none;
       grid-template-columns: repeat(4, 1fr);
       align-items: center;
-      background: var(--chat-bg);
+      min-height: calc(56px + env(safe-area-inset-bottom, 0px));
+      background: #ffffff;
       border-top: 1px solid var(--chat-hairline);
-      padding: 6px max(4px, env(safe-area-inset-right, 0px))
-        max(8px, env(safe-area-inset-bottom, 0px))
+      padding: 0 max(4px, env(safe-area-inset-right, 0px))
+        env(safe-area-inset-bottom, 0px)
         max(4px, env(safe-area-inset-left, 0px));
       flex-shrink: 0;
       z-index: 25;
@@ -1867,7 +1899,7 @@ const adminAvatar = await getImage({
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 48px;
+      min-height: 56px;
       gap: 3px;
       padding: 6px 4px;
       border: 0;
@@ -2672,6 +2704,10 @@ const adminAvatar = await getImage({
         activeMode.kind === 'room' && activeMode.room.readOnlyForMembers && !isAdmin;
       if (readonlyBar) readonlyBar.hidden = !readOnly;
       if (composerForm) composerForm.hidden = readOnly;
+      if (composerInput) {
+        composerInput.placeholder =
+          activeMode.kind === 'dm' && !isAdmin ? 'Message Corey…' : 'Message…';
+      }
       if (readOnly) {
         toggleAttachSheet(false);
         clearPendingImage();
@@ -2769,7 +2805,12 @@ const adminAvatar = await getImage({
       el.replaceChildren(document.createTextNode(text));
     }
 
-    function applyPortraitAvatar(el: HTMLElement, src: string, fallbackText = 'CM') {
+    function applyPortraitAvatar(
+      el: HTMLElement,
+      src: string,
+      fallbackText = 'CM',
+      opts?: { size?: number; eager?: boolean; alt?: string }
+    ) {
       if (!src) {
         applyTextAvatar(el, fallbackText, ADMIN_AVATAR_COLOUR.bg, ADMIN_AVATAR_COLOUR.fg);
         return;
@@ -2779,8 +2820,12 @@ const adminAvatar = await getImage({
       el.style.removeProperty('color');
       const img = document.createElement('img');
       img.src = src;
-      img.alt = '';
-      img.loading = 'lazy';
+      img.alt = opts?.alt ?? '';
+      if (opts?.size) {
+        img.width = opts.size;
+        img.height = opts.size;
+      }
+      img.loading = opts?.eager ? 'eager' : 'lazy';
       img.decoding = 'async';
       el.replaceChildren(img);
     }
@@ -3227,7 +3272,11 @@ const adminAvatar = await getImage({
       }
 
       headerAvatar.hidden = false;
-      applyPortraitAvatar(headerAvatar, adminAvatarUrl, 'CM');
+      applyPortraitAvatar(headerAvatar, adminAvatarUrl, 'CM', {
+        size: 40,
+        eager: true,
+        alt: ADMIN_DISPLAY_NAME,
+      });
       headerAvatar.classList.add('thread-header-avatar');
       headerTitle.className = 'thread-header-title thread-header-title--admin';
       const officialTag = document.createElement('span');

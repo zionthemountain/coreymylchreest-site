@@ -32,6 +32,7 @@ interface Props {
   backdropPositionMobile?: string;
   backdropTint?: 'forest' | 'crimson' | 'terracotta' | 'gold' | 'noir';
   backdropVideo?: string;
+  plain?: boolean;
   ogImage?: ImageMetadata;
   ogImageAlt?: string;
 }
@@ -48,6 +49,7 @@ const {
   backdropPositionMobile = backdropPosition,
   backdropTint = 'forest',
   backdropVideo,
+  plain = false,
   ogImage: customOgImage,
   ogImageAlt = 'Portrait of Corey Mylchreest in a dark wool coat',
 } = Astro.props;
@@ -112,7 +114,7 @@ const isCurrent = (href: string) => {
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class={plain ? 'is-plain-surface' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -137,7 +139,7 @@ const isCurrent = (href: string) => {
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content={SITE.shortName} />
-    <meta name="theme-color" content="#0D110F" />
+    <meta name="theme-color" content={plain ? '#FFFFFF' : '#0D110F'} />
     {!noindex && <link rel="canonical" href={canonicalURL.toString()} />}
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM Overview" />
@@ -164,81 +166,87 @@ const isCurrent = (href: string) => {
     </script>
     <slot name="head" />
   </head>
-  <body id="top">
-    <!-- Fixed Non-Scrollable Full-Bleed Photographic Stage -->
-    <div class="fixed-stage" data-tint={backdropTint} aria-hidden="true">
-      <div
-        class="fixed-stage-media"
-        style={`--stage-pos-desktop: ${backdropPositionDesktop}; --stage-pos-mobile: ${backdropPositionMobile};`}
-      >
-        {
-          backdropDesktop ? (
-            <>
-              <Picture
-                class="stage-img-mobile"
-                src={backdrop}
-                formats={['avif', 'webp']}
-                fallbackFormat="webp"
-                widths={[640, 1080, 1440]}
-                sizes="100vw"
-                quality={78}
-                alt={backdropAlt}
-                loading="eager"
-                fetchpriority="high"
-              />
-              <Picture
-                class="stage-img-desktop"
-                src={backdropDesktop}
-                formats={['avif', 'webp']}
-                fallbackFormat="webp"
-                widths={[640, 1080, 1440]}
-                sizes="100vw"
-                quality={78}
-                alt={backdropAlt}
-                loading="eager"
-                fetchpriority="high"
-              />
-            </>
-          ) : (
-            <Picture
-              src={backdrop}
-              formats={['avif', 'webp']}
-              fallbackFormat="webp"
-              widths={[640, 1080, 1440]}
-              sizes="100vw"
-              quality={78}
-              alt={backdropAlt}
-              loading="eager"
-              fetchpriority="high"
-            />
-          )
-        }
-        {
-          backdropVideo && (
-            <video
-              class="fixed-stage-video"
-              src={backdropVideo}
-              autoplay
-              muted
-              loop
-              playsinline
-              preload="metadata"
-            />
-          )
-        }
-      </div>
-      <div class="fixed-stage-tint"></div>
-      <div class="fixed-stage-grain"></div>
-      <div class="fixed-stage-scrim"></div>
-      <div class="fixed-stage-depth"></div>
-      <div class="fixed-stage-vignette"></div>
-    </div>
+  <body id="top" class={plain ? 'is-plain-surface' : undefined}>
+    {
+      !plain && (
+        <>
+          <!-- Fixed Non-Scrollable Full-Bleed Photographic Stage -->
+          <div class="fixed-stage" data-tint={backdropTint} aria-hidden="true">
+            <div
+              class="fixed-stage-media"
+              style={`--stage-pos-desktop: ${backdropPositionDesktop}; --stage-pos-mobile: ${backdropPositionMobile};`}
+            >
+              {
+                backdropDesktop ? (
+                  <>
+                    <Picture
+                      class="stage-img-mobile"
+                      src={backdrop}
+                      formats={['avif', 'webp']}
+                      fallbackFormat="webp"
+                      widths={[640, 1080, 1440]}
+                      sizes="100vw"
+                      quality={78}
+                      alt={backdropAlt}
+                      loading="eager"
+                      fetchpriority="high"
+                    />
+                    <Picture
+                      class="stage-img-desktop"
+                      src={backdropDesktop}
+                      formats={['avif', 'webp']}
+                      fallbackFormat="webp"
+                      widths={[640, 1080, 1440]}
+                      sizes="100vw"
+                      quality={78}
+                      alt={backdropAlt}
+                      loading="eager"
+                      fetchpriority="high"
+                    />
+                  </>
+                ) : (
+                  <Picture
+                    src={backdrop}
+                    formats={['avif', 'webp']}
+                    fallbackFormat="webp"
+                    widths={[640, 1080, 1440]}
+                    sizes="100vw"
+                    quality={78}
+                    alt={backdropAlt}
+                    loading="eager"
+                    fetchpriority="high"
+                  />
+                )
+              }
+              {
+                backdropVideo && (
+                  <video
+                    class="fixed-stage-video"
+                    src={backdropVideo}
+                    autoplay
+                    muted
+                    loop
+                    playsinline
+                    preload="metadata"
+                  />
+                )
+              }
+            </div>
+            <div class="fixed-stage-tint"></div>
+            <div class="fixed-stage-grain"></div>
+            <div class="fixed-stage-scrim"></div>
+            <div class="fixed-stage-depth"></div>
+            <div class="fixed-stage-vignette"></div>
+          </div>
 
-    <!-- Subtle 35mm Film Grain -->
-    <div class="film-grain" aria-hidden="true"></div>
+          <!-- Subtle 35mm Film Grain -->
+          <div class="film-grain" aria-hidden="true"></div>
 
-    <!-- Burnished Gold Scroll Progress Hairline -->
-    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+          <!-- Burnished Gold Scroll Progress Hairline -->
+          <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+        </>
+      )
+    }
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     <header class="site-header">
