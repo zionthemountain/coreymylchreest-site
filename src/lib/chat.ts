@@ -326,7 +326,7 @@ export function formatSnippet(msg: MessageDoc | null | undefined): string {
     const full = prefix + body;
     return full.length > 56 ? `${full.slice(0, 55)}…` : full;
   }
-  if (msg.image_url) return `${prefix}Image`;
+  if (msg.image_data || msg.image_url) return `${prefix}Image`;
   if (msg.audio_url) return `${prefix}Voice note`;
   return `${prefix}Message`;
 }

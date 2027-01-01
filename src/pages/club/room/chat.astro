@@ -300,22 +300,86 @@ const adminAvatar = await getImage({
             # Announcements is read-only for members. Only official posts appear here.
           </div>
 
-          <!-- Composer: Rounded input on #F7F8FA + Dark circular send button -->
+          <!-- Attached Image Preview Tray -->
+          <div class="composer-media-tray" id="composer-media-tray" hidden>
+            <div class="composer-media-thumb-wrap">
+              <img
+                class="composer-media-thumb"
+                id="composer-media-thumb"
+                alt="Selected photo preview"
+                hidden
+              />
+              <button
+                type="button"
+                class="composer-media-cancel"
+                id="composer-media-cancel"
+                aria-label="Remove attached photo"
+              >
+                &times;
+              </button>
+            </div>
+            <span class="composer-media-meta" id="composer-media-meta"></span>
+          </div>
+
+          <!-- Composer: Attach '+' button + Rounded input on #F7F8FA + Dark circular send button -->
           <form class="inbox-composer" id="chat-composer">
+            <button
+              type="button"
+              class="composer-attach-btn"
+              id="composer-attach-btn"
+              aria-label="Attach photo"
+              aria-expanded="false"
+              aria-controls="attach-sheet"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
             <label class="sr-only" for="composer-input">Message</label>
             <textarea
               id="composer-input"
               name="body"
               rows="1"
               placeholder="Message…"
-              required
             ></textarea>
             <button class="composer-send-btn" id="composer-send" type="submit" aria-label="Send message">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="composer-send-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 19V5" />
                 <path d="M5 12l7-7 7 7" />
               </svg>
+              <span class="composer-send-status" hidden>Compressing…</span>
             </button>
+
+            <div class="attach-sheet" id="attach-sheet" role="menu" aria-label="Attach media" hidden>
+              <label class="attach-sheet-item" role="menuitem">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="M21 15l-5-5L5 21" />
+                </svg>
+                <span>Photo</span>
+                <input
+                  id="attach-photo-input"
+                  class="sr-only"
+                  type="file"
+                  accept="image/*"
+                />
+              </label>
+              <label class="attach-sheet-item" role="menuitem">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span>Camera</span>
+                <input
+                  id="attach-camera-input"
+                  class="sr-only"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                />
+              </label>
+            </div>
           </form>
         </div>
       </div>
@@ -1364,9 +1428,20 @@ const adminAvatar = await getImage({
     }
 
     .chat-day-app .msg-media-img {
+      display: block;
+      max-width: min(100%, 22rem);
+      height: auto;
       margin-top: 8px;
       border-radius: 12px;
       border: 1px solid var(--chat-hairline);
+    }
+
+    .chat-day-app .msg-media-img:first-child {
+      margin-top: 0;
+    }
+
+    .chat-day-app .msg-media-img + .msg-body {
+      margin-top: 8px;
     }
 
     /* Reactions & Inline Actions */
@@ -1456,7 +1531,74 @@ const adminAvatar = await getImage({
       font-size: 13px;
     }
 
+    .chat-day-app .composer-media-tray {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--chat-hairline);
+      background: var(--chat-panel);
+      flex-shrink: 0;
+    }
+
+    .chat-day-app .composer-media-tray[hidden] {
+      display: none;
+    }
+
+    .chat-day-app .composer-media-thumb-wrap {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+    }
+
+    .chat-day-app .composer-media-thumb {
+      width: 64px;
+      height: 64px;
+      display: block;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--chat-hairline);
+      background: var(--chat-bg);
+    }
+
+    .chat-day-app .composer-media-thumb[hidden] {
+      display: none;
+    }
+
+    .chat-day-app .composer-media-cancel {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 2px solid var(--chat-panel);
+      border-radius: 50%;
+      background: var(--chat-ink);
+      color: #ffffff;
+      font-size: 15px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .chat-day-app .composer-media-cancel:hover {
+      opacity: 0.88;
+    }
+
+    .chat-day-app .composer-media-meta {
+      font-size: 13px;
+      color: var(--chat-muted);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .chat-day-app .inbox-composer {
+      position: relative;
       display: flex;
       align-items: flex-end;
       gap: 10px;
@@ -1464,6 +1606,83 @@ const adminAvatar = await getImage({
       border-top: 1px solid var(--chat-hairline);
       background: var(--chat-bg);
       flex-shrink: 0;
+    }
+
+    .chat-day-app .composer-attach-btn {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 2px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--chat-ink);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 140ms ease;
+    }
+
+    .chat-day-app .composer-attach-btn:hover {
+      background: var(--chat-panel);
+    }
+
+    .chat-day-app .composer-attach-btn:active {
+      transform: scale(0.95);
+    }
+
+    .chat-day-app .composer-attach-btn svg {
+      transition: transform 160ms ease;
+    }
+
+    .chat-day-app .composer-attach-btn[aria-expanded='true'] svg {
+      transform: rotate(45deg);
+    }
+
+    .chat-day-app .attach-sheet {
+      position: absolute;
+      left: 14px;
+      bottom: calc(100% + 8px);
+      min-width: 176px;
+      padding: 6px;
+      background: var(--chat-bg);
+      border: 1px solid var(--chat-hairline);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 35;
+    }
+
+    .chat-day-app .attach-sheet[hidden] {
+      display: none;
+    }
+
+    .chat-day-app .attach-sheet-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      color: var(--chat-ink);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+
+    .chat-day-app .attach-sheet-item:hover,
+    .chat-day-app .attach-sheet-item:focus-within {
+      background: var(--chat-panel);
+    }
+
+    .chat-day-app .attach-sheet-item:focus-within {
+      outline: 2px solid rgba(15, 23, 42, 0.25);
+      outline-offset: -2px;
     }
 
     .chat-day-app .inbox-composer textarea {
@@ -1516,6 +1735,24 @@ const adminAvatar = await getImage({
     .chat-day-app .composer-send-btn:disabled {
       opacity: 0.4;
       cursor: not-allowed;
+    }
+
+    .chat-day-app .composer-send-btn.is-compressing {
+      width: auto;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0.72;
+      cursor: wait;
+    }
+
+    .chat-day-app .composer-send-btn.is-compressing .composer-send-icon {
+      display: none;
+    }
+
+    .chat-day-app .composer-send-status[hidden] {
+      display: none;
     }
 
     /* Overlay Sheet (English / Settings) */
@@ -1760,6 +1997,12 @@ const adminAvatar = await getImage({
       type MemberDoc,
       type MessageSender,
     } from '../../../lib/firebase';
+    import {
+      compressImage,
+      dataUrlBytes,
+      MEDIA_LIMITS,
+      type CompressedImage,
+    } from '../../../lib/media';
 
     interface UiMessage extends RoomMessageDoc {
       _optimistic?: 'sending';
@@ -1836,8 +2079,17 @@ const adminAvatar = await getImage({
     const replyCancel = document.getElementById('composer-reply-cancel');
     const readonlyBar = document.getElementById('composer-readonly');
     const composerForm = document.getElementById('chat-composer') as HTMLFormElement | null;
+    const composerAttachBtn = document.getElementById('composer-attach-btn') as HTMLButtonElement | null;
+    const attachSheet = document.getElementById('attach-sheet');
+    const attachPhotoInput = document.getElementById('attach-photo-input') as HTMLInputElement | null;
+    const attachCameraInput = document.getElementById('attach-camera-input') as HTMLInputElement | null;
+    const mediaTray = document.getElementById('composer-media-tray');
+    const mediaThumb = document.getElementById('composer-media-thumb') as HTMLImageElement | null;
+    const mediaCancelBtn = document.getElementById('composer-media-cancel') as HTMLButtonElement | null;
+    const mediaMeta = document.getElementById('composer-media-meta');
     const composerInput = document.getElementById('composer-input') as HTMLTextAreaElement | null;
     const composerSend = document.getElementById('composer-send') as HTMLButtonElement | null;
+    const composerSendStatus = composerSend?.querySelector<HTMLElement>('.composer-send-status') ?? null;
 
     const isLocalHost =
       window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -1861,6 +2113,10 @@ const adminAvatar = await getImage({
     let memberDmMessagesCache: UiMessage[] = [];
     let searchTerm = '';
     let pendingReply: ReplyPreview | null = null;
+    let pendingImage: CompressedImage | null = null;
+    let isCompressingImage = false;
+    let compressGen = 0;
+    let tempPreviewObjectUrl: string | null = null;
     let openMenuMsgId: string | null = null;
     let forceScrollNext = true;
 
@@ -2134,6 +2390,7 @@ const adminAvatar = await getImage({
       activeConv = null;
       memberConvLoaded = false;
       pendingOpenMemberDm = false;
+      revokeTempPreviewUrl();
     }
 
     function hasMemberDirectLine(): boolean {
@@ -2275,11 +2532,138 @@ const adminAvatar = await getImage({
 
     replyCancel?.addEventListener('click', () => setPendingReply(null));
 
+    function revokeTempPreviewUrl() {
+      if (tempPreviewObjectUrl) {
+        URL.revokeObjectURL(tempPreviewObjectUrl);
+        tempPreviewObjectUrl = null;
+      }
+    }
+
+    function setCompressingState(compressing: boolean) {
+      isCompressingImage = compressing;
+      if (!composerSend) return;
+      composerSend.classList.toggle('is-compressing', compressing);
+      composerSend.disabled = compressing;
+      composerSend.setAttribute('aria-label', compressing ? 'Compressing image' : 'Send message');
+      if (composerSendStatus) {
+        composerSendStatus.hidden = !compressing;
+      }
+    }
+
+    function toggleAttachSheet(forceOpen?: boolean) {
+      if (!attachSheet || !composerAttachBtn) return;
+      const next = typeof forceOpen === 'boolean' ? forceOpen : attachSheet.hidden;
+      attachSheet.hidden = !next;
+      composerAttachBtn.setAttribute('aria-expanded', String(next));
+    }
+
+    function clearPendingImage() {
+      compressGen++;
+      revokeTempPreviewUrl();
+      pendingImage = null;
+      setCompressingState(false);
+      if (mediaThumb) {
+        mediaThumb.removeAttribute('src');
+        mediaThumb.hidden = true;
+      }
+      if (mediaMeta) mediaMeta.textContent = '';
+      if (mediaTray) mediaTray.hidden = true;
+    }
+
+    function showPendingImagePreview(img: CompressedImage, bytes: number) {
+      revokeTempPreviewUrl();
+      pendingImage = img;
+      if (mediaThumb) {
+        mediaThumb.src = img.data;
+        mediaThumb.hidden = false;
+      }
+      if (mediaMeta) {
+        const kb = Math.max(1, Math.round(bytes / 1024));
+        mediaMeta.textContent = `${img.w} × ${img.h} · ${kb} KB`;
+      }
+      if (mediaTray) mediaTray.hidden = false;
+    }
+
+    async function handleSelectedImageFile(file: File | undefined) {
+      toggleAttachSheet(false);
+      if (!file) return;
+      setAlert(null);
+
+      const myGen = ++compressGen;
+      revokeTempPreviewUrl();
+      pendingImage = null;
+      setCompressingState(true);
+
+      if (file.type && file.type.startsWith('image/')) {
+        tempPreviewObjectUrl = URL.createObjectURL(file);
+        if (mediaThumb) {
+          mediaThumb.src = tempPreviewObjectUrl;
+          mediaThumb.hidden = false;
+        }
+        if (mediaMeta) mediaMeta.textContent = 'Compressing photo…';
+        if (mediaTray) mediaTray.hidden = false;
+      } else if (mediaTray) {
+        mediaTray.hidden = true;
+      }
+
+      try {
+        const compressed = await compressImage(file);
+        if (myGen !== compressGen) return;
+
+        const bytes = dataUrlBytes(compressed.data);
+        if (bytes > MEDIA_LIMITS.imageBytes) {
+          clearPendingImage();
+          const kb = Math.ceil(bytes / 1024);
+          setAlert(
+            `Image is still ${kb} KB after compression, which exceeds the 700 KB limit. Please choose a smaller photo.`
+          );
+          return;
+        }
+
+        setCompressingState(false);
+        showPendingImagePreview(compressed, bytes);
+        composerInput?.focus();
+      } catch (err) {
+        if (myGen !== compressGen) return;
+        clearPendingImage();
+        setAlert(err instanceof Error ? err.message : 'Unable to process the selected image.');
+      }
+    }
+
+    composerAttachBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleAttachSheet();
+    });
+
+    attachSheet?.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    attachPhotoInput?.addEventListener('change', () => {
+      const file = attachPhotoInput.files?.[0];
+      attachPhotoInput.value = '';
+      void handleSelectedImageFile(file);
+    });
+
+    attachCameraInput?.addEventListener('change', () => {
+      const file = attachCameraInput.files?.[0];
+      attachCameraInput.value = '';
+      void handleSelectedImageFile(file);
+    });
+
+    mediaCancelBtn?.addEventListener('click', () => {
+      clearPendingImage();
+    });
+
     function updateComposerAvailability() {
       const readOnly =
         activeMode.kind === 'room' && activeMode.room.readOnlyForMembers && !isAdmin;
       if (readonlyBar) readonlyBar.hidden = !readOnly;
       if (composerForm) composerForm.hidden = readOnly;
+      if (readOnly) {
+        toggleAttachSheet(false);
+        clearPendingImage();
+      }
     }
 
     function updateMemberDmRowSummary() {
@@ -2642,20 +3026,33 @@ const adminAvatar = await getImage({
           bubble.append(quote);
         }
 
+        if (m.image_data) {
+          const img = document.createElement('img');
+          img.className = 'msg-media-img';
+          img.src = m.image_data;
+          if (typeof m.image_w === 'number' && m.image_w > 0) {
+            img.width = m.image_w;
+          }
+          if (typeof m.image_h === 'number' && m.image_h > 0) {
+            img.height = m.image_h;
+          }
+          img.alt = m.body ? m.body : 'Shared attachment';
+          img.loading = 'lazy';
+          bubble.append(img);
+        } else if (m.image_url) {
+          const img = document.createElement('img');
+          img.className = 'msg-media-img';
+          img.src = m.image_url;
+          img.alt = m.body ? m.body : 'Shared attachment';
+          img.loading = 'lazy';
+          bubble.append(img);
+        }
+
         if (m.body) {
           const bodyP = document.createElement('p');
           bodyP.className = 'msg-body';
           bodyP.textContent = m.body;
           bubble.append(bodyP);
-        }
-
-        if (m.image_url) {
-          const img = document.createElement('img');
-          img.className = 'msg-media-img';
-          img.src = m.image_url;
-          img.alt = 'Shared attachment';
-          img.loading = 'lazy';
-          bubble.append(img);
         }
 
         if (m.audio_url) {
@@ -2698,10 +3095,17 @@ const adminAvatar = await getImage({
           replyBtn.className = 'msg-mini-btn';
           replyBtn.textContent = 'Reply';
           replyBtn.addEventListener('click', () => {
+            const snippetText = m.body
+              ? m.body.length > 72
+                ? `${m.body.slice(0, 71)}…`
+                : m.body
+              : m.image_data || m.image_url
+                ? '[Photo]'
+                : '[Media]';
             setPendingReply({
               id: m.id,
               author: author.name,
-              snippet: m.body.length > 72 ? `${m.body.slice(0, 71)}…` : m.body,
+              snippet: snippetText,
             });
           });
           actions.append(replyBtn);
@@ -2821,6 +3225,8 @@ const adminAvatar = await getImage({
     async function selectRoom(room: ClubRoomMeta, openMobileThread = false) {
       setAlert(null);
       setPendingReply(null);
+      toggleAttachSheet(false);
+      clearPendingImage();
       openMenuMsgId = null;
       closeSheet();
       activeMode = { kind: 'room', room };
@@ -2968,6 +3374,8 @@ const adminAvatar = await getImage({
       }
       setAlert(null);
       setPendingReply(null);
+      toggleAttachSheet(false);
+      clearPendingImage();
       openMenuMsgId = null;
       closeSheet();
       activeMode = { kind: 'dm', convId: currentUserId };
@@ -3122,6 +3530,8 @@ const adminAvatar = await getImage({
       roomMsgsUnsub = null;
       setAlert(null);
       setPendingReply(null);
+      toggleAttachSheet(false);
+      clearPendingImage();
       openMenuMsgId = null;
       closeSheet();
       activeMode = { kind: 'dm', convId: conv.id };
@@ -3300,9 +3710,17 @@ const adminAvatar = await getImage({
 
     document.addEventListener('click', () => {
       toggleNewMenu(false);
+      toggleAttachSheet(false);
       if (openMenuMsgId !== null) {
         openMenuMsgId = null;
         renderThreadMessages(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        toggleNewMenu(false);
+        toggleAttachSheet(false);
       }
     });
 
@@ -3315,13 +3733,25 @@ const adminAvatar = await getImage({
 
     composerForm?.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (!currentUserId || !composerInput) return;
+      if (!currentUserId || !composerInput || isCompressingImage) return;
 
       const body = composerInput.value.trim();
-      if (!body) return;
+      const imageCopy = pendingImage ? { ...pendingImage } : null;
+      if (!body && !imageCopy) return;
+
+      if (imageCopy) {
+        const bytes = dataUrlBytes(imageCopy.data);
+        if (bytes > MEDIA_LIMITS.imageBytes) {
+          const kb = Math.ceil(bytes / 1024);
+          setAlert(
+            `Image is still ${kb} KB after compression, which exceeds the 700 KB limit. Please choose a smaller photo.`
+          );
+          return;
+        }
+      }
 
       // Safety filter in group rooms
-      if (activeMode.kind === 'room' && !isAdmin) {
+      if (body && activeMode.kind === 'room' && !isAdmin) {
         const check = checkMessageSafety(body);
         if (!check.ok) {
           setAlert(check.reason || 'Message held by privacy filter.');
@@ -3330,12 +3760,14 @@ const adminAvatar = await getImage({
       }
 
       setAlert(null);
+      toggleAttachSheet(false);
       if (searchInput && searchTerm) {
         searchInput.value = '';
         searchTerm = '';
       }
       const replyCopy = pendingReply ? { ...pendingReply } : null;
       setPendingReply(null);
+      clearPendingImage();
       forceScrollNext = true;
       composerInput.value = '';
       composerInput.focus();
@@ -3344,6 +3776,14 @@ const adminAvatar = await getImage({
         ? ADMIN_DISPLAY_NAME
         : currentMember?.display_name?.trim() || currentMember?.email || 'Member';
       const sender: MessageSender = isAdmin ? 'admin' : 'member';
+      const mediaFields = imageCopy
+        ? {
+            image_data: imageCopy.data,
+            image_mime: imageCopy.mime,
+            image_w: imageCopy.w,
+            image_h: imageCopy.h,
+          }
+        : {};
 
       if (demoMode) {
         const newMsg: UiMessage = {
@@ -3353,6 +3793,7 @@ const adminAvatar = await getImage({
           author_name: authorName,
           author_uid: currentUserId,
           body,
+          ...mediaFields,
           created_at: new Date().toISOString(),
           reply_to: replyCopy,
           reactions: {},
@@ -3369,6 +3810,8 @@ const adminAvatar = await getImage({
         return;
       }
 
+      if (composerSend) composerSend.disabled = true;
+
       try {
         if (activeMode.kind === 'room') {
           await addDoc(collection(db, 'rooms', activeMode.room.id, 'messages'), {
@@ -3376,6 +3819,7 @@ const adminAvatar = await getImage({
             author_name: authorName,
             author_uid: currentUserId,
             body,
+            ...mediaFields,
             reply_to: replyCopy,
             reactions: {},
             created_at: serverTimestamp(),
@@ -3395,6 +3839,7 @@ const adminAvatar = await getImage({
           author_name: authorName,
           author_uid: currentUserId,
           body,
+          ...mediaFields,
           reply_to: replyCopy,
           reactions: {},
           created_at: serverTimestamp(),
@@ -3402,9 +3847,15 @@ const adminAvatar = await getImage({
 
         markConversationRead(targetConvId, currentUserId, isAdmin);
       } catch (err) {
-        if (composerSend) composerSend.disabled = false;
-        if (!composerInput.value) composerInput.value = body;
+        if (!composerInput.value && body) composerInput.value = body;
+        if (imageCopy && !pendingImage) {
+          showPendingImagePreview(imageCopy, dataUrlBytes(imageCopy.data));
+        }
         setAlert(err instanceof Error ? err.message : 'Message failed to send.');
+      } finally {
+        if (composerSend && !isCompressingImage) {
+          composerSend.disabled = false;
+        }
       }
     });
 

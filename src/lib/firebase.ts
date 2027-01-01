@@ -65,6 +65,10 @@ export type MessageDoc = {
   created_at: string;
   pinned?: boolean;
   image_url?: string | null;
+  image_data?: string | null;
+  image_mime?: string | null;
+  image_w?: number | null;
+  image_h?: number | null;
   audio_url?: string | null;
   author_name?: string;
   author_uid?: string;
@@ -214,6 +218,12 @@ export function mapMessageSnap(
     created_at: timestampToIso(data.created_at) ?? new Date().toISOString(),
     pinned: Boolean(data.pinned),
     image_url: typeof data.image_url === 'string' ? data.image_url : null,
+    image_data: typeof data.image_data === 'string' ? data.image_data : null,
+    image_mime: typeof data.image_mime === 'string' ? data.image_mime : null,
+    image_w:
+      typeof data.image_w === 'number' && Number.isFinite(data.image_w) ? data.image_w : null,
+    image_h:
+      typeof data.image_h === 'number' && Number.isFinite(data.image_h) ? data.image_h : null,
     audio_url: typeof data.audio_url === 'string' ? data.audio_url : null,
   };
   if (typeof data.author_name === 'string') msg.author_name = data.author_name;
