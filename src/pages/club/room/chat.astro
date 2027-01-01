@@ -395,11 +395,14 @@ const adminAvatar = await getImage({
         </svg>
         <span>Chats</span>
       </button>
-      <button type="button" class="chat-bottom-tab" data-bottom-tab="alerts">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-        </svg>
+      <button type="button" class="chat-bottom-tab" data-bottom-tab="alerts" id="bottom-tab-alerts">
+        <span class="chat-bottom-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span class="chat-bottom-badge" id="alerts-tab-badge" hidden aria-label="Unread alerts">0</span>
+        </span>
         <span>Alerts</span>
       </button>
       <button type="button" class="chat-bottom-tab" data-bottom-tab="english">
@@ -1879,6 +1882,101 @@ const adminAvatar = await getImage({
       color: var(--chat-muted);
     }
 
+    .chat-day-app .chat-sheet-empty {
+      margin: 0;
+      padding: 36px 20px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--chat-muted);
+      background: var(--chat-bg);
+      border: 1px solid var(--chat-hairline);
+      border-radius: 12px;
+    }
+
+    .chat-day-app .alerts-list .chat-sheet-row {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--chat-hairline);
+      background: var(--chat-bg);
+      transition: background-color 140ms ease;
+    }
+
+    .chat-day-app .alerts-list .chat-sheet-row:hover {
+      background: var(--chat-panel);
+    }
+
+    .chat-day-app .alerts-list .chat-sheet-row:last-child {
+      border-bottom: 0;
+    }
+
+    .chat-day-app .alerts-row-top,
+    .chat-day-app .alerts-row-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .chat-day-app .alerts-row-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--chat-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .chat-day-app .alerts-row-time {
+      font-size: 12px;
+      color: var(--chat-muted);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chat-day-app .alerts-row-snippet {
+      font-size: 14px;
+      color: var(--chat-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .chat-day-app .chat-bottom-icon-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chat-day-app .chat-bottom-badge {
+      position: absolute;
+      top: -6px;
+      right: -10px;
+      display: inline-grid;
+      place-items: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--chat-unread-red);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    .chat-day-app .chat-bottom-badge[hidden] {
+      display: none;
+    }
+
     /* Mobile Bottom Bar: Chats, Alerts, English, Settings, active item in ink */
     .chat-day-app .chat-bottom-bar {
       display: none;
@@ -2015,13 +2113,16 @@ const adminAvatar = await getImage({
       DEMO_DM_MESSAGES,
       DEMO_MEMBER,
       DEMO_ROOM_MESSAGES,
+      fetchTotalUnreadCount,
       formatMessageTime,
       formatRelativeTime,
       formatSnippet,
       getInitials,
       getMemberAvatarColour,
       markConversationRead,
+      markRoomRead,
       REACTION_EMOJIS,
+      setLocalLastRead,
       type ClubRoomMeta,
       type ReplyPreview,
       type RoomMessageDoc,
@@ -2057,6 +2158,18 @@ const adminAvatar = await getImage({
       lastMessage: UiMessage | null;
       unreadCount: number;
       sortMs: number;
+    }
+
+    interface AlertThreadItem {
+      kind: 'announcements' | 'member-dm' | 'admin-dm';
+      id: string;
+      name: string;
+      snippet: string;
+      timeIso: string;
+      sortMs: number;
+      unreadCount: number;
+      conv?: ConversationDoc;
+      member?: MemberDoc | null;
     }
 
     type ActiveMode =
@@ -2110,6 +2223,7 @@ const adminAvatar = await getImage({
     const threadNewBtn = document.getElementById('thread-new-btn');
     const newMenu = document.getElementById('chat-new-menu');
     const bottomTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-bottom-tab]'));
+    const alertsTabBadge = document.getElementById('alerts-tab-badge');
     const sheetEl = document.getElementById('chat-sheet');
     const sheetTitleEl = document.getElementById('chat-sheet-title');
     const sheetBodyEl = document.getElementById('chat-sheet-body');
@@ -2155,7 +2269,10 @@ const adminAvatar = await getImage({
     let pendingOpenAdminDm = false;
     let activeDmMember: MemberDoc | null = null;
     let activeMessages: UiMessage[] = [];
+    let announcementsMessagesCache: UiMessage[] = [];
     let memberDmMessagesCache: UiMessage[] = [];
+    let activeSheetKind: 'alerts' | 'english' | 'settings' | null = null;
+    let alertsRefreshGen = 0;
     let searchTerm = '';
     let pendingReply: ReplyPreview | null = null;
     let pendingImage: CompressedImage | null = null;
@@ -2218,11 +2335,229 @@ const adminAvatar = await getImage({
     }
 
     function closeSheet() {
+      activeSheetKind = null;
       if (sheetEl) sheetEl.hidden = true;
+    }
+
+    function markDirectLineLocalRead(convId: string) {
+      if (!currentUserId) return;
+      if (demoMode) {
+        setLocalLastRead(currentUserId, convId, new Date().toISOString());
+        window.dispatchEvent(new CustomEvent('cm:chat-read-updated'));
+        return;
+      }
+      markConversationRead(convId, currentUserId, isAdmin);
+    }
+
+    function buildAlertItems(): AlertThreadItem[] {
+      if (!currentUserId) return [];
+      const items: AlertThreadItem[] = [];
+
+      // Announcements (read-only for members; admins post announcements)
+      const annMsgs = demoMode
+        ? demoRoomStore.announcements || []
+        : announcementsMessagesCache;
+      if (!isAdmin && annMsgs.length > 0) {
+        const annUnread = countUnreadForConversation(
+          'announcements',
+          annMsgs,
+          currentUserId,
+          false
+        );
+        if (annUnread > 0) {
+          const last = annMsgs[annMsgs.length - 1];
+          const sortMs = Date.parse(last.created_at);
+          items.push({
+            kind: 'announcements',
+            id: 'announcements',
+            name: CLUB_ROOMS[0].label,
+            snippet: formatSnippet(last),
+            timeIso: last.created_at,
+            sortMs: Number.isNaN(sortMs) ? 0 : sortMs,
+            unreadCount: annUnread,
+          });
+        }
+      }
+
+      // Direct Line
+      if (isAdmin) {
+        for (const conv of dmConversations.values()) {
+          const msgs = dmMessagesByConv.get(conv.id) ?? [];
+          if (msgs.length === 0) continue;
+          const unread = countUnreadForConversation(
+            conv.id,
+            msgs,
+            currentUserId,
+            true,
+            conv.admin_last_read
+          );
+          if (unread <= 0) continue;
+          const member = dmMembersByUid.get(conv.member_uid) ?? null;
+          const last = msgs[msgs.length - 1];
+          const displayName =
+            member?.display_name?.trim() ||
+            member?.email ||
+            (member ? formatCardNo(member.card_no) : 'Member');
+          const sortMs = Date.parse(last.created_at);
+          items.push({
+            kind: 'admin-dm',
+            id: conv.id,
+            name: displayName,
+            snippet: formatSnippet(last),
+            timeIso: last.created_at,
+            sortMs: Number.isNaN(sortMs) ? 0 : sortMs,
+            unreadCount: unread,
+            conv,
+            member,
+          });
+        }
+      } else {
+        const dmMsgs = demoMode ? demoDmStore : memberDmMessagesCache;
+        if (dmMsgs.length > 0) {
+          const dmUnread = countUnreadForConversation(
+            currentUserId,
+            dmMsgs,
+            currentUserId,
+            false,
+            activeConv?.member_last_read
+          );
+          if (dmUnread > 0) {
+            const last = dmMsgs[dmMsgs.length - 1];
+            const sortMs = Date.parse(last.created_at);
+            items.push({
+              kind: 'member-dm',
+              id: currentUserId,
+              name: `Direct Line · ${ADMIN_DISPLAY_NAME}`,
+              snippet: formatSnippet(last),
+              timeIso: last.created_at,
+              sortMs: Number.isNaN(sortMs) ? 0 : sortMs,
+              unreadCount: dmUnread,
+            });
+          }
+        }
+      }
+
+      items.sort((a, b) => b.sortMs - a.sortMs);
+      return items;
+    }
+
+    function setAlertsTabBadge(count: number) {
+      if (!alertsTabBadge) return;
+      if (count <= 0) {
+        alertsTabBadge.hidden = true;
+        alertsTabBadge.textContent = '0';
+        alertsTabBadge.setAttribute('aria-label', 'No unread alerts');
+      } else {
+        alertsTabBadge.hidden = false;
+        alertsTabBadge.textContent = count > 99 ? '99+' : String(count);
+        alertsTabBadge.setAttribute('aria-label', `${count} unread alerts`);
+      }
+    }
+
+    function renderAlertsSheet() {
+      if (!sheetBodyEl || activeSheetKind !== 'alerts') return;
+      const items = buildAlertItems();
+
+      if (items.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'chat-sheet-empty';
+        empty.textContent = 'No new alerts.';
+        sheetBodyEl.replaceChildren(empty);
+        return;
+      }
+
+      const group = document.createElement('div');
+      group.className = 'chat-sheet-group alerts-list';
+
+      for (const item of items) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'chat-sheet-row';
+
+        const top = document.createElement('div');
+        top.className = 'alerts-row-top';
+        const name = document.createElement('span');
+        name.className = 'alerts-row-name';
+        name.textContent = item.name;
+        const time = document.createElement('span');
+        time.className = 'alerts-row-time';
+        time.textContent = formatRelativeTime(item.timeIso);
+        top.append(name, time);
+
+        const bottom = document.createElement('div');
+        bottom.className = 'alerts-row-bottom';
+        const snippet = document.createElement('span');
+        snippet.className = 'alerts-row-snippet';
+        snippet.textContent = item.snippet;
+        const badge = document.createElement('span');
+        badge.className = 'chat-unread-pill';
+        badge.textContent = item.unreadCount > 99 ? '99+' : String(item.unreadCount);
+        bottom.append(snippet, badge);
+
+        row.append(top, bottom);
+        row.addEventListener('click', () => {
+          closeSheet();
+          setActiveBottomTab('chats');
+          if (item.kind === 'announcements') {
+            if (currentUserId) markRoomRead('announcements', currentUserId);
+            void selectRoom(CLUB_ROOMS[0], true, true);
+            return;
+          }
+          if (item.kind === 'member-dm') {
+            if (currentUserId) markDirectLineLocalRead(currentUserId);
+            if (hasMemberDirectLine()) {
+              selectMemberDm(true);
+            } else {
+              focusDirectLineGate();
+            }
+            return;
+          }
+          if (item.kind === 'admin-dm' && item.conv) {
+            openAdminThread(item.conv, item.member ?? null);
+          }
+        });
+
+        group.append(row);
+      }
+
+      sheetBodyEl.replaceChildren(group);
+    }
+
+    async function refreshAlertsUi(syncRemote = false) {
+      const myGen = ++alertsRefreshGen;
+      if (!currentUserId) {
+        setAlertsTabBadge(0);
+        if (activeSheetKind === 'alerts') renderAlertsSheet();
+        return;
+      }
+
+      const items = buildAlertItems();
+      const localTotal = items.reduce((sum, item) => sum + item.unreadCount, 0);
+      setAlertsTabBadge(localTotal);
+      if (activeSheetKind === 'alerts') {
+        renderAlertsSheet();
+      }
+
+      if (!demoMode && syncRemote) {
+        const remoteTotal = await fetchTotalUnreadCount(currentUserId, isAdmin);
+        if (myGen !== alertsRefreshGen) return;
+        setAlertsTabBadge(Math.max(remoteTotal, localTotal));
+      }
+    }
+
+    function openAlertsSheet() {
+      if (!sheetEl || !sheetTitleEl || !sheetBodyEl) return;
+      activeSheetKind = 'alerts';
+      sheetTitleEl.textContent = 'Alerts';
+      sheetEl.hidden = false;
+      setActiveBottomTab('alerts');
+      renderAlertsSheet();
+      void refreshAlertsUi(true);
     }
 
     function openLanguageSheet() {
       if (!sheetEl || !sheetTitleEl || !sheetBodyEl) return;
+      activeSheetKind = 'english';
       sheetTitleEl.textContent = 'Language';
       const group = document.createElement('div');
       group.className = 'chat-sheet-group';
@@ -2244,6 +2579,7 @@ const adminAvatar = await getImage({
 
     function openSettingsSheet() {
       if (!sheetEl || !sheetTitleEl || !sheetBodyEl) return;
+      activeSheetKind = 'settings';
       sheetTitleEl.textContent = 'Settings';
 
       const accountGroup = document.createElement('div');
@@ -2311,9 +2647,12 @@ const adminAvatar = await getImage({
 
     sheetCloseBtn?.addEventListener('click', () => {
       closeSheet();
-      setActiveBottomTab(
-        activeMode.kind === 'room' && activeMode.room.id === 'announcements' ? 'alerts' : 'chats'
-      );
+      setActiveBottomTab('chats');
+    });
+
+    window.addEventListener('cm:chat-read-updated', () => {
+      updateMemberDmRowSummary();
+      void refreshAlertsUi(true);
     });
 
     for (const btn of bottomTabs) {
@@ -2326,10 +2665,7 @@ const adminAvatar = await getImage({
           return;
         }
         if (tab === 'alerts') {
-          closeSheet();
-          setActiveBottomTab('alerts');
-          const annRoom = CLUB_ROOMS.find((r) => r.id === 'announcements');
-          if (annRoom) void selectRoom(annRoom, true);
+          openAlertsSheet();
           return;
         }
         if (tab === 'english') {
@@ -2429,11 +2765,13 @@ const adminAvatar = await getImage({
       dmMembersByUid.clear();
       dmMessagesByConv.clear();
       dmSummaries = [];
+      announcementsMessagesCache = [];
       memberDmMessagesCache = [];
       activeConv = null;
       memberConvLoaded = false;
       pendingOpenMemberDm = false;
       pendingOpenAdminDm = false;
+      setAlertsTabBadge(0);
       revokeTempPreviewUrl();
     }
 
@@ -3286,7 +3624,79 @@ const adminAvatar = await getImage({
       headerSub.textContent = 'Direct Line · Private thread';
     }
 
-    async function selectRoom(room: ClubRoomMeta, openMobileThread = false) {
+    function initAnnouncementsListener() {
+      roomMsgsUnsub?.();
+      roomMsgsUnsub = null;
+
+      if (demoMode) {
+        announcementsMessagesCache = [...(demoRoomStore.announcements || [])];
+        void refreshAlertsUi(false);
+        return;
+      }
+
+      const q = query(
+        collection(db, 'rooms', 'announcements', 'messages'),
+        orderBy('created_at', 'asc')
+      );
+      roomMsgsUnsub = onSnapshot(
+        q,
+        (snap) => {
+          announcementsMessagesCache = snap.docs.map((d) => {
+            const data = d.data({ serverTimestamps: 'estimate' }) ?? {};
+            return {
+              ...mapMessageSnap(d, 'announcements'),
+              author_name: typeof data.author_name === 'string' ? data.author_name : undefined,
+              author_uid: typeof data.author_uid === 'string' ? data.author_uid : undefined,
+              reply_to: data.reply_to || null,
+              reactions: data.reactions || {},
+              _optimistic: d.metadata.hasPendingWrites ? 'sending' : undefined,
+            };
+          });
+
+          if (activeMode.kind === 'room' && activeMode.room.id === 'announcements') {
+            activeMessages = [...announcementsMessagesCache];
+            const shouldScroll = forceScrollNext || isNearBottom();
+            forceScrollNext = false;
+            renderThreadMessages(shouldScroll);
+
+            const isThreadVisible =
+              document.visibilityState === 'visible' &&
+              activeSheetKind === null &&
+              (!shellEl?.classList.contains('is-mobile-list') || window.innerWidth > 820);
+            if (currentUserId && !isAdmin && isThreadVisible && activeMessages.length > 0) {
+              const unread = countUnreadForConversation(
+                'announcements',
+                activeMessages,
+                currentUserId,
+                false
+              );
+              if (unread > 0) {
+                markRoomRead('announcements', currentUserId);
+              }
+            }
+          }
+
+          void refreshAlertsUi(false);
+        },
+        () => {
+          announcementsMessagesCache = [...(demoRoomStore.announcements || [])];
+          if (activeMode.kind === 'room' && activeMode.room.id === 'announcements') {
+            activeMessages = [...announcementsMessagesCache];
+            renderThreadMessages(true);
+            setAlert(
+              'Announcements are displaying preview notes until Firestore rules from firestore.rules are deployed. Your private Direct Line is live.'
+            );
+          }
+          void refreshAlertsUi(false);
+        }
+      );
+    }
+
+    async function selectRoom(
+      room: ClubRoomMeta,
+      openMobileThread = false,
+      markRead = openMobileThread
+    ) {
       setAlert(null);
       setPendingReply(null);
       toggleAttachSheet(false);
@@ -3297,7 +3707,7 @@ const adminAvatar = await getImage({
       if (openMobileThread) {
         shellEl?.classList.remove('is-mobile-list');
       }
-      setActiveBottomTab(room.id === 'announcements' ? 'alerts' : 'chats');
+      setActiveBottomTab('chats');
       if (threadPlaceholder) threadPlaceholder.hidden = true;
       if (threadActive) threadActive.hidden = false;
 
@@ -3305,47 +3715,15 @@ const adminAvatar = await getImage({
       updateThreadHeader();
       updateComposerAvailability();
 
-      roomMsgsUnsub?.();
-      roomMsgsUnsub = null;
+      activeMessages = demoMode
+        ? [...(demoRoomStore[room.id] || [])]
+        : [...announcementsMessagesCache];
+      forceScrollNext = false;
+      renderThreadMessages(true);
 
-      if (demoMode) {
-        activeMessages = [...(demoRoomStore[room.id] || [])];
-        forceScrollNext = false;
-        renderThreadMessages(true);
-        return;
+      if (markRead && currentUserId && !isAdmin && activeMessages.length > 0) {
+        markRoomRead(room.id, currentUserId);
       }
-
-      forceScrollNext = true;
-      const q = query(
-        collection(db, 'rooms', room.id, 'messages'),
-        orderBy('created_at', 'asc')
-      );
-      roomMsgsUnsub = onSnapshot(
-        q,
-        (snap) => {
-          activeMessages = snap.docs.map((d) => {
-            const data = d.data({ serverTimestamps: 'estimate' }) ?? {};
-            return {
-              ...mapMessageSnap(d, room.id),
-              author_name: typeof data.author_name === 'string' ? data.author_name : undefined,
-              author_uid: typeof data.author_uid === 'string' ? data.author_uid : undefined,
-              reply_to: data.reply_to || null,
-              reactions: data.reactions || {},
-              _optimistic: d.metadata.hasPendingWrites ? 'sending' : undefined,
-            };
-          });
-          const shouldScroll = forceScrollNext || isNearBottom();
-          forceScrollNext = false;
-          renderThreadMessages(shouldScroll);
-        },
-        () => {
-          activeMessages = [...(demoRoomStore[room.id] || [])];
-          renderThreadMessages(true);
-          setAlert(
-            'Group rooms are displaying preview notes until Firestore rules from firestore.rules are deployed. Your private Direct Line is live.'
-          );
-        }
-      );
     }
 
     function initMemberDmListener(uid: string) {
@@ -3408,7 +3786,7 @@ const adminAvatar = await getImage({
             forceScrollNext = false;
             renderThreadMessages(shouldScroll);
 
-            if (activeMessages.length > 0 && document.visibilityState === 'visible') {
+            if (activeMessages.length > 0 && document.visibilityState === 'visible' && activeSheetKind === null) {
               const unread = countUnreadForConversation(
                 uid,
                 activeMessages,
@@ -3421,6 +3799,7 @@ const adminAvatar = await getImage({
               }
             }
           }
+          void refreshAlertsUi(false);
         },
         (err) => {
           if (activeMode.kind === 'dm') {
@@ -3450,9 +3829,6 @@ const adminAvatar = await getImage({
       if (threadPlaceholder) threadPlaceholder.hidden = true;
       if (threadActive) threadActive.hidden = false;
 
-      roomMsgsUnsub?.();
-      roomMsgsUnsub = null;
-
       activeDmMember = currentMember;
       if (demoMode) {
         activeMessages = [...demoDmStore];
@@ -3461,6 +3837,9 @@ const adminAvatar = await getImage({
         updateThreadHeader();
         updateComposerAvailability();
         renderThreadMessages(true);
+        if (activeMessages.length > 0) {
+          markDirectLineLocalRead(currentUserId);
+        }
         return;
       }
 
@@ -3506,6 +3885,7 @@ const adminAvatar = await getImage({
       list.sort((a, b) => b.sortMs - a.sortMs);
       dmSummaries = list;
       renderAdminSidebar();
+      void refreshAlertsUi(false);
     }
 
     function renderAdminSidebar() {
@@ -3590,8 +3970,6 @@ const adminAvatar = await getImage({
 
     function openAdminThread(conv: ConversationDoc, member: MemberDoc | null) {
       if (!currentUserId) return;
-      roomMsgsUnsub?.();
-      roomMsgsUnsub = null;
       setAlert(null);
       setPendingReply(null);
       toggleAttachSheet(false);
@@ -3707,7 +4085,7 @@ const adminAvatar = await getImage({
       const target = requestedRoom === 'announcements' ? 'announcements' : 'dm';
 
       if (target === 'announcements') {
-        void selectRoom(CLUB_ROOMS[0], explicitMobileOpen);
+        void selectRoom(CLUB_ROOMS[0], explicitMobileOpen, true);
         return;
       }
 
@@ -3718,10 +4096,10 @@ const adminAvatar = await getImage({
         }
         if (!demoMode && !memberConvLoaded) {
           pendingOpenMemberDm = true;
-          void selectRoom(CLUB_ROOMS[0], false);
+          void selectRoom(CLUB_ROOMS[0], false, false);
           return;
         }
-        void selectRoom(CLUB_ROOMS[0], false);
+        void selectRoom(CLUB_ROOMS[0], false, false);
         focusDirectLineGate();
         return;
       }
@@ -3731,7 +4109,7 @@ const adminAvatar = await getImage({
         return;
       }
       pendingOpenAdminDm = true;
-      void selectRoom(CLUB_ROOMS[0], false);
+      void selectRoom(CLUB_ROOMS[0], false, false);
     }
 
     function startDemoChat() {
@@ -3747,7 +4125,9 @@ const adminAvatar = await getImage({
       applyWatermark(DEMO_MEMBER.card_no);
       showTopPanel(shellEl);
       syncMemberDirectLineUi();
+      initAnnouncementsListener();
       openInitialRequestedTarget();
+      void refreshAlertsUi(false);
     }
 
     function exitDemoChat() {
@@ -3770,6 +4150,7 @@ const adminAvatar = await getImage({
       if (!currentUserId) return;
       setAcceptedAgeGate(currentUserId);
       showTopPanel(shellEl);
+      initAnnouncementsListener();
       if (isAdmin) {
         syncMemberDirectLineUi();
         if (adminDmGroup) adminDmGroup.hidden = false;
@@ -3779,6 +4160,7 @@ const adminAvatar = await getImage({
         initMemberDmListener(currentUserId);
       }
       openInitialRequestedTarget();
+      void refreshAlertsUi(true);
     });
 
     searchInput?.addEventListener('input', () => {
@@ -3980,8 +4362,10 @@ const adminAvatar = await getImage({
         syncMemberDirectLineUi();
         if (adminDmGroup) adminDmGroup.hidden = false;
         showTopPanel(shellEl);
+        initAnnouncementsListener();
         initAdminDmListeners();
         openInitialRequestedTarget();
+        void refreshAlertsUi(true);
         return;
       }
 
@@ -4025,8 +4409,10 @@ const adminAvatar = await getImage({
 
       if (adminDmGroup) adminDmGroup.hidden = true;
       showTopPanel(shellEl);
+      initAnnouncementsListener();
       initMemberDmListener(user.uid);
       openInitialRequestedTarget();
+      void refreshAlertsUi(true);
     }
 
     onAuthStateChanged(auth, (user) => {

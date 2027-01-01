@@ -313,6 +313,13 @@ export function countUnreadForConversation(
   return count;
 }
 
+export function markRoomRead(roomId: string, currentUserId: string): string {
+  const nowIso = new Date().toISOString();
+  setLocalLastRead(currentUserId, roomId, nowIso);
+  window.dispatchEvent(new CustomEvent('cm:chat-read-updated'));
+  return nowIso;
+}
+
 export function markConversationRead(
   convId: string,
   currentUserId: string,
@@ -339,9 +346,23 @@ export async function fetchTotalUnreadCount(
   isAdmin: boolean
 ): Promise<number> {
   try {
+    let total = 0;
+
+    if (!isAdmin) {
+      try {
+        const annSnaps = await getDocs(collection(db, 'rooms', 'announcements', 'messages'));
+        if (!annSnaps.empty) {
+          const annMsgs = annSnaps.docs.map((m) => mapMessageSnap(m, 'announcements'));
+          total += countUnreadForConversation('announcements', annMsgs, userId, false);
+        }
+      } catch {
+        // Ignore if announcements room rules aren't deployed yet
+      }
+    }
+
     if (isAdmin) {
       const convSnaps = await getDocs(collection(db, 'conversations'));
-      if (convSnaps.empty) return 0;
+      if (convSnaps.empty) return total;
 
       const convs: ConversationDoc[] = convSnaps.docs.map((d) => mapConversationSnap(d));
       const counts = await Promise.all(
@@ -351,15 +372,15 @@ export async function fetchTotalUnreadCount(
           return countUnreadForConversation(conv.id, msgs, userId, true, conv.admin_last_read);
         })
       );
-      return counts.reduce((sum, n) => sum + n, 0);
+      return total + counts.reduce((sum, n) => sum + n, 0);
     }
 
     const convSnap = await getDoc(doc(db, 'conversations', userId));
-    if (!convSnap.exists()) return 0;
+    if (!convSnap.exists()) return total;
     const conv = mapConversationSnap(convSnap);
     const msgSnaps = await getDocs(collection(db, 'conversations', userId, 'messages'));
     const msgs = msgSnaps.docs.map((m) => mapMessageSnap(m, userId));
-    return countUnreadForConversation(conv.id, msgs, userId, false, conv.member_last_read);
+    return total + countUnreadForConversation(conv.id, msgs, userId, false, conv.member_last_read);
   } catch {
     return 0;
   }
